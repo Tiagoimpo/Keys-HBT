@@ -353,6 +353,20 @@ class MainActivity : ComponentActivity() {
 
                 KeysHbtStageScreen(
                     modifier = Modifier.fillMaxSize(),
+                    sustainActive = sustainDown,
+                    onToggleSustain = {
+                        val next = !sustainDown
+                        sustainDown = next
+                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(next) }
+                    },
+                    onPanic = {
+                        sustainDown = false
+                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+                    },
+                    onOpenSoundfontPicker = { slotIdx ->
+                        selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
+                        sf2Picker.launch(arrayOf("*/*"))
+                    },
                     onNavigate = { _ -> }
                 )
             }

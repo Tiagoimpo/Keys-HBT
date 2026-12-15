@@ -36,6 +36,10 @@ import androidx.compose.ui.window.Dialog
 @Composable
 fun KeysHbtStageScreen(
     modifier: Modifier = Modifier,
+    sustainActive: Boolean = false,
+    onToggleSustain: () -> Unit = {},
+    onPanic: () -> Unit = {},
+    onOpenSoundfontPicker: (Int) -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
     var localSustain by remember { mutableStateOf(false) }
