@@ -236,7 +236,7 @@ fun KeysHbtStageScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            "+ ADICIONAR INSTRUMENTO",
+                            "ADICIONAR INSTRUMENTO",
                             color = Color.Black,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
@@ -314,7 +314,7 @@ fun KeysHbtStageScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    "+ ADICIONAR INSTRUMENTO",
+                                    "ADICIONAR INSTRUMENTO",
                                     color = Color(0xFF00E5FF).copy(alpha = 0.7f),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold

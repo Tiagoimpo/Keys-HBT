@@ -45,7 +45,7 @@ fun LivrariaTimbresDialog(
                     Text("LIVRARIA DE TIMBRES (SF2 / SF3)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White) }
                 }
-                Text("Escolha o instrumento para o Modulo \$id:", color = Color(0xFF00E5FF), fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp))
+                Text("Escolha o instrumento para o Modulo $id:", color = Color(0xFF00E5FF), fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp))
                 LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(bibliotecaSons) { som ->
                         Box(modifier = Modifier.fillMaxWidth().background(if (layerName == som) Color(0xFF142B3B) else Color(0xFF1A2234), RoundedCornerShape(6.dp)).border(1.dp, if (layerName == som) Color(0xFF00E5FF) else Color(0xFF253147), RoundedCornerShape(6.dp)).clickable { onSelectTimbre(som); onDismiss() }.padding(8.dp), contentAlignment = Alignment.CenterStart) {
