@@ -353,87 +353,10 @@ KeysHbtStageScreen(
     modifier = Modifier.fillMaxSize(),
     onNavigate = { _ -> }
 )
-                        NativeAudioEngine.safeCall {
-                            NativeAudioEngine.nativeSetSlotParams(idx, cut, res, att, rel, rSend, cSend, eqL, eqH)
-                        }
-                    },
-                    onImportSoundFont = { sf2Picker.launch(arrayOf("*/*")) },
-                    onAssignSoundFontToSlot = { idx, file -> assignSoundFont(idx, file) },
-                    onCycleSlotPreset = { idx, delta -> cyclePreset(idx, delta) },
-                    onArmMidiLearn = { action, slotIdx ->
-                        midiLearnAction = action
-                        midiLearnSlot = slotIdx
-                        midiLearnArmed = true
-                        lastMidiEvent = "MIDI LEARN: $action (Slot ${slotIdx + 1})"
-                    },
-                    onCancelMidiLearn = {
-                        midiLearnArmed = false
-                        lastMidiEvent = "MIDI LEARN CANCELADO"
-                    },
-                    onDeleteMidiRule = { ruleId -> midiRules.removeAll { it.id == ruleId } },
-                    onChangeMasterVolume = { vol ->
-                        masterVolume = vol
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetMasterVolume(vol) }
-                    },
-                    onToggleLimiter = { enabled ->
-                        limiterEnabled = enabled
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetLimiterEnabled(enabled) }
-                    },
-                    onChangeReverb = { amt ->
-                        reverbAmount = amt
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetReverbAmount(amt) }
-                    },
-                    onChangeChorus = { amt ->
-                        chorusAmount = amt
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetChorusAmount(amt) }
-                    },
-                    onChangeMasterEq = { low, high ->
-                        masterEqLow = low
-                        masterEqHigh = high
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetMasterEq(low, high) }
-                    },
-                    onToggleSustain = {
-                        val next = !sustainDown
-                        sustainDown = next
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(next) }
-                    },
-                    onPlayNoteOn = { note, vel ->
-                        val slot = slots[selectedSlotIndex]
-                        NativeAudioEngine.safeCall {
-                            NativeAudioEngine.nativeNoteOn(slot.index, note, vel)
-                        }
-                    },
-                    onPlayNoteOff = { note ->
-                        val slot = slots[selectedSlotIndex]
-                        NativeAudioEngine.safeCall {
-                            NativeAudioEngine.nativeNoteOff(slot.index, note)
-                        }
-                    },
-                    onRestartAudioEngine = { excl, frames ->
-                        NativeAudioEngine.safeCall {
-                            NativeAudioEngine.nativeStopEngine()
-                            NativeAudioEngine.nativeStartEngine(excl, frames)
-                        }
-                        slots.forEach { pushSlotToNative(it) }
-                    },
-                    onOpenSoundfontLibraryForSlot = { slotIdx ->
-                        soundfontLibraryTargetSlot = slotIdx.coerceIn(0, slots.lastIndex)
-                        showSoundfontLibrary = true
-                    },
-                    onCloseSoundfontLibrary = {
-                        showSoundfontLibrary = false
-                    },
-                    onSelectDownloadedSoundfont = { sfIdx, _, _ ->
-                        showSoundfontLibrary = false
-                        val chosen = installedSoundFonts.getOrNull(sfIdx)
-                        if (chosen != null) {
-                            assignSoundFont(soundfontLibraryTargetSlot, chosen)
-                        }
-                    }
-                )
-            }
-        }
+
+}
     }
+}
 
     override fun onDestroy() {
         midiManager?.stop()
