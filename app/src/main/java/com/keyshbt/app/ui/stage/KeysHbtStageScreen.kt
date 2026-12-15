@@ -52,6 +52,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -449,12 +454,20 @@ fun KeysHbtStageScreen(
 
         // 5. Compact Live Keyboard Strip (Mod, Pitch, Sustain + 2 Octaves)
         LiveKeyboardStrip(
-            selectedSlotIndex = selectedSlotIndex,
-            sustainDown = sustainDown,
-            onToggleSustain = onToggleSustain,
-            onNoteOn = onPlayNoteOn,
-            onNoteOff = onPlayNoteOff
-        )
+                    selectedSlotIndex = selectedSlotIndex,
+                    slots = slots,
+                    masterVolume = masterVolume,
+                    sustainDown = sustainDown,
+                    onToggleSustain = onToggleSustain,
+                    onSelectSlot = onSelectSlot,
+                    onToggleMute = onToggleMute,
+                    onChangeSlotVolume = onChangeSlotVolume,
+                    onChangeMasterVolume = onChangeMasterVolume,
+                    onNoteOn = onPlayNoteOn,
+                    onNoteOff = onPlayNoteOff,
+                    keyCount = keyboardKeyCount,
+                    startNote = keyboardStartNote
+                )
 
         Spacer(Modifier.height(4.dp))
 
@@ -1252,88 +1265,393 @@ private fun EngineSettingsView(
 @Composable
 private fun LiveKeyboardStrip(
     selectedSlotIndex: Int,
+    slots: List<StageSlotState>,
+    masterVolume: Float,
     sustainDown: Boolean,
     onToggleSustain: () -> Unit,
+    onSelectSlot: (Int) -> Unit,
+    onToggleMute: (Int) -> Unit,
+    onChangeSlotVolume: (Int, Float) -> Unit,
+    onChangeMasterVolume: (Float) -> Unit,
     onNoteOn: (Int, Int) -> Unit,
-    onNoteOff: (Int) -> Unit
+    onNoteOff: (Int) -> Unit,
+    keyCount: Int = 49,
+    startNote: Int = 36
 ) {
-    val startNote = 48 // C3
-    val whiteNotes = listOf(48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72)
-    var activeNote by remember { mutableStateOf<Int?>(null) }
+    var expanded by remember { mutableStateOf(false) }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(StagePalette.BgPanel)
-            .border(1.dp, StagePalette.BorderSubtle, RoundedCornerShape(8.dp))
-            .padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    @Composable
+    fun KeyboardSurface(
+        modifier: Modifier,
+        minKeyHeightDp: Int,
+        showAllWhiteLabels: Boolean
     ) {
-        // Sustain quick button
-        Box(
-            modifier = Modifier
-                .width(52.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (sustainDown) StagePalette.AccentAmber else StagePalette.BgCard)
-                .clickable { onToggleSustain() },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = if (sustainDown) "SUS\nON" else "SUS\nOFF",
-                color = if (sustainDown) StagePalette.BgVoid else StagePalette.TextPrimary,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Black
-            )
+        val safeStart = startNote.coerceIn(12, 96)
+        val safeCount = keyCount.coerceIn(12, 88)
+        val endNote = (safeStart + safeCount - 1).coerceAtMost(127)
+        val allNotes = (safeStart..endNote).toList()
+
+        fun isBlackNote(note: Int): Boolean {
+            return when (note % 12) {
+                1, 3, 6, 8, 10 -> true
+                else -> false
+            }
         }
 
-        Spacer(Modifier.width(4.dp))
+        val whiteNotes = allNotes.filter { !isBlackNote(it) }
+        val whiteIndexByNote = whiteNotes.mapIndexed { idx, n -> n to idx }.toMap()
 
-        // White keys strip
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        BoxWithConstraints(
+            modifier = modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(StagePalette.BgVoid)
+                .border(1.dp, StagePalette.BorderSubtle, RoundedCornerShape(8.dp))
         ) {
-            whiteNotes.forEach { note ->
-                val pressed = activeNote == note
+            val whiteCount = whiteNotes.size.coerceAtLeast(1)
+            val whiteWidth = maxWidth / whiteCount
+            val blackWidth = whiteWidth * 0.64f
+            val blackHeight = maxHeight * 0.60f
+
+            // Teclas brancas
+            Row(modifier = Modifier.fillMaxSize()) {
+                whiteNotes.forEach { note ->
+                    var pressed by remember(note) { mutableStateOf(false) }
+                    Box(
+                        modifier = Modifier
+                            .width(whiteWidth)
+                            .fillMaxHeight()
+                            .height(minKeyHeightDp.dp)
+                            .padding(horizontal = 0.5.dp)
+                            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                            .background(
+                                if (pressed) StagePalette.AccentCyan
+                                else Color(0xFFF3F6FA)
+                            )
+                            .border(0.5.dp, StagePalette.BgVoid, RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                            .pointerInput(note) {
+                                detectTapGestures(
+                                    onPress = {
+                                        pressed = true
+                                        onNoteOn(note, 105)
+                                        try {
+                                            tryAwaitRelease()
+                                        } finally {
+                                            pressed = false
+                                            onNoteOff(note)
+                                        }
+                                    }
+                                )
+                            },
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        if (showAllWhiteLabels || note % 12 == 0) {
+                            Text(
+                                text = midiNoteToName(note),
+                                color = StagePalette.BgVoid,
+                                fontSize = if (showAllWhiteLabels) 8.sp else 7.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Teclas pretas sobrepostas na posicao exata
+            allNotes.filter { isBlackNote(it) }.forEach { note ->
+                val prevWhite = (note - 1).coerceAtLeast(safeStart)
+                val wIdx = whiteIndexByNote[prevWhite] ?: 0
+                val offsetX = (whiteWidth * (wIdx + 1)) - (blackWidth / 2f)
+                var pressed by remember(note) { mutableStateOf(false) }
+
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
-                        .background(if (pressed) StagePalette.AccentCyan else Color(0xFFF1F5F9))
-                        .pointerInput(note, selectedSlotIndex) {
+                        .offset(x = offsetX, y = 0.dp)
+                        .width(blackWidth)
+                        .height(blackHeight)
+                        .zIndex(2f)
+                        .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                        .background(
+                            if (pressed) StagePalette.AccentAmber
+                            else Color(0xFF141821)
+                        )
+                        .border(0.5.dp, StagePalette.BorderSubtle, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                        .pointerInput(note) {
                             detectTapGestures(
                                 onPress = {
-                                    activeNote = note
-                                    onNoteOn(note, 105)
-                                    tryAwaitRelease()
-                                    if (activeNote == note) activeNote = null
-                                    onNoteOff(note)
+                                    pressed = true
+                                    onNoteOn(note, 112)
+                                    try {
+                                        tryAwaitRelease()
+                                    } finally {
+                                        pressed = false
+                                        onNoteOff(note)
+                                    }
                                 }
                             )
-                        },
-                    contentAlignment = Alignment.BottomCenter
+                        }
+                )
+            }
+        }
+    }
+
+    // Faixa compacta na tela principal (49 teclas C2..C6 + Expandir)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(StagePalette.BgPanel)
+            .border(1.dp, StagePalette.BorderSubtle, RoundedCornerShape(10.dp))
+            .padding(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            val activeSlot = slots.getOrElse(selectedSlotIndex) { slots.firstOrNull() }
+            Text(
+                text = "49 TECLAS (C2-C6) • ${activeSlot?.title ?: "Slot ${selectedSlotIndex + 1}"}",
+                color = StagePalette.TextSecondary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (sustainDown) StagePalette.AccentAmber else StagePalette.BgCard)
+                        .clickable { onToggleSustain() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    if (note == 48 || note == 60 || note == 72) {
+                    Text(
+                        text = if (sustainDown) "SUS ON" else "SUS",
+                        color = if (sustainDown) StagePalette.BgVoid else StagePalette.TextPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(StagePalette.AccentCyan)
+                        .clickable { expanded = true }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "EXPANDIR",
+                        color = StagePalette.BgVoid,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        KeyboardSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp),
+            minKeyHeightDp = 64,
+            showAllWhiteLabels = false
+        )
+    }
+
+    // Modo Expandido em tela cheia: 49 teclas maiores + timbres/slots + volumes
+    if (expanded) {
+        Dialog(
+            onDismissRequest = { expanded = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(StagePalette.BgVoid)
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Topo: titulo, sustain e fechar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "TECLADO 49 TECLAS (C2-C6) • TIMBRES & VOLUME",
+                        color = StagePalette.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (sustainDown) StagePalette.AccentAmber else StagePalette.BgCard)
+                                .clickable { onToggleSustain() }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = if (sustainDown) "SUSTAIN ON" else "SUSTAIN OFF",
+                                color = if (sustainDown) StagePalette.BgVoid else StagePalette.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(StagePalette.AccentRed)
+                                .clickable { expanded = false }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "FECHAR",
+                                color = StagePalette.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+                }
+
+                // Painel de Timbres (Slots) + Volume de cada timbre + Master
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(StagePalette.BgPanel)
+                        .border(1.dp, StagePalette.BorderSubtle, RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "TIMBRES (TOQUE PARA SELECIONAR • CAIXA PARA ATIVAR/DESATIVAR)",
+                        color = StagePalette.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        itemsIndexed(slots) { idx, slot ->
+                            val isSelected = idx == selectedSlotIndex
+                            Column(
+                                modifier = Modifier
+                                    .width(168.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (isSelected) StagePalette.BgCard else StagePalette.BgVoid)
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) StagePalette.AccentCyan else StagePalette.BorderSubtle,
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { onSelectSlot(idx) }
+                                    .padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "S${idx + 1}: ${slot.title}",
+                                        color = StagePalette.TextPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(if (slot.isEnabled) StagePalette.AccentGreen else StagePalette.BgPanel)
+                                            .clickable { onToggleMute(idx) }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (slot.isEnabled) "ON" else "OFF",
+                                            color = if (slot.isEnabled) StagePalette.BgVoid else StagePalette.TextSecondary,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = slot.presetName.ifBlank { slot.sf2FileName ?: "Timbre padrao" },
+                                    color = StagePalette.TextSecondary,
+                                    fontSize = 9.sp,
+                                    maxLines = 1
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "VOL ${(slot.volume * 100).toInt()}%",
+                                        color = StagePalette.AccentCyan,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.width(54.dp)
+                                    )
+                                    Slider(
+                                        value = slot.volume.coerceIn(0f, 1.15f),
+                                        onValueChange = { onChangeSlotVolume(idx, it) },
+                                        valueRange = 0f..1.15f,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(22.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Controle de Volume Master rapido
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = midiNoteToName(note),
-                            color = StagePalette.BgVoid,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(bottom = 2.dp)
+                            text = "MASTER ${(masterVolume * 100).toInt()}%",
+                            color = StagePalette.AccentAmber,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.width(86.dp)
+                        )
+                        Slider(
+                            value = masterVolume.coerceIn(0f, 1.15f),
+                            onValueChange = onChangeMasterVolume,
+                            valueRange = 0f..1.15f,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(24.dp)
                         )
                     }
                 }
+
+                // Teclado grande de 49 teclas (C2 a C6)
+                KeyboardSurface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 8.dp),
+                    minKeyHeightDp = 150,
+                    showAllWhiteLabels = true
+                )
             }
         }
     }
 }
-
 
 private fun formatSoundfontTitle(rawName: String, fallback: String): String {
     val chosen = rawName.ifBlank { fallback }
