@@ -134,7 +134,9 @@ fun KeysHbtStageScreen(
     onToggleSustain: () -> Unit,
     onPlayNoteOn: (Int, Int) -> Unit,
     onPlayNoteOff: (Int) -> Unit,
-    onRestartAudioEngine: (Boolean, Int) -> Unit
+    onRestartAudioEngine: (Boolean, Int) -> Unit,
+    keyboardKeyCount: Int = 49,
+    keyboardStartNote: Int = 36
 ) {
     var currentTab by remember { mutableStateOf(StageTab.MIXER) }
     var softTakeover by remember { mutableStateOf(true) }
