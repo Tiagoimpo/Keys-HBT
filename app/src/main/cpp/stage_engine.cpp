@@ -297,14 +297,6 @@ void StageAudioEngine::setSustain(bool down) {
 void StageAudioEngine::setPitchBend(float normValue) {
     float clamped = std::clamp(normValue, -1.0f, 1.0f);
     pitchBend_.store(clamped, std::memory_order_release);
-    std::lock_guard<std::mutex> lock(sfMutex_);
-    float semitoneBend = clamped * 2.0f;
-    for (int s = 0; s < kNumSlots; ++s) {
-        if (slots_[s].tsfHandle != nullptr) {
-            tsf_set_pitchwheel(static_cast<tsf*>(slots_[s].tsfHandle), static_cast<int>(8192.0f + (clamped * 8191.0f)));
-            (void)semitoneBend;
-        }
-    }
 }
 
 void StageAudioEngine::setSlotEnabled(int slotIndex, bool enabled) {
