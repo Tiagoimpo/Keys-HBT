@@ -1,7 +1,7 @@
 package com.keyshbt.app.midi
 
 import android.content.Context
-import android.media.midi.MidiDeviceCallback
+import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.media.midi.MidiReceiver
@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import java.util.concurrent.Executor
 
 class MidiControllerManager(
     private val context: Context,
@@ -20,15 +21,16 @@ class MidiControllerManager(
     private val onProgramChange: (program: Int, channel: Int) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainExecutor = Executor { runnable -> mainHandler.post(runnable) }
     private val midiManager: MidiManager? by lazy {
         context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     }
 
-    private val openedDevices = mutableMapOf<Int, android.media.midi.MidiDevice>()
+    private val openedDevices = mutableMapOf<Int, MidiDevice>()
     private val openPortClosers = mutableListOf<AutoCloseable>()
     private var isStarted = false
 
-    private val deviceCallback = object : MidiDeviceCallback() {
+    private val deviceCallback: MidiManager.DeviceCallback = object : MidiManager.DeviceCallback() {
         override fun onDeviceAdded(device: MidiDeviceInfo) {
             mainHandler.post { refreshDevices() }
         }
@@ -52,7 +54,7 @@ class MidiControllerManager(
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                mgr.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, mainHandler, deviceCallback)
+                mgr.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, mainExecutor, deviceCallback)
             } else {
                 @Suppress("DEPRECATION")
                 mgr.registerDeviceCallback(deviceCallback, mainHandler)
@@ -80,7 +82,7 @@ class MidiControllerManager(
                 mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
             } else {
                 @Suppress("DEPRECATION")
-                mgr.devices
+                mgr.devices?.toSet() ?: emptySet()
             }
         } catch (_: Throwable) {
             emptySet()
@@ -105,27 +107,35 @@ class MidiControllerManager(
 
             if (!openedDevices.containsKey(info.id)) {
                 try {
-                    mgr.openDevice(info, { opened ->
-                        if (opened == null) return@openDevice
-                        openedDevices[info.id] = opened
-                        for (portIdx in 0 until info.outputPortCount) {
-                            val outPort = opened.openOutputPort(portIdx)
-                            if (outPort != null) {
-                                val receiver = MidiByteParserReceiver()
-                                outPort.connect(receiver)
-                                openPortClosers += AutoCloseable {
-                                    try {
-                                        outPort.disconnect(receiver)
-                                        outPort.close()
-                                    } catch (_: Throwable) {
+                    val listener: (MidiDevice?) -> Unit = { opened ->
+                        if (opened != null) {
+                            openedDevices[info.id] = opened
+                            for (portIdx in 0 until info.outputPortCount) {
+                                val outPort = opened.openOutputPort(portIdx)
+                                if (outPort != null) {
+                                    val receiver = MidiByteParserReceiver()
+                                    outPort.connect(receiver)
+                                    openPortClosers += AutoCloseable {
+                                        try {
+                                            outPort.disconnect(receiver)
+                                            outPort.close()
+                                        } catch (_: Throwable) {
+                                        }
                                     }
                                 }
                             }
+                            mainHandler.post {
+                                onStatusChange("CONNECTED: ${labels.distinct().joinToString(" + ")}", true)
+                            }
                         }
-                        mainHandler.post {
-                            onStatusChange("CONNECTED: ${labels.distinct().joinToString(" + ")}", true)
-                        }
-                    }, mainHandler)
+                    }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        mgr.openDevice(info, mainExecutor, listener)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        mgr.openDevice(info, listener, mainHandler)
+                    }
                 } catch (t: Throwable) {
                     Log.w("KeysHBT_MIDI", "Could not open MIDI device ${info.id}", t)
                 }
@@ -179,7 +189,6 @@ class MidiControllerManager(
             for (i in offset until end) {
                 val b = msg[i].toInt() and 0xFF
                 if (b >= 0xF8) {
-                    // System real-time messages (clock, active sensing) do not affect running status
                     continue
                 }
                 if ((b and 0x80) != 0) {
