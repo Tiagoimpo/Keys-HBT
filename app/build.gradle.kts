@@ -1,3 +1,4 @@
+val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,8 +13,8 @@ android {
         applicationId = "com.keyshbt.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0-stage"
+        versionCode = runNumber
+        versionName = "1.0.0-b$runNumber"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
