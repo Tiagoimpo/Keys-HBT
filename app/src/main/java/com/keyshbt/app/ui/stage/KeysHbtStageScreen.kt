@@ -503,7 +503,7 @@ showEfeitoDialogForId?.let { id ->
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.fillMaxWidth().height(28.dp),
                             contentPadding = PaddingValues(0.dp)
-                        ) { Text("CONFIRMAR EFEITO", color = Color.Black, fontWeight = F
+                    ) { Text("CONFIRMAR EFEITO", color = Color.Black, fontWeight = FontWeight.Bold) }
 }
 }
 }
