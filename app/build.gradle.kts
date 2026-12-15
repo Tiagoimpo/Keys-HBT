@@ -31,8 +31,13 @@ android {
     signingConfigs {
         create("stageKey") {
             val ksPath = System.getenv("KEYSTORE_PATH")
-            if (!ksPath.isNullOrBlank()) {
-                storeFile = file(ksPath)
+            val resolvedFile = when {
+                !ksPath.isNullOrBlank() -> file(ksPath)
+                file("stage-keystore.jks").exists() -> file("stage-keystore.jks")
+                else -> null
+            }
+            if (resolvedFile != null) {
+                storeFile = resolvedFile
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("KEY_ALIAS") ?: ""
                 keyPassword = System.getenv("KEY_PASSWORD") ?: ""
@@ -49,7 +54,10 @@ android {
             )
         }
         debug {
-            signingConfig = signingConfigs.findByName("stageKey")
+            val stageCfg = signingConfigs.findByName("stageKey")
+            if (stageCfg?.storeFile != null) {
+                signingConfig = stageCfg
+            }
             isMinifyEnabled = false
         }
     }
