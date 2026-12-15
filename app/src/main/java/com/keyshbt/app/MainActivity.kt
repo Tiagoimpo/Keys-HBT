@@ -1,5 +1,7 @@
 package com.keyshbt.app
 
+import androidx.compose.foundation.layout.fillMaxSize
+
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
