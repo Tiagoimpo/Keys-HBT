@@ -49,9 +49,7 @@ android {
             )
         }
         debug {
-            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
-                signingConfig = signingConfigs.getByName("stageKey")
-            }
+            signingConfig = signingConfigs.findByName("stageKey")
             isMinifyEnabled = false
         }
     }
