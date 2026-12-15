@@ -1,5 +1,10 @@
 package com.keyshbt.app.ui.stage
 
+import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
+
+import com.keyshbt.app.ui.stage.model.TimbreLayer
+import com.keyshbt.app.ui.stage.components.CardModuleItem
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -26,20 +31,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-
-data class TimbreLayer(
-    val id: Int,
-    val name: String,
-    val isActive: Boolean = true,
-    val volume: Float = 0.8f,
-    val isMuted: Boolean = false,
-    val isSolo: Boolean = false,
-    val octave: Int = 0,
-    val pan: Float = 0.5f,
-    val effectType: String = "REVERB",
-    val effectDepth: Float = 0.78f,
-    val effectPreset: String = "HALL 1"
-)
 
 @Composable
 fun KeysHbtStageScreen(
@@ -427,51 +418,16 @@ fun KeysHbtStageScreen(
         }
 
         showLivrariaDialogForId?.let { id ->
-            val layer = layers.find { it.id == id }
-            Dialog(onDismissRequest = { showLivrariaDialogForId = null }) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(0.85f).height(280.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0F1524)),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color(0xFF00E5FF))
-                ) {
-                    Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("LIVRARIA DE TIMBRES (SF2 / SF3)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            IconButton(onClick = { showLivrariaDialogForId = null }) {
-                                Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White)
-                            }
-                        }
-                        Text("Escolha o instrumento para o Modulo ${layer?.id}:", color = Color(0xFF00E5FF), fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp))
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            items(bibliotecaSons) { som ->
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(if (layer?.name == som) Color(0xFF142B3B) else Color(0xFF1A2234), RoundedCornerShape(6.dp))
-                                        .border(1.dp, if (layer?.name == som) Color(0xFF00E5FF) else Color(0xFF253147), RoundedCornerShape(6.dp))
-                                        .clickable {
-                                            layers = layers.map { if (it.id == id) it.copy(name = som) else it }
-                                            showLivrariaDialogForId = null
-                                        }
-                                        .padding(8.dp),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Text(som, color = if (layer?.name == som) Color.White else Color.LightGray, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        showEfeitoDialogForId?.let { id ->
+    val targetLayer = layers.find { it.id == id }
+    LivrariaTimbresDialog(
+        layerId = id,
+        currentName = targetLayer?.name,
+        bibliotecaSons = bibliotecaSons,
+        onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
+        onDismiss = { showLivrariaDialogForId = null }
+    )
+}
+showEfeitoDialogForId?.let { id ->
             val layer = layers.find { it.id == id } ?: return@let
             var fxType by remember { mutableStateOf(layer.effectType) }
             var fxDepth by remember { mutableStateOf(layer.effectDepth) }
@@ -547,82 +503,11 @@ fun KeysHbtStageScreen(
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.fillMaxWidth().height(28.dp),
                             contentPadding = PaddingValues(0.dp)
-                        ) { Text("CONFIRMAR EFEITO", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
-                    }
-                }
-            }
-        }
-    }
+                        ) { Text("CONFIRMAR EFEITO", color = Color.Black, fontWeight = F
 }
-
-@Composable
-fun CardModuleItem(
-    layer: TimbreLayer,
-    onToggleActive: () -> Unit,
-    onDelete: () -> Unit,
-    onOpenLivraria: () -> Unit,
-    onOpenEfeito: () -> Unit,
-    onUpdateVolume: (Float) -> Unit,
-    onToggleMute: () -> Unit,
-    onToggleSolo: () -> Unit,
-    onUpdateOctave: (Int) -> Unit,
-    onUpdatePan: (Float) -> Unit
-) {
-    val isSelected = layer.isActive
-    Box(
-        modifier = Modifier
-            .fillMaxWidth().height(105.dp).clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF0F1522))
-            .border(1.dp, if (isSelected) Color(0xFF00E5FF) else Color(0xFF1E293B), RoundedCornerShape(8.dp))
-            .padding(5.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("${layer.id} • ${layer.name}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .background(if (isSelected) Color(0xFF142B3B) else Color(0xFF1A2232), RoundedCornerShape(4.dp))
-                            .border(1.dp, if (isSelected) Color(0xFF00E5FF) else Color(0xFF28354D), RoundedCornerShape(4.dp))
-                            .clickable { onToggleActive() }.padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) { Text(if (isSelected) "ATIVO" else "OFF", color = if (isSelected) Color(0xFF00E5FF) else Color.Gray, fontSize = 7.sp, fontWeight = FontWeight.Bold) }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Box(modifier = Modifier.size(16.dp).background(Color(0xFF251820), RoundedCornerShape(3.dp)).clickable { onDelete() }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Close, contentDescription = "Excluir", tint = Color(0xFFE53935), modifier = Modifier.size(10.dp))
-                    }
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(modifier = Modifier.weight(1f).height(20.dp).background(Color(0xFF162030), RoundedCornerShape(4.dp)).border(0.5.dp, Color(0xFF2B3A52), RoundedCornerShape(4.dp)).clickable { onOpenLivraria() }.padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-                    Text("LIVRARIA", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                }
-                Box(modifier = Modifier.weight(1f).height(20.dp).background(Color(0xFF162030), RoundedCornerShape(4.dp)).border(0.5.dp, Color(0xFF2B3A52), RoundedCornerShape(4.dp)).clickable { onOpenEfeito() }.padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-                    Text("FX: ${layer.effectType}", color = Color(0xFFFF9800), fontSize = 7.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(modifier = Modifier.weight(0.42f), verticalAlignment = Alignment.CenterVertically) {
-                    Text("VOL", color = Color.Gray, fontSize = 6.sp, fontWeight = FontWeight.Bold)
-                    Slider(value = layer.volume, onValueChange = onUpdateVolume, modifier = Modifier.weight(1f).height(12.dp))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Box(modifier = Modifier.size(14.dp).background(if (layer.isMuted) Color(0xFFE53935) else Color(0xFF151C2A), RoundedCornerShape(2.dp)).clickable { onToggleMute() }, contentAlignment = Alignment.Center) {
-                        Text("M", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Box(modifier = Modifier.size(14.dp).background(if (layer.isSolo) Color(0xFFFFB300) else Color(0xFF151C2A), RoundedCornerShape(2.dp)).clickable { onToggleSolo() }, contentAlignment = Alignment.Center) {
-                        Text("S", color = if (layer.isSolo) Color.Black else Color.Gray, fontSize = 7.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Box(modifier = Modifier.background(Color(0xFF151C2A), RoundedCornerShape(2.dp)).clickable {
-                    onUpdateOctave(if (layer.octave >= 2) -2 else layer.octave + 1)
-                }.padding(horizontal = 3.dp, vertical = 1.dp)) {
-                    Text("OCT ${if (layer.octave >= 0) "+${layer.octave}" else layer.octave}", color = Color.LightGray, fontSize = 6.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(modifier = Modifier.weight(0.28f), verticalAlignment = Alignment.CenterVertically) {
-                    Text("PAN", color = Color.Gray, fontSize = 6.sp, fontWeight = FontWeight.Bold)
-                    Slider(value = layer.pan, onValueChange = onUpdatePan, modifier = Modifier.weight(1f).height(12.dp))
-                }
-            }
-        }
-    }
+}
+}
+}
+}
+}
 }
