@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
                 var masterEqLow by remember { mutableFloatStateOf(0f) }
                 var masterEqHigh by remember { mutableFloatStateOf(0f) }
                 var sustainDown by remember { mutableStateOf(false) }
+                var showSoundfontLibrary by remember { mutableStateOf(false) }
+                var soundfontLibraryTargetSlot by remember { mutableIntStateOf(0) }
 
                 fun pushSlotToNative(slot: StageSlotState) {
                     NativeAudioEngine.safeCall {
@@ -490,6 +492,17 @@ class MainActivity : ComponentActivity() {
                             NativeAudioEngine.nativeStartEngine(excl, frames)
                         }
                         slots.forEach { pushSlotToNative(it) }
+                    },
+                    onOpenSoundfontLibraryForSlot = { slotIdx ->
+                        soundfontLibraryTargetSlot = slotIdx.coerceIn(0, slots.lastIndex)
+                        showSoundfontLibrary = true
+                    },
+                    onCloseSoundfontLibrary = {
+                        showSoundfontLibrary = false
+                    },
+                    onSelectDownloadedSoundfont = { file ->
+                        showSoundfontLibrary = false
+                        assignSoundFont(soundfontLibraryTargetSlot, file)
                     }
                 )
             }
