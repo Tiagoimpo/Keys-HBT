@@ -2,6 +2,10 @@ package com.keyshbt.app.ui.stage
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1321,4 +1325,156 @@ private fun LiveKeyboardStrip(
             }
         }
     }
+
+    expandedVolumeSlotIndex?.let { slotIdx ->
+        val targetSlot = uiState.slots.getOrNull(slotIdx)
+        if (targetSlot != null) {
+            val isLearningThisVolume = uiState.activeMidiLearnTarget == "SLOT_${slotIdx}_VOLUME"
+            val mappedCc = uiState.slotVolumeCcMappings[slotIdx]
+            AlertDialog(
+                onDismissRequest = {
+                    onCancelMidiLearn()
+                    expandedVolumeSlotIndex = null
+                },
+                containerColor = Color(0xFF0E131D),
+                titleContentColor = Color(0xFFF8FAFC),
+                textContentColor = Color(0xFFE2E8F0),
+                title = {
+                    Column {
+                        Text(
+                            text = "VOLUME • SLOT ${String.format("%02d", slotIdx + 1)}",
+                            color = Color(0xFF22D3EE),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = targetSlot.name,
+                            color = Color(0xFFF8FAFC),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isLearningThisVolume) Color(0xFF1E1B0B) else Color(0xFF070A10)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (isLearningThisVolume) Color(0xFFF59E0B) else Color(0xFF22D3EE).copy(alpha = 0.4f),
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(12.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = if (isLearningThisVolume) {
+                                        "MIDI LEARN ATIVO — MOVA UM FADER/KNOB NO LAUNCHKEY"
+                                    } else if (mappedCc != null) {
+                                        "CONTROLADOR VINCULADO: MIDI CC #$mappedCc"
+                                    } else {
+                                        "TOQUE EM APRENDER MIDI E MOVA UM CONTROLE"
+                                    },
+                                    color = if (isLearningThisVolume) Color(0xFFF59E0B) else Color(0xFF22C55E),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Último sinal MIDI: ${uiState.lastMidiEvent}",
+                                    color = Color(0xFF94A3B8),
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "${(targetSlot.volume * 100).toInt()}%",
+                            color = Color(0xFF22D3EE),
+                            fontSize = 42.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+
+                        Slider(
+                            value = targetSlot.volume.coerceIn(0f, 1f),
+                            onValueChange = { newVol -> onSetSlotVolume(slotIdx, newVol) },
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFF22D3EE),
+                                activeTrackColor = Color(0xFF22D3EE),
+                                inactiveTrackColor = Color(0xFF1E293B)
+                            )
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { onSetSlotVolume(slotIdx, (targetSlot.volume - 0.05f).coerceIn(0f, 1f)) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("-5%", color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold)
+                            }
+                            OutlinedButton(
+                                onClick = { onSetSlotVolume(slotIdx, (targetSlot.volume + 0.05f).coerceIn(0f, 1f)) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("+5%", color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { onStartSlotVolumeLearn(slotIdx) },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFF59E0B),
+                                    contentColor = Color(0xFF070A10)
+                                )
+                            ) {
+                                Text(
+                                    text = if (isLearningThisVolume) "ESCUTANDO..." else "APRENDER MIDI",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            if (mappedCc != null) {
+                                OutlinedButton(
+                                    onClick = { onClearSlotVolumeCc(slotIdx) }
+                                ) {
+                                    Text("LIMPAR CC", color = Color(0xFFEF4444), fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onCancelMidiLearn()
+                            expandedVolumeSlotIndex = null
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF22D3EE),
+                            contentColor = Color(0xFF070A10)
+                        )
+                    ) {
+                        Text("CONCLUIR", fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
+        }
+    }
+
 }
