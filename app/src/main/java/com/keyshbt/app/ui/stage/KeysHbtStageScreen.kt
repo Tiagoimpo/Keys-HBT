@@ -405,13 +405,16 @@ fun KeysHbtStageScreen(
                     "DSP / FX" to Icons.Default.GraphicEq, "SETTINGS" to Icons.Default.Settings
                 )
                 tabs.forEach { (title, icon) ->
-                    val isSelected = title == "MIXER"
+                    val isSelected = activeBottomTab == title
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .background(if (isSelected) Color(0xFF00E5FF) else Color(0xFF101726), RoundedCornerShape(4.dp))
-                            .clickable { onNavigate(title) },
+                            .clickable {
+                    activeBottomTab = title
+                    onNavigate(title)
+                },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
