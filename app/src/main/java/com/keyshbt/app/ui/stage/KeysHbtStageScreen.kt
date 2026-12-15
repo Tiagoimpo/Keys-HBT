@@ -1676,43 +1676,6 @@ private fun LiveKeyboardStrip(
     }
 }
 
-private fun formatSoundfontTitle(rawName: String, fallback: String): String {
-    val chosen = rawName.ifBlank { fallback }
-    return chosen
-        .substringAfterLast("/")
-        .removeSuffix(".sf2")
-        .removeSuffix(".SF2")
-        .removeSuffix(".sf3")
-        .removeSuffix(".SF3")
-        .replace("_", " ")
-        .replace("-", " ")
-        .trim()
-        .ifBlank { fallback }
-}
-
-private fun scanDownloadedSoundfonts(): List<java.io.File> {
-    val roots = listOf(
-        "/storage/emulated/0/Download",
-        "/storage/emulated/0/Music",
-        "/storage/emulated/0/SoundFonts",
-        "/storage/emulated/0/SF2",
-        "/storage/emulated/0/KeysHBT"
-    )
-    val found = mutableListOf<java.io.File>()
-    val seen = mutableSetOf<String>()
-    for (rootPath in roots) {
-        val dir = java.io.File(rootPath)
-        if (dir.exists() && dir.isDirectory) {
-            dir.walkTopDown().maxDepth(2).filter { f ->
-                f.isFile && (f.name.endsWith(".sf2", true) || f.name.endsWith(".sf3", true))
-            }.forEach { f ->
-                if (seen.add(f.absolutePath)) {
-                    found.add(f)
-                }
-            }
-        }
-    }
-    return found.sortedBy { it.name.lowercase() }
 
     if (showEffectsDesk) {
         androidx.compose.ui.window.Dialog(onDismissRequest = {
@@ -1769,9 +1732,7 @@ private fun scanDownloadedSoundfonts(): List<java.io.File> {
                                         else -> onChangeSlotVolume(selectedSlot.index, norm)
                                     }
                                 },
-                                onClickExpand = {
-                                    onArmMidiLearn(activeKnob, selectedSlot.index)
-                                }
+                                onClickKnob = {}
                             )
                             TextButton(onClick = { expandedKnobId = null }) {
                                 Text("VOLTAR PARA MESA", color = StagePalette.TextPrimary)
@@ -1788,7 +1749,7 @@ private fun scanDownloadedSoundfonts(): List<java.io.File> {
                                 displayText = "${(reverbAmount * 100).toInt()}%",
                                 sizeDp = 76,
                                 onValueChange = onChangeReverb,
-                                onClickExpand = {
+                                onClickKnob = {
                                     expandedKnobId = "REVERB"
                                     onArmMidiLearn("REVERB", selectedSlot.index)
                                 }
@@ -1799,7 +1760,7 @@ private fun scanDownloadedSoundfonts(): List<java.io.File> {
                                 displayText = "${(chorusAmount * 100).toInt()}%",
                                 sizeDp = 76,
                                 onValueChange = onChangeChorus,
-                                onClickExpand = {
+                                onClickKnob = {
                                     expandedKnobId = "CHORUS"
                                     onArmMidiLearn("CHORUS", selectedSlot.index)
                                 }
@@ -1815,7 +1776,7 @@ private fun scanDownloadedSoundfonts(): List<java.io.File> {
                                 displayText = "${(selectedSlot.volume * 100).toInt()}%",
                                 sizeDp = 76,
                                 onValueChange = { v -> onChangeSlotVolume(selectedSlot.index, v) },
-                                onClickExpand = {
+                                onClickKnob = {
                                     expandedKnobId = "SLOT_VOL"
                                     onArmMidiLearn("SLOT_VOL", selectedSlot.index)
                                 }
@@ -1826,7 +1787,7 @@ private fun scanDownloadedSoundfonts(): List<java.io.File> {
                                 displayText = "${(masterVolume * 100).toInt()}%",
                                 sizeDp = 76,
                                 onValueChange = { v -> onChangeMasterVolume(v * 1.25f) },
-                                onClickExpand = {
+                                onClickKnob = {
                                     expandedKnobId = "MASTER_VOL"
                                     onArmMidiLearn("MASTER_VOL", selectedSlot.index)
                                 }
@@ -1839,6 +1800,7 @@ private fun scanDownloadedSoundfonts(): List<java.io.File> {
     }
 }
 
+
 @Composable
 private fun LedMontageKnob(
     label: String,
@@ -1846,7 +1808,7 @@ private fun LedMontageKnob(
     displayText: String,
     sizeDp: Int,
     onValueChange: (Float) -> Unit,
-    onClickExpand: () -> Unit
+    onClickKnob: () -> Unit
 ) {
     val litLeds = (normalizedValue.coerceIn(0f, 1f) * 15).toInt()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1873,7 +1835,7 @@ private fun LedMontageKnob(
                 }
             }
             Surface(
-                onClick = onClickExpand,
+                onClick = onClickKnob,
                 shape = androidx.compose.foundation.shape.CircleShape,
                 color = StagePalette.SurfaceElevated,
                 modifier = Modifier.size(sizeDp.dp)
@@ -1891,3 +1853,41 @@ private fun LedMontageKnob(
         )
     }
 }
+
+private fun formatSoundfontTitle(rawName: String, fallback: String): String {
+    val chosen = rawName.ifBlank { fallback }
+    return chosen
+        .substringAfterLast("/")
+        .removeSuffix(".sf2")
+        .removeSuffix(".SF2")
+        .removeSuffix(".sf3")
+        .removeSuffix(".SF3")
+        .replace("_", " ")
+        .replace("-", " ")
+        .trim()
+        .ifBlank { fallback }
+}
+
+private fun scanDownloadedSoundfonts(): List<java.io.File> {
+    val roots = listOf(
+        "/storage/emulated/0/Download",
+        "/storage/emulated/0/Music",
+        "/storage/emulated/0/SoundFonts",
+        "/storage/emulated/0/SF2",
+        "/storage/emulated/0/KeysHBT"
+    )
+    val found = mutableListOf<java.io.File>()
+    val seen = mutableSetOf<String>()
+    for (rootPath in roots) {
+        val dir = java.io.File(rootPath)
+        if (dir.exists() && dir.isDirectory) {
+            dir.walkTopDown().maxDepth(2).filter { f ->
+                f.isFile && (f.name.endsWith(".sf2", true) || f.name.endsWith(".sf3", true))
+            }.forEach { f ->
+                if (seen.add(f.absolutePath)) {
+                    found.add(f)
+                }
+            }
+        }
+    }
+    return found.sortedBy { it.name.lowercase() }
