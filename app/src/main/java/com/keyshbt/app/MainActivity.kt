@@ -349,87 +349,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                KeysHbtStageScreen(
-                    keyboardKeyCount = 49,
-                    keyboardStartNote = 36,
-                    sampleRate = sampleRate,
-                    bufferFrames = bufferFrames,
-                    latencyMs = latencyMs,
-                    cpuLoad = cpuLoad,
-                    peakL = peakL,
-                    peakR = peakR,
-                    exclusiveMode = exclusiveMode,
-                    midiStatus = midiStatus,
-                    midiConnected = midiConnected,
-                    lastMidiEvent = lastMidiEvent,
-                    midiLearnArmed = midiLearnArmed,
-                    midiLearnAction = midiLearnAction,
-                    midiLearnSlot = midiLearnSlot,
-                    midiRules = midiRules.toList(),
-                    scenes = scenes,
-                    activeSceneIndex = activeSceneIndex,
-                    slots = slots.toList(),
-                    selectedSlotIndex = selectedSlotIndex,
-                    installedSoundFonts = installedSoundFonts.toList(),
-                    masterVolume = masterVolume,
-                    limiterEnabled = limiterEnabled,
-                    reverbAmount = reverbAmount,
-                    chorusAmount = chorusAmount,
-                    masterEqLow = masterEqLow,
-                    masterEqHigh = masterEqHigh,
-                    sustainDown = sustainDown,
-                    onPanic = {
-                        sustainDown = false
-                        lastMidiEvent = "PANIC ALL OFF"
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
-                    },
-                    onRefreshMidi = {
-                        mainHandler.post { midiManager?.refreshDevices() }
-                    },
-                    onSelectScene = { applyScene(it) },
-                    onSelectSlot = { selectedSlotIndex = it.coerceIn(0, slots.lastIndex) },
-                    onToggleMute = { idx ->
-                        val nextEnabled = !slots[idx].isEnabled
-                        slots[idx] = slots[idx].copy(isEnabled = nextEnabled)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotEnabled(idx, nextEnabled) }
-                    },
-                    onToggleSolo = { idx ->
-                        val nextSolo = !slots[idx].isSolo
-                        slots[idx] = slots[idx].copy(isSolo = nextSolo)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotSolo(idx, nextSolo) }
-                    },
-                    onChangeSlotVolume = { idx, vol ->
-                        slots[idx] = slots[idx].copy(volume = vol)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotVolume(idx, vol) }
-                    },
-                    onChangeSlotPan = { idx, pan ->
-                        slots[idx] = slots[idx].copy(pan = pan)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotPan(idx, pan) }
-                    },
-                    onChangeSlotTranspose = { idx, semi ->
-                        val clamped = semi.coerceIn(-24, 24)
-                        slots[idx] = slots[idx].copy(transposeSemitones = clamped)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotTranspose(idx, clamped) }
-                    },
-                    onChangeSlotRange = { idx, lo, hi ->
-                        slots[idx] = slots[idx].copy(minNote = lo, maxNote = hi)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotKeyRange(idx, lo, hi) }
-                    },
-                    onChangeSlotVelocityCurve = { idx, curve ->
-                        slots[idx] = slots[idx].copy(velocityCurve = curve)
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotVelocityCurve(idx, curve) }
-                    },
-                    onChangeSlotParams = { idx, cut, res, att, rel, rSend, cSend, eqL, eqH ->
-                        slots[idx] = slots[idx].copy(
-                            cutoff = cut,
-                            resonance = res,
-                            attack = att,
-                            release = rel,
-                            reverbSend = rSend,
-                            chorusSend = cSend,
-                            eqLow = eqL,
-                            eqHigh = eqH
-                        )
+KeysHbtStageScreen(
+    modifier = Modifier.fillMaxSize(),
+    onNavigate = { _ -> }
+)
                         NativeAudioEngine.safeCall {
                             NativeAudioEngine.nativeSetSlotParams(idx, cut, res, att, rel, rSend, cSend, eqL, eqH)
                         }
