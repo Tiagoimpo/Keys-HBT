@@ -350,7 +350,7 @@ class MainActivity : ComponentActivity() {
                 }
 
 KeysHbtStageScreen(
-    modifier = Modifier.fillMaxSize(),
+    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
     onNavigate = { _ -> }
 )
 
