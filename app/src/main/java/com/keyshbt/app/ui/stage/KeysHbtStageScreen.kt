@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,6 +108,9 @@ fun KeysHbtStageScreen(
     onRefreshMidi: () -> Unit,
     onSelectScene: (Int) -> Unit,
     onSelectSlot: (Int) -> Unit,
+    onOpenSoundfontLibraryForSlot: (Int) -> Unit,
+    onCloseSoundfontLibrary: () -> Unit,
+    onSelectDownloadedSoundfont: (slotIndex: Int, filePath: String, displayName: String) -> Unit,
     onToggleMute: (Int) -> Unit,
     onToggleSolo: (Int) -> Unit,
     onChangeSlotVolume: (Int, Float) -> Unit,
@@ -1475,6 +1479,146 @@ private fun LiveKeyboardStrip(
                 }
             )
         }
+    }
+
+}
+
+
+private fun formatImportedInstrumentTitle(slotName: String, soundfontName: String, presetName: String): String {
+    val raw = when {
+        soundfontName.isNotBlank() && !soundfontName.equals("Default", ignoreCase = true) -> soundfontName
+        presetName.isNotBlank() && !presetName.equals("Default", ignoreCase = true) -> presetName
+        else -> slotName
+    }
+    return raw
+        .substringAfterLast("/")
+        .removeSuffix(".sf2")
+        .removeSuffix(".SF2")
+        .removeSuffix(".sf3")
+        .removeSuffix(".SF3")
+        .replace("_", " ")
+        .replace("-", " ")
+        .trim()
+        .ifBlank { slotName }
+
+    val activeLibrarySlot = libraryTargetSlot ?: uiState.soundfontLibrarySlotIndex
+    activeLibrarySlot?.let { slotIdx ->
+        val slotInfo = uiState.slots.getOrNull(slotIdx)
+        val downloadedFiles = remember(slotIdx) {
+            val roots = listOf(
+                "/storage/emulated/0/Download",
+                "/storage/emulated/0/Music",
+                "/storage/emulated/0/SoundFonts",
+                "/storage/emulated/0/SF2",
+                "/storage/emulated/0/KeysHBT"
+            )
+            val found = mutableListOf<java.io.File>()
+            val seen = mutableSetOf<String>()
+            for (rootPath in roots) {
+                val dir = java.io.File(rootPath)
+                if (dir.exists() && dir.isDirectory) {
+                    dir.walkTopDown().maxDepth(2).filter { f ->
+                        f.isFile && (f.name.endsWith(".sf2", true) || f.name.endsWith(".sf3", true))
+                    }.forEach { f ->
+                        if (seen.add(f.absolutePath)) {
+                            found.add(f)
+                        }
+                    }
+                }
+            }
+            found.sortedBy { it.name.lowercase() }
+        }
+
+        AlertDialog(
+            onDismissRequest = {
+                libraryTargetSlot = null
+                onCloseSoundfontLibrary()
+            },
+            containerColor = Color(0xFF0E131D),
+            titleContentColor = Color(0xFFF8FAFC),
+            textContentColor = Color(0xFFE2E8F0),
+            title = {
+                Column {
+                    Text(
+                        text = "BIBLIOTECA DE TIMBRES • SLOT ${String.format("%02d", slotIdx + 1)}",
+                        color = Color(0xFF22D3EE),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = slotInfo?.let { formatImportedInstrumentTitle(it.name, it.soundfontName, it.presetName) } ?: "Selecionar Timbre",
+                        color = Color(0xFFF8FAFC),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            },
+            text = {
+                if (downloadedFiles.isEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Nenhum arquivo .sf2 ou .sf3 encontrado nas pastas Download, Music, SoundFonts, SF2 ou KeysHBT.",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = "Dica: coloque seus arquivos .sf2 ou .sf3 na pasta Download ou SoundFonts e dê 2 cliques novamente no nome do slot.",
+                            color = Color(0xFFF59E0B),
+                            fontSize = 12.sp
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 340.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(downloadedFiles, key = { it.absolutePath }) { sfFile ->
+                            val cleanTitle = formatImportedInstrumentTitle(sfFile.name, sfFile.name, "")
+                            val sizeMb = String.format("%.1f MB", sfFile.length() / (1024f * 1024f))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF070A10))
+                                    .border(1.dp, Color(0xFF22D3EE).copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        onSelectDownloadedSoundfont(slotIdx, sfFile.absolutePath, cleanTitle)
+                                        libraryTargetSlot = null
+                                        onCloseSoundfontLibrary()
+                                    }
+                                    .padding(12.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = cleanTitle,
+                                        color = Color(0xFFF8FAFC),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "${sfFile.name} • $sizeMb",
+                                        color = Color(0xFF94A3B8),
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        libraryTargetSlot = null
+                        onCloseSoundfontLibrary()
+                    }
+                ) {
+                    Text("FECHAR", color = Color(0xFF22D3EE), fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 
 }
