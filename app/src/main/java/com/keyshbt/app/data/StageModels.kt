@@ -33,7 +33,6 @@ data class StageScenePreset(
     val id: Int,
     val name: String,
     val padLabel: String,
-    val soundfontLibrarySlotIndex: Int? = null,
     val slots: List<StageSlotState>
 )
 
