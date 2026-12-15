@@ -348,6 +348,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 KeysHbtStageScreen(
+                    keyboardKeyCount = 49,
+                    keyboardStartNote = 36,
                     sampleRate = sampleRate,
                     bufferFrames = bufferFrames,
                     latencyMs = latencyMs,
