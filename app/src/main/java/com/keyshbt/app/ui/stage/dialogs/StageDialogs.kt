@@ -34,6 +34,7 @@ fun LivrariaTimbresDialog(
     currentName: String?,
     bibliotecaSons: List<String>,
     onSelectTimbre: (String) -> Unit,
+    onImportTimbre: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val id = layerId
@@ -45,7 +46,24 @@ fun LivrariaTimbresDialog(
                     Text("LIVRARIA DE TIMBRES (SF2 / SF3)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White) }
                 }
-                Text("Escolha o instrumento para o Modulo $id:", color = Color(0xFF00E5FF), fontSize = 10.sp, modifier = Modifier.padding(bottom = 8.dp))
+                Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Escolha o instrumento para o Modulo $id:", color = Color(0xFF00E5FF), fontSize = 10.sp)
+                if (onImportTimbre != null) {
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xFF00E5FF).copy(alpha = 0.16f), RoundedCornerShape(6.dp))
+                            .border(1.dp, Color(0xFF00E5FF), RoundedCornerShape(6.dp))
+                            .clickable { onImportTimbre() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("+ IMPORTAR SF2", color = Color(0xFF00E5FF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
                 LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(bibliotecaSons) { som ->
                         Box(modifier = Modifier.fillMaxWidth().background(if (layerName == som) Color(0xFF142B3B) else Color(0xFF1A2234), RoundedCornerShape(6.dp)).border(1.dp, if (layerName == som) Color(0xFF00E5FF) else Color(0xFF253147), RoundedCornerShape(6.dp)).clickable { onSelectTimbre(som); onDismiss() }.padding(8.dp), contentAlignment = Alignment.CenterStart) {

@@ -444,6 +444,7 @@ fun KeysHbtStageScreen(
         currentName = targetLayer?.name,
         bibliotecaSons = bibliotecaSons,
         onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
+        onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
         onDismiss = { showLivrariaDialogForId = null }
     )
 }
