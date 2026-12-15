@@ -540,7 +540,182 @@ fun KeysHbtStageScreen(
             }
         }
     }
+
+    if (showEffectsDesk) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = {
+            expandedKnobId = null
+            showEffectsDesk = false
+        }) {
+            Surface(
+                color = StagePalette.SurfaceCard,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("MESA FX • LED KNOBS", color = StagePalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        TextButton(onClick = { expandedKnobId = null; showEffectsDesk = false }) {
+                            Text("FECHAR", color = StagePalette.TextSecondary)
+                        }
+                    }
+
+                    val activeKnob = expandedKnobId
+                    if (activeKnob != null) {
+                        val currentVal = when (activeKnob) {
+                            "REVERB" -> reverbAmount
+                            "CHORUS" -> chorusAmount
+                            "MASTER_VOL" -> masterVolume.coerceIn(0f, 1.25f) / 1.25f
+                            else -> selectedSlot.volume.coerceIn(0f, 1f)
+                        }
+                        val maxRange = if (activeKnob == "MASTER_VOL") 1.25f else 1f
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "$activeKnob • TOQUE NO LAUNCHKEY PARA MAPEAR",
+                                color = StagePalette.AccentCyan,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            LedMontageKnob(
+                                label = activeKnob,
+                                normalizedValue = currentVal.coerceIn(0f, 1f),
+                                displayText = "${(currentVal.coerceIn(0f, 1f) * 100).toInt()}%",
+                                sizeDp = 128,
+                                onValueChange = { norm ->
+                                    when (activeKnob) {
+                                        "REVERB" -> onChangeReverb(norm)
+                                        "CHORUS" -> onChangeChorus(norm)
+                                        "MASTER_VOL" -> onChangeMasterVolume(norm * maxRange)
+                                        else -> onChangeSlotVolume(selectedSlot.index, norm)
+                                    }
+                                },
+                                onClickKnob = {}
+                            )
+                            TextButton(onClick = { expandedKnobId = null }) {
+                                Text("VOLTAR PARA MESA", color = StagePalette.TextPrimary)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            LedMontageKnob(
+                                label = "REVERB",
+                                normalizedValue = reverbAmount.coerceIn(0f, 1f),
+                                displayText = "${(reverbAmount * 100).toInt()}%",
+                                sizeDp = 76,
+                                onValueChange = onChangeReverb,
+                                onClickKnob = {
+                                    expandedKnobId = "REVERB"
+                                    onArmMidiLearn("REVERB", selectedSlot.index)
+                                }
+                            )
+                            LedMontageKnob(
+                                label = "CHORUS",
+                                normalizedValue = chorusAmount.coerceIn(0f, 1f),
+                                displayText = "${(chorusAmount * 100).toInt()}%",
+                                sizeDp = 76,
+                                onValueChange = onChangeChorus,
+                                onClickKnob = {
+                                    expandedKnobId = "CHORUS"
+                                    onArmMidiLearn("CHORUS", selectedSlot.index)
+                                }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            LedMontageKnob(
+                                label = "VOL SLOT",
+                                normalizedValue = selectedSlot.volume.coerceIn(0f, 1f),
+                                displayText = "${(selectedSlot.volume * 100).toInt()}%",
+                                sizeDp = 76,
+                                onValueChange = { v -> onChangeSlotVolume(selectedSlot.index, v) },
+                                onClickKnob = {
+                                    expandedKnobId = "SLOT_VOL"
+                                    onArmMidiLearn("SLOT_VOL", selectedSlot.index)
+                                }
+                            )
+                            LedMontageKnob(
+                                label = "VOL MASTER",
+                                normalizedValue = (masterVolume / 1.25f).coerceIn(0f, 1f),
+                                displayText = "${(masterVolume * 100).toInt()}%",
+                                sizeDp = 76,
+                                onValueChange = { v -> onChangeMasterVolume(v * 1.25f) },
+                                onClickKnob = {
+                                    expandedKnobId = "MASTER_VOL"
+                                    onArmMidiLearn("MASTER_VOL", selectedSlot.index)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
+@Composable
+private fun LedMontageKnob(
+    label: String,
+    normalizedValue: Float,
+    displayText: String,
+    sizeDp: Int,
+    onValueChange: (Float) -> Unit,
+    onClickKnob: () -> Unit
+) {
+    val litLeds = (normalizedValue.coerceIn(0f, 1f) * 15).toInt()
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size((sizeDp + 24).dp)
+        ) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                val totalLeds = 15
+                val startAngle = 135f
+                val sweepTotal = 270f
+                val radius = size.minDimension / 2f - 6.dp.toPx()
+                for (i in 0 until totalLeds) {
+                    val angleDeg = startAngle + (sweepTotal * i / (totalLeds - 1))
+                    val rad = Math.toRadians(angleDeg.toDouble())
+                    val cx = center.x + (radius * Math.cos(rad)).toFloat()
+                    val cy = center.y + (radius * Math.sin(rad)).toFloat()
+                    val active = i < litLeds
+                    drawCircle(
+                        color = if (active) Color(0xFF00E5FF) else Color(0x3378909C),
+                        radius = if (active) 3.6.dp.toPx() else 2.6.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(cx, cy)
+                    )
+                }
+            }
+            Surface(
+                onClick = onClickKnob,
+                shape = androidx.compose.foundation.shape.CircleShape,
+                color = StagePalette.SurfaceElevated,
+                modifier = Modifier.size(sizeDp.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(displayText, color = StagePalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Text(label, color = StagePalette.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Slider(
+            value = normalizedValue.coerceIn(0f, 1f),
+            onValueChange = onValueChange,
+            modifier = Modifier.width((sizeDp + 36).dp).height(22.dp)
+        )
+    }
+}
+
 
 @Composable
 private fun StereoLevelMeter(peakL: Float, peakR: Float, modifier: Modifier = Modifier) {
@@ -1675,183 +1850,7 @@ private fun LiveKeyboardStrip(
         }
     }
 
-    if (showEffectsDesk) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = {
-            expandedKnobId = null
-            showEffectsDesk = false
-        }) {
-            Surface(
-                color = StagePalette.SurfaceCard,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().padding(8.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("MESA FX • LED KNOBS", color = StagePalette.AccentCyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        TextButton(onClick = { expandedKnobId = null; showEffectsDesk = false }) {
-                            Text("FECHAR", color = StagePalette.TextSecondary)
-                        }
-                    }
-
-                    val activeKnob = expandedKnobId
-                    if (activeKnob != null) {
-                        val currentVal = when (activeKnob) {
-                            "REVERB" -> reverbAmount
-                            "CHORUS" -> chorusAmount
-                            "MASTER_VOL" -> masterVolume.coerceIn(0f, 1.25f) / 1.25f
-                            else -> selectedSlot.volume.coerceIn(0f, 1f)
-                        }
-                        val maxRange = if (activeKnob == "MASTER_VOL") 1.25f else 1f
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "$activeKnob • TOQUE NO LAUNCHKEY PARA MAPEAR",
-                                color = StagePalette.AccentCyan,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            LedMontageKnob(
-                                label = activeKnob,
-                                normalizedValue = currentVal.coerceIn(0f, 1f),
-                                displayText = "${(currentVal.coerceIn(0f, 1f) * 100).toInt()}%",
-                                sizeDp = 128,
-                                onValueChange = { norm ->
-                                    when (activeKnob) {
-                                        "REVERB" -> onChangeReverb(norm)
-                                        "CHORUS" -> onChangeChorus(norm)
-                                        "MASTER_VOL" -> onChangeMasterVolume(norm * maxRange)
-                                        else -> onChangeSlotVolume(selectedSlot.index, norm)
-                                    }
-                                },
-                                onClickKnob = {}
-                            )
-                            TextButton(onClick = { expandedKnobId = null }) {
-                                Text("VOLTAR PARA MESA", color = StagePalette.TextPrimary)
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            LedMontageKnob(
-                                label = "REVERB",
-                                normalizedValue = reverbAmount.coerceIn(0f, 1f),
-                                displayText = "${(reverbAmount * 100).toInt()}%",
-                                sizeDp = 76,
-                                onValueChange = onChangeReverb,
-                                onClickKnob = {
-                                    expandedKnobId = "REVERB"
-                                    onArmMidiLearn("REVERB", selectedSlot.index)
-                                }
-                            )
-                            LedMontageKnob(
-                                label = "CHORUS",
-                                normalizedValue = chorusAmount.coerceIn(0f, 1f),
-                                displayText = "${(chorusAmount * 100).toInt()}%",
-                                sizeDp = 76,
-                                onValueChange = onChangeChorus,
-                                onClickKnob = {
-                                    expandedKnobId = "CHORUS"
-                                    onArmMidiLearn("CHORUS", selectedSlot.index)
-                                }
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            LedMontageKnob(
-                                label = "VOL SLOT",
-                                normalizedValue = selectedSlot.volume.coerceIn(0f, 1f),
-                                displayText = "${(selectedSlot.volume * 100).toInt()}%",
-                                sizeDp = 76,
-                                onValueChange = { v -> onChangeSlotVolume(selectedSlot.index, v) },
-                                onClickKnob = {
-                                    expandedKnobId = "SLOT_VOL"
-                                    onArmMidiLearn("SLOT_VOL", selectedSlot.index)
-                                }
-                            )
-                            LedMontageKnob(
-                                label = "VOL MASTER",
-                                normalizedValue = (masterVolume / 1.25f).coerceIn(0f, 1f),
-                                displayText = "${(masterVolume * 100).toInt()}%",
-                                sizeDp = 76,
-                                onValueChange = { v -> onChangeMasterVolume(v * 1.25f) },
-                                onClickKnob = {
-                                    expandedKnobId = "MASTER_VOL"
-                                    onArmMidiLearn("MASTER_VOL", selectedSlot.index)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
-
-
-@Composable
-private fun LedMontageKnob(
-    label: String,
-    normalizedValue: Float,
-    displayText: String,
-    sizeDp: Int,
-    onValueChange: (Float) -> Unit,
-    onClickKnob: () -> Unit
-) {
-    val litLeds = (normalizedValue.coerceIn(0f, 1f) * 15).toInt()
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size((sizeDp + 24).dp)
-        ) {
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                val totalLeds = 15
-                val startAngle = 135f
-                val sweepTotal = 270f
-                val radius = size.minDimension / 2f - 6.dp.toPx()
-                for (i in 0 until totalLeds) {
-                    val angleDeg = startAngle + (sweepTotal * i / (totalLeds - 1))
-                    val rad = Math.toRadians(angleDeg.toDouble())
-                    val cx = center.x + (radius * Math.cos(rad)).toFloat()
-                    val cy = center.y + (radius * Math.sin(rad)).toFloat()
-                    val active = i < litLeds
-                    drawCircle(
-                        color = if (active) Color(0xFF00E5FF) else Color(0x3378909C),
-                        radius = if (active) 3.6.dp.toPx() else 2.6.dp.toPx(),
-                        center = androidx.compose.ui.geometry.Offset(cx, cy)
-                    )
-                }
-            }
-            Surface(
-                onClick = onClickKnob,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = StagePalette.SurfaceElevated,
-                modifier = Modifier.size(sizeDp.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(displayText, color = StagePalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        Text(label, color = StagePalette.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Slider(
-            value = normalizedValue.coerceIn(0f, 1f),
-            onValueChange = onValueChange,
-            modifier = Modifier.width((sizeDp + 36).dp).height(22.dp)
-        )
-    }
-}
-
 private fun formatSoundfontTitle(rawName: String, fallback: String): String {
     val chosen = rawName.ifBlank { fallback }
     return chosen
