@@ -449,8 +449,21 @@ fun KeysHbtStageScreen(
         if (showSystemSettingsDialog) {
             StageSystemSettingsDialog(
                 currentThemeKey = currentThemeKey,
+                bibliotecaSons = bibliotecaSons,
+                midiStatusText = "USB OTG / BLE MIDI Pronto",
+                audioEngineText = "Audio Evolution / SoundFont SF2",
                 onSelectTheme = { newThemeKey ->
                     currentThemeKey = newThemeKey
+                },
+                onImportSoundFont = {
+                    showSystemSettingsDialog = false
+                    onOpenSoundfontPicker(layers.firstOrNull()?.id ?: 1)
+                },
+                onPanicResetAudio = {
+                    activeNoteKey = null
+                    activePulseLayerId = null
+                    panicPulse = !panicPulse
+                    onPanic()
                 },
                 onDismiss = { showSystemSettingsDialog = false }
             )
