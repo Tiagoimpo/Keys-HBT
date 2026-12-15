@@ -83,7 +83,11 @@ fun KeysHbtStageScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(36.dp)
@@ -192,7 +196,9 @@ fun KeysHbtStageScreen(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "ÁUDIO: AAudio Stereo • 48000Hz • 64f • 2.7ms • Latência Ultra Baixa",
+                        text = "AAudio • 48kHz • 64f • 2.7ms • Ultra Baixa",
+                        maxLines = 1,
+                        softWrap = false,
                         color = Color(0xFF4CAF50),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium
