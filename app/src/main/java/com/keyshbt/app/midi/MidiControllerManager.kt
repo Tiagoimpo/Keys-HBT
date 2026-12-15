@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.concurrent.Executor
-import java.util.function.Consumer
 
 class MidiControllerManager(
     private val context: Context,
@@ -132,19 +131,12 @@ class MidiControllerManager(
             if (!openedDevices.containsKey(info.id)) {
                 try {
                     val currentLabels = labels.toList()
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        val consumer = Consumer<MidiDevice?> { opened ->
-                            handleOpenedDevice(info, opened, currentLabels)
-                        }
-                        mgr.openDevice(info, mainExecutor, consumer)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        val openedListener = MidiManager.OnDeviceOpenedListener { opened ->
-                            handleOpenedDevice(info, opened, currentLabels)
-                        }
-                        @Suppress("DEPRECATION")
-                        mgr.openDevice(info, openedListener, mainHandler)
+                    @Suppress("DEPRECATION")
+                    val openedListener = MidiManager.OnDeviceOpenedListener { opened ->
+                        handleOpenedDevice(info, opened, currentLabels)
                     }
+                    @Suppress("DEPRECATION")
+                    mgr.openDevice(info, openedListener, mainHandler)
                 } catch (t: Throwable) {
                     Log.w("KeysHBT_MIDI", "Could not open MIDI device ${info.id}", t)
                 }
