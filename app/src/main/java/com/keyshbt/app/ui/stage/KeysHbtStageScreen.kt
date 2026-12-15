@@ -664,57 +664,6 @@ fun KeysHbtStageScreen(
     }
 }
 @Composable
-private fun LedMontageKnob(
-    label: String,
-    normalizedValue: Float,
-    displayText: String,
-    sizeDp: Int,
-    onValueChange: (Float) -> Unit,
-    onClickKnob: () -> Unit
-) {
-    val litLeds = (normalizedValue.coerceIn(0f, 1f) * 15).toInt()
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size((sizeDp + 24).dp)
-        ) {
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                val totalLeds = 15
-                val startAngle = 135f
-                val sweepTotal = 270f
-                val radius = size.minDimension / 2f - 6.dp.toPx()
-                for (i in 0 until totalLeds) {
-                    val angleDeg = startAngle + (sweepTotal * i / (totalLeds - 1))
-                    val rad = Math.toRadians(angleDeg.toDouble())
-                    val cx = center.x + (radius * Math.cos(rad)).toFloat()
-                    val cy = center.y + (radius * Math.sin(rad)).toFloat()
-                    val active = i < litLeds
-                    drawCircle(
-                        color = if (active) Color(0xFF00E5FF) else Color(0x3378909C),
-                        radius = if (active) 3.6.dp.toPx() else 2.6.dp.toPx(),
-                        center = androidx.compose.ui.geometry.Offset(cx, cy)
-                    )
-                }
-            }
-            Surface(
-                onClick = onClickKnob,
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = StagePalette.SurfaceElevated,
-                modifier = Modifier.size(sizeDp.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(displayText, color = StagePalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        Text(label, color = StagePalette.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Slider(
-            value = normalizedValue.coerceIn(0f, 1f),
-            onValueChange = onValueChange,
-            modifier = Modifier.width((sizeDp + 36).dp).height(22.dp)
-        )
-    }
-}
 
 
 @Composable
@@ -1851,40 +1800,3 @@ private fun LiveKeyboardStrip(
     }
 
 }
-private fun formatSoundfontTitle(rawName: String, fallback: String): String {
-    val chosen = rawName.ifBlank { fallback }
-    return chosen
-        .substringAfterLast("/")
-        .removeSuffix(".sf2")
-        .removeSuffix(".SF2")
-        .removeSuffix(".sf3")
-        .removeSuffix(".SF3")
-        .replace("_", " ")
-        .replace("-", " ")
-        .trim()
-        .ifBlank { fallback }
-}
-
-private fun scanDownloadedSoundfonts(): List<java.io.File> {
-    val roots = listOf(
-        "/storage/emulated/0/Download",
-        "/storage/emulated/0/Music",
-        "/storage/emulated/0/SoundFonts",
-        "/storage/emulated/0/SF2",
-        "/storage/emulated/0/KeysHBT"
-    )
-    val found = mutableListOf<java.io.File>()
-    val seen = mutableSetOf<String>()
-    for (rootPath in roots) {
-        val dir = java.io.File(rootPath)
-        if (dir.exists() && dir.isDirectory) {
-            dir.walkTopDown().maxDepth(2).filter { f ->
-                f.isFile && (f.name.endsWith(".sf2", true) || f.name.endsWith(".sf3", true))
-            }.forEach { f ->
-                if (seen.add(f.absolutePath)) {
-                    found.add(f)
-                }
-            }
-        }
-    }
-    return found.sortedBy { it.name.lowercase() }
