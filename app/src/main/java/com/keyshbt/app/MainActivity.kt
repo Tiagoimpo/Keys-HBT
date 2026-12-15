@@ -485,7 +485,52 @@ class MainActivity : ComponentActivity() {
                         }
                         slots.forEach { pushSlotToNative(it) }
                     }
-                )
+                ,
+                onStartSlotVolumeLearn = { idx ->
+                    uiState = uiState.copy(
+                        activeMidiLearnTarget = "SLOT_${idx}_VOLUME",
+                        lastMidiEvent = "Aguardando CC para VOL Slot ${idx + 1}..."
+                    )
+                },
+                onClearSlotVolumeCc = { idx ->
+                    val updated = uiState.slotVolumeCcMappings.toMutableMap().apply { remove(idx) }
+                    uiState = uiState.copy(
+                        slotVolumeCcMappings = updated,
+                        lastMidiEvent = "CC removido do VOL Slot ${idx + 1}"
+                    )
+                },
+                onOpenSoundfontLibraryForSlot = { idx ->
+                    uiState = uiState.copy(
+                        activeSlotIndex = idx,
+                        soundfontLibrarySlotIndex = idx
+                    )
+                },
+                onCloseSoundfontLibrary = {
+                    uiState = uiState.copy(soundfontLibrarySlotIndex = null)
+                },
+                onSelectDownloadedSoundfont = { slotIdx, filePath, displayName ->
+                    NativeAudioEngine.safeCall {
+                        NativeAudioEngine.nativeLoadSoundfont(slotIdx, filePath)
+                    }
+                    val nextSlots = uiState.slots.map { slot ->
+                        if (slot.index == slotIdx) {
+                            slot.copy(
+                                name = displayName,
+                                soundfontName = filePath.substringAfterLast("/"),
+                                presetName = displayName
+                            )
+                        } else {
+                            slot
+                        }
+                    }
+                    uiState = uiState.copy(
+                        activeSlotIndex = slotIdx,
+                        slots = nextSlots,
+                        soundfontLibrarySlotIndex = null,
+                        lastMidiEvent = "Timbre carregado: $displayName"
+                    )
+                }
+            )
             }
         }
     }
