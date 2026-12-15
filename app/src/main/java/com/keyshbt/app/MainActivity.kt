@@ -437,8 +437,12 @@ class MainActivity : ComponentActivity() {
                         midiLearnAction = action
                         midiLearnSlot = slotIdx
                         midiLearnArmed = true
+                        lastMidiEvent = "MIDI LEARN: $action (Slot ${slotIdx + 1})"
                     },
-                    onCancelMidiLearn = { midiLearnArmed = false },
+                    onCancelMidiLearn = {
+                        midiLearnArmed = false
+                        lastMidiEvent = "MIDI LEARN CANCELADO"
+                    },
                     onDeleteMidiRule = { ruleId -> midiRules.removeAll { it.id == ruleId } },
                     onChangeMasterVolume = { vol ->
                         masterVolume = vol
@@ -485,20 +489,10 @@ class MainActivity : ComponentActivity() {
                         }
                         slots.forEach { pushSlotToNative(it) }
                     }
-                ,
-                onStartSlotVolumeLearn = { idx ->
-                    uiState = uiState.copy(
-                        activeMidiLearnTarget = "SLOT_${idx}_VOLUME",
-                        lastMidiEvent = "Aguardando CC para VOL Slot ${idx + 1}..."
-                    )
-                },
-                onClearSlotVolumeCc = { idx ->
-                    val updated = uiState.slotVolumeCcMappings.toMutableMap().apply { remove(idx) }
-                    uiState = uiState.copy(
-                        slotVolumeCcMappings = updated,
-                        lastMidiEvent = "CC removido do VOL Slot ${idx + 1}"
-                    )
-                },
+                )
+            }
+        }
+    }
 
     override fun onDestroy() {
         midiManager?.stop()
