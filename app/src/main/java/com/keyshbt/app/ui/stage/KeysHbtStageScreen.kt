@@ -1,4 +1,5 @@
 package com.keyshbt.app.ui.stage
+import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -1329,168 +1330,12 @@ private fun LiveKeyboardStrip(
             }
         }
     }
-
-    expandedVolumeSlotIndex?.let { slotIdx ->
-        val targetSlot = uiState.slots.getOrNull(slotIdx)
-        if (targetSlot != null) {
-            val isLearningThisVolume = uiState.activeMidiLearnTarget == "SLOT_${slotIdx}_VOLUME"
-            val mappedCc = uiState.slotVolumeCcMappings[slotIdx]
-            AlertDialog(
-                onDismissRequest = {
-                    onCancelMidiLearn()
-                    expandedVolumeSlotIndex = null
-                },
-                containerColor = Color(0xFF0E131D),
-                titleContentColor = Color(0xFFF8FAFC),
-                textContentColor = Color(0xFFE2E8F0),
-                title = {
-                    Column {
-                        Text(
-                            text = "VOLUME • SLOT ${String.format("%02d", slotIdx + 1)}",
-                            color = Color(0xFF22D3EE),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = targetSlot.name,
-                            color = Color(0xFFF8FAFC),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                },
-                text = {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isLearningThisVolume) Color(0xFF1E1B0B) else Color(0xFF070A10)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isLearningThisVolume) Color(0xFFF59E0B) else Color(0xFF22D3EE).copy(alpha = 0.4f),
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .padding(12.dp)
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = if (isLearningThisVolume) {
-                                        "MIDI LEARN ATIVO — MOVA UM FADER/KNOB NO LAUNCHKEY"
-                                    } else if (mappedCc != null) {
-                                        "CONTROLADOR VINCULADO: MIDI CC #$mappedCc"
-                                    } else {
-                                        "TOQUE EM APRENDER MIDI E MOVA UM CONTROLE"
-                                    },
-                                    color = if (isLearningThisVolume) Color(0xFFF59E0B) else Color(0xFF22C55E),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Último sinal MIDI: ${uiState.lastMidiEvent}",
-                                    color = Color(0xFF94A3B8),
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = "${(targetSlot.volume * 100).toInt()}%",
-                            color = Color(0xFF22D3EE),
-                            fontSize = 42.sp,
-                            fontWeight = FontWeight.Black,
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
-
-                        Slider(
-                            value = targetSlot.volume.coerceIn(0f, 1f),
-                            onValueChange = { newVol -> onSetSlotVolume(slotIdx, newVol) },
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color(0xFF22D3EE),
-                                activeTrackColor = Color(0xFF22D3EE),
-                                inactiveTrackColor = Color(0xFF1E293B)
-                            )
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { onSetSlotVolume(slotIdx, (targetSlot.volume - 0.05f).coerceIn(0f, 1f)) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("-5%", color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = { onSetSlotVolume(slotIdx, (targetSlot.volume + 0.05f).coerceIn(0f, 1f)) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("+5%", color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold)
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = { onStartSlotVolumeLearn(slotIdx) },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFFF59E0B),
-                                    contentColor = Color(0xFF070A10)
-                                )
-                            ) {
-                                Text(
-                                    text = if (isLearningThisVolume) "ESCUTANDO..." else "APRENDER MIDI",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
-                                )
-                            }
-                            if (mappedCc != null) {
-                                OutlinedButton(
-                                    onClick = { onClearSlotVolumeCc(slotIdx) }
-                                ) {
-                                    Text("LIMPAR CC", color = Color(0xFFEF4444), fontSize = 11.sp)
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            onCancelMidiLearn()
-                            expandedVolumeSlotIndex = null
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF22D3EE),
-                            contentColor = Color(0xFF070A10)
-                        )
-                    ) {
-                        Text("CONCLUIR", fontWeight = FontWeight.Bold)
-                    }
-                }
-            )
-        }
-    }
-
 }
 
 
-private fun formatImportedInstrumentTitle(slotName: String, soundfontName: String, presetName: String): String {
-    val raw = when {
-        soundfontName.isNotBlank() && !soundfontName.equals("Default", ignoreCase = true) -> soundfontName
-        presetName.isNotBlank() && !presetName.equals("Default", ignoreCase = true) -> presetName
-        else -> slotName
-    }
-    return raw
+private fun formatSoundfontTitle(rawName: String, fallback: String): String {
+    val chosen = rawName.ifBlank { fallback }
+    return chosen
         .substringAfterLast("/")
         .removeSuffix(".sf2")
         .removeSuffix(".SF2")
@@ -1499,126 +1344,30 @@ private fun formatImportedInstrumentTitle(slotName: String, soundfontName: Strin
         .replace("_", " ")
         .replace("-", " ")
         .trim()
-        .ifBlank { slotName }
+        .ifBlank { fallback }
+}
 
-    val activeLibrarySlot = libraryTargetSlot ?: uiState.soundfontLibrarySlotIndex
-    activeLibrarySlot?.let { slotIdx ->
-        val slotInfo = uiState.slots.getOrNull(slotIdx)
-        val downloadedFiles = remember(slotIdx) {
-            val roots = listOf(
-                "/storage/emulated/0/Download",
-                "/storage/emulated/0/Music",
-                "/storage/emulated/0/SoundFonts",
-                "/storage/emulated/0/SF2",
-                "/storage/emulated/0/KeysHBT"
-            )
-            val found = mutableListOf<java.io.File>()
-            val seen = mutableSetOf<String>()
-            for (rootPath in roots) {
-                val dir = java.io.File(rootPath)
-                if (dir.exists() && dir.isDirectory) {
-                    dir.walkTopDown().maxDepth(2).filter { f ->
-                        f.isFile && (f.name.endsWith(".sf2", true) || f.name.endsWith(".sf3", true))
-                    }.forEach { f ->
-                        if (seen.add(f.absolutePath)) {
-                            found.add(f)
-                        }
-                    }
+private fun scanDownloadedSoundfonts(): List<java.io.File> {
+    val roots = listOf(
+        "/storage/emulated/0/Download",
+        "/storage/emulated/0/Music",
+        "/storage/emulated/0/SoundFonts",
+        "/storage/emulated/0/SF2",
+        "/storage/emulated/0/KeysHBT"
+    )
+    val found = mutableListOf<java.io.File>()
+    val seen = mutableSetOf<String>()
+    for (rootPath in roots) {
+        val dir = java.io.File(rootPath)
+        if (dir.exists() && dir.isDirectory) {
+            dir.walkTopDown().maxDepth(2).filter { f ->
+                f.isFile && (f.name.endsWith(".sf2", true) || f.name.endsWith(".sf3", true))
+            }.forEach { f ->
+                if (seen.add(f.absolutePath)) {
+                    found.add(f)
                 }
             }
-            found.sortedBy { it.name.lowercase() }
         }
-
-        AlertDialog(
-            onDismissRequest = {
-                libraryTargetSlot = null
-                onCloseSoundfontLibrary()
-            },
-            containerColor = Color(0xFF0E131D),
-            titleContentColor = Color(0xFFF8FAFC),
-            textContentColor = Color(0xFFE2E8F0),
-            title = {
-                Column {
-                    Text(
-                        text = "BIBLIOTECA DE TIMBRES • SLOT ${String.format("%02d", slotIdx + 1)}",
-                        color = Color(0xFF22D3EE),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = slotInfo?.let { formatImportedInstrumentTitle(it.name, it.soundfontName, it.presetName) } ?: "Selecionar Timbre",
-                        color = Color(0xFFF8FAFC),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            },
-            text = {
-                if (downloadedFiles.isEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "Nenhum arquivo .sf2 ou .sf3 encontrado nas pastas Download, Music, SoundFonts, SF2 ou KeysHBT.",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 13.sp
-                        )
-                        Text(
-                            text = "Dica: coloque seus arquivos .sf2 ou .sf3 na pasta Download ou SoundFonts e dê 2 cliques novamente no nome do slot.",
-                            color = Color(0xFFF59E0B),
-                            fontSize = 12.sp
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 340.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(downloadedFiles, key = { it.absolutePath }) { sfFile ->
-                            val cleanTitle = formatImportedInstrumentTitle(sfFile.name, sfFile.name, "")
-                            val sizeMb = String.format("%.1f MB", sfFile.length() / (1024f * 1024f))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF070A10))
-                                    .border(1.dp, Color(0xFF22D3EE).copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                                    .clickable {
-                                        onSelectDownloadedSoundfont(slotIdx, sfFile.absolutePath, cleanTitle)
-                                        libraryTargetSlot = null
-                                        onCloseSoundfontLibrary()
-                                    }
-                                    .padding(12.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = cleanTitle,
-                                        color = Color(0xFFF8FAFC),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "${sfFile.name} • $sizeMb",
-                                        color = Color(0xFF94A3B8),
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        libraryTargetSlot = null
-                        onCloseSoundfontLibrary()
-                    }
-                ) {
-                    Text("FECHAR", color = Color(0xFF22D3EE), fontWeight = FontWeight.Bold)
-                }
-            }
-        )
     }
-
+    return found.sortedBy { it.name.lowercase() }
 }
