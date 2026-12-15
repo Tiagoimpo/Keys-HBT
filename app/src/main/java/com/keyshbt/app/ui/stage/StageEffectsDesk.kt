@@ -82,6 +82,7 @@ import com.keyshbt.app.data.midiNoteToName
 import com.keyshbt.app.ui.theme.StagePalette
 import java.io.File
 
+@Composable
 fun LedMontageKnob(
     label: String,
     normalizedValue: Float,
