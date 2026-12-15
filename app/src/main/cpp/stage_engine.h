@@ -166,6 +166,7 @@ private:
         float velGain = 0.25f;
     };
     std::array<std::array<FallbackVoice, 16>, kNumSlots> fallbackVoices_;
+    std::array<std::array<bool, 128>, kNumSlots> sustainedNotes_{};
 
     std::vector<float> scratchBuf_;
 };

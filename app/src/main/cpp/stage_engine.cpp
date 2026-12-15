@@ -230,6 +230,12 @@ void StageAudioEngine::noteOn(int slotIndex, int note, int velocity) {
     float velFloat = static_cast<float>(curvedVel) / 127.0f;
 
     std::lock_guard<std::mutex> lock(sfMutex_);
+    if (sustainedNotes_[slotIndex][transposedNote]) {
+        sustainedNotes_[slotIndex][transposedNote] = false;
+        if (slots_[slotIndex].tsfHandle != nullptr) {
+            tsf_note_off(static_cast<tsf*>(slots_[slotIndex].tsfHandle), slots_[slotIndex].currentPreset, transposedNote);
+        }
+    }
     if (slots_[slotIndex].tsfHandle != nullptr) {
         tsf* handle = static_cast<tsf*>(slots_[slotIndex].tsfHandle);
         tsf_note_on(handle, slots_[slotIndex].currentPreset, transposedNote, velFloat);
@@ -261,6 +267,11 @@ void StageAudioEngine::noteOff(int slotIndex, int note) {
     int transposedNote = std::clamp(note + slotConfigs_[slotIndex].transposeSemitones.load(std::memory_order_acquire), 0, 127);
 
     std::lock_guard<std::mutex> lock(sfMutex_);
+    if (sustainDown_.load(std::memory_order_acquire)) {
+        sustainedNotes_[slotIndex][transposedNote] = true;
+        return;
+    }
+
     if (slots_[slotIndex].tsfHandle != nullptr) {
         tsf* handle = static_cast<tsf*>(slots_[slotIndex].tsfHandle);
         tsf_note_off(handle, slots_[slotIndex].currentPreset, transposedNote);
@@ -279,6 +290,7 @@ void StageAudioEngine::allNotesOff() {
     sustainDown_.store(false, std::memory_order_release);
     std::lock_guard<std::mutex> lock(sfMutex_);
     for (int s = 0; s < kNumSlots; ++s) {
+        sustainedNotes_[s].fill(false);
         slots_[s].noteCount = 0;
         if (slots_[s].tsfHandle != nullptr) {
             tsf_note_off_all(static_cast<tsf*>(slots_[s].tsfHandle));
@@ -291,7 +303,26 @@ void StageAudioEngine::allNotesOff() {
 }
 
 void StageAudioEngine::setSustain(bool down) {
-    sustainDown_.store(down, std::memory_order_release);
+    bool wasDown = sustainDown_.exchange(down, std::memory_order_acq_rel);
+    if (wasDown && !down) {
+        std::lock_guard<std::mutex> lock(sfMutex_);
+        for (int s = 0; s < kNumSlots; ++s) {
+            for (int n = 0; n < 128; ++n) {
+                if (sustainedNotes_[s][n]) {
+                    sustainedNotes_[s][n] = false;
+                    if (slots_[s].tsfHandle != nullptr) {
+                        tsf_note_off(static_cast<tsf*>(slots_[s].tsfHandle), slots_[s].currentPreset, n);
+                        slots_[s].noteCount = std::max(0, slots_[s].noteCount - 1);
+                    }
+                    for (auto& v : fallbackVoices_[s]) {
+                        if (v.active && v.note == n) {
+                            v.active = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 void StageAudioEngine::setPitchBend(float normValue) {
