@@ -493,16 +493,19 @@ class MainActivity : ComponentActivity() {
                         }
                         slots.forEach { pushSlotToNative(it) }
                     },
-                    onOpenSoundfontLibraryForSlot = { slotIdx ->
+                    onOpenSoundfontLibraryForSlot = { slotIdx, _, _ ->
                         soundfontLibraryTargetSlot = slotIdx.coerceIn(0, slots.lastIndex)
                         showSoundfontLibrary = true
                     },
                     onCloseSoundfontLibrary = {
                         showSoundfontLibrary = false
                     },
-                    onSelectDownloadedSoundfont = { file ->
+                    onSelectDownloadedSoundfont = { sfIdx ->
                         showSoundfontLibrary = false
-                        assignSoundFont(soundfontLibraryTargetSlot, file)
+                        val chosen = installedSoundFonts.getOrNull(sfIdx)
+                        if (chosen != null) {
+                            assignSoundFont(soundfontLibraryTargetSlot, chosen)
+                        }
                     }
                 )
             }
