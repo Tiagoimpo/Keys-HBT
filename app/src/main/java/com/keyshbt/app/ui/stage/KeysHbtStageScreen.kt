@@ -1,22 +1,12 @@
 package com.keyshbt.app.ui.stage
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 
-import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
-import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
-import com.keyshbt.app.ui.stage.theme.StageThemes
 import android.content.res.Configuration
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-
-import com.keyshbt.app.ui.stage.model.TimbreLayer
-import com.keyshbt.app.ui.stage.components.CardModuleItem
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -29,16 +19,22 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.keyshbt.app.ui.stage.components.CardModuleItem
+import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
+import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
+import com.keyshbt.app.ui.stage.model.TimbreLayer
+import com.keyshbt.app.ui.stage.theme.StageThemes
 
 @Composable
 fun KeysHbtStageScreen(
@@ -337,9 +333,13 @@ fun KeysHbtStageScreen(
                             .fillMaxHeight()
                             .background(if (isSelected) Color(0xFF00E5FF) else Color(0xFF101726), RoundedCornerShape(4.dp))
                             .clickable {
-                    activeBottomTab = title
-                    if (title == "SETTINGS" || title == "CONFIGURAÇÕES") { showSystemSettingsDialog = true } else { onNavigate(title) }
-                },
+                                activeBottomTab = title
+                                if (title == "SETTINGS" || title == "CONFIGURAÇÕES") {
+                                    showSystemSettingsDialog = true
+                                } else {
+                                    onNavigate(title)
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -353,17 +353,18 @@ fun KeysHbtStageScreen(
         }
 
         showLivrariaDialogForId?.let { id ->
-    val targetLayer = layers.find { it.id == id }
-    LivrariaTimbresDialog(
-        layerId = id,
-        currentName = targetLayer?.name,
-        bibliotecaSons = bibliotecaSons,
-        onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
-        onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
-        onDismiss = { showLivrariaDialogForId = null }
-    )
-}
-showEfeitoDialogForId?.let { id ->
+            val targetLayer = layers.find { it.id == id }
+            LivrariaTimbresDialog(
+                layerId = id,
+                currentName = targetLayer?.name,
+                bibliotecaSons = bibliotecaSons,
+                onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
+                onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
+                onDismiss = { showLivrariaDialogForId = null }
+            )
+        }
+
+        showEfeitoDialogForId?.let { id ->
             val layer = layers.find { it.id == id } ?: return@let
             var fxType by remember { mutableStateOf(layer.effectType) }
             var fxDepth by remember { mutableStateOf(layer.effectDepth) }
@@ -439,10 +440,20 @@ showEfeitoDialogForId?.let { id ->
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.fillMaxWidth().height(28.dp),
                             contentPadding = PaddingValues(0.dp)
-                    ) { Text("CONFIRMAR EFEITO", color = Color.Black, fontWeight = FontWeight.Bold) }
-}
-}
-}
-}
-}
+                        ) { Text("CONFIRMAR EFEITO", color = Color.Black, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+
+        if (showSystemSettingsDialog) {
+            StageSystemSettingsDialog(
+                currentThemeKey = currentThemeKey,
+                onSelectTheme = { newThemeKey ->
+                    currentThemeKey = newThemeKey
+                },
+                onDismiss = { showSystemSettingsDialog = false }
+            )
+        }
+    }
 }
