@@ -71,7 +71,6 @@ fun KeysHbtStageScreen(
     var showSystemSettingsDialog by remember { mutableStateOf(false) }
     var activeNoteKey by remember { mutableStateOf<Int?>(null) }
     var activePulseLayerId by remember { mutableStateOf<Int?>(null) }
-    val armedIds = remember { mutableStateOf(setOf(1, 2, 3)) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activePalette = StageThemes.resolve(currentThemeKey)
@@ -119,7 +118,6 @@ fun KeysHbtStageScreen(
                             .clickable {
                                 val id = nextId
                                 nextId += 1
-                                armedIds.value = armedIds.value + id
                                 layers = layers + TimbreLayer(
                                     id = id,
                                     name = bibliotecaSons.getOrElse((id - 1) % bibliotecaSons.size) { "TIMBRE $id" },
@@ -166,16 +164,6 @@ fun KeysHbtStageScreen(
                 items(layers) { layer ->
                     CardModuleItem(
                         layer = layer,
-                        palette = activePalette,
-                        isPlayingPulse = activePulseLayerId == layer.id || activeNoteKey != null,
-                        isArmed = layer.id in armedIds.value,
-                        onToggleArm = {
-                            armedIds.value = if (layer.id in armedIds.value) {
-                                armedIds.value - layer.id
-                            } else {
-                                armedIds.value + layer.id
-                            }
-                        },
                         onToggleActive = {
                             layers = layers.map { if (it.id == layer.id) it.copy(isActive = !it.isActive) else it }
                         },
