@@ -1,7 +1,5 @@
 package com.keyshbt.app
 
-import androidx.compose.foundation.layout.fillMaxSize
-
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -9,21 +7,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.data.MidiRule
 import com.keyshbt.app.data.SoundFontRepository
@@ -357,19 +351,23 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-KeysHbtStageScreen(
-    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
-    onNavigate = { _ -> }
-)
-
-}
+                KeysHbtStageScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onNavigate = { _ -> }
+                )
+            }
+        }
     }
-}
 
     override fun onDestroy() {
+        mainHandlerCleanup()
         midiManager?.stop()
         midiManager = null
         NativeAudioEngine.safeCall { NativeAudioEngine.nativeStopEngine() }
         super.onDestroy()
+    }
+
+    private fun mainHandlerCleanup() {
+        Handler(Looper.getMainLooper()).removeCallbacksAndMessages(null)
     }
 }
