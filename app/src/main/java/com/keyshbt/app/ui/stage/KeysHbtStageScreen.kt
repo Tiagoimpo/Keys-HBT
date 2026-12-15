@@ -1674,8 +1674,6 @@ private fun LiveKeyboardStrip(
             }
         }
     }
-}
-
 
     if (showEffectsDesk) {
         androidx.compose.ui.window.Dialog(onDismissRequest = {
