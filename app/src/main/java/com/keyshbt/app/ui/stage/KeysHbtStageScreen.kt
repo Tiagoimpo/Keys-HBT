@@ -1,6 +1,11 @@
 package com.keyshbt.app.ui.stage
 
 import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
+import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
+import com.keyshbt.app.ui.stage.theme.StageThemes
+import android.content.res.Configuration
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 
 import com.keyshbt.app.ui.stage.model.TimbreLayer
 import com.keyshbt.app.ui.stage.components.CardModuleItem
@@ -60,6 +65,14 @@ fun KeysHbtStageScreen(
     var showLivrariaDialogForId by remember { mutableStateOf<Int?>(null) }
     var showEfeitoDialogForId by remember { mutableStateOf<Int?>(null) }
     var nextId by remember { mutableStateOf(4) }
+    var currentThemeKey by remember { mutableStateOf("montage_motion") }
+    var showSystemSettingsDialog by remember { mutableStateOf(false) }
+    var activeNoteKey by remember { mutableStateOf<Int?>(null) }
+    var activePulseLayerId by remember { mutableStateOf<Int?>(null) }
+    val armedIds = remember { mutableStateOf(setOf(1, 2, 3)) }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val activePalette = StageThemes.resolve(currentThemeKey)
 
     val bibliotecaSons = listOf(
         "PIANO - GRAND YAMAHA", "PIANO - BRIGHT C7", "PIANO - ELECTRIC MK1",
@@ -72,191 +85,76 @@ fun KeysHbtStageScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0A0E17))
-            .padding(8.dp)
+            .background(activePalette.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(Color(0xFF142B3B), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Audiotrack,
-                            contentDescription = "Logo",
-                            tint = Color(0xFF00E5FF),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            text = "Keys-HBT",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
-                        Text(
-                            text = "LIVE AUDIO WORKSTATION • SF2 ENGINE",
-                            color = Color(0xFF00E5FF),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "MASTER 85%",
-                        color = Color.Gray,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .height(18.dp)
-                            .background(Color(0xFF151C26), RoundedCornerShape(9.dp))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(0.85f)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFF00E5FF), Color(0xFF00B0FF))
-                                    ),
-                                    RoundedCornerShape(9.dp)
-                                )
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 4.dp)
-                                .size(10.dp)
-                                .background(Color.White, CircleShape)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Button(
-                        onClick = { localSustain = false; panicPulse = !panicPulse },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Text("PANIC", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF101622), RoundedCornerShape(6.dp))
-                    .border(1.dp, Color(0xFF1E2838), RoundedCornerShape(6.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(Color(0xFF00E5FF), CircleShape)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "MIDI: Novation Launchkey MK4 (USB-MIDI) • Canal 1 • Conectado",
-                        color = Color(0xFF00E5FF),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.VolumeUp,
-                        contentDescription = "Audio",
-                        tint = Color(0xFF00E5FF),
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "AAudio • 48kHz • 64f • 2.7ms • Ultra Baixa",
-                        maxLines = 1,
-                        softWrap = false,
-                        color = Color(0xFF4CAF50),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = if (isCompactPortrait) 2.dp else 6.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "CAMADAS / TIMBRES ATIVOS (${layers.size} de 8)",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    text = if (isLandscape) "SLOTS • MODO PAISAGEM" else "SLOTS • ${activePalette.label.uppercase()}",
+                    color = activePalette.accent,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
 
-                if (layers.size < 8) {
-                    Button(
-                        onClick = {
-                            val nextNum = layers.size + 1
-                            layers = layers + TimbreLayer(
-                                id = nextId,
-                                name = "SELECIONE TIMBRE $nextNum",
-                                effectType = "REVERB"
-                            )
-                            nextId++
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF)),
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.height(28.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(activePalette.accent)
+                            .clickable {
+                                val id = nextId
+                                nextId += 1
+                                armedIds.value = armedIds.value + id
+                                layers = layers + TimbreLayer(
+                                    id = id,
+                                    name = bibliotecaSons.getOrElse((id - 1) % bibliotecaSons.size) { "TIMBRE $id" },
+                                    effectType = "REVERB",
+                                    volume = 0.8f
+                                )
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add",
-                            tint = Color.Black,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            "ADICIONAR INSTRUMENTO",
+                            text = "+ SLOT",
                             color = Color.Black,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(activePalette.surfaceAlt)
+                            .border(1.dp, activePalette.accent.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .clickable { showSystemSettingsDialog = true }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "CONFIGURAÇÕES",
+                            color = activePalette.textPrimary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
 
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(if (isLandscape) 4 else 2),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -266,6 +164,16 @@ fun KeysHbtStageScreen(
                 items(layers) { layer ->
                     CardModuleItem(
                         layer = layer,
+                        palette = activePalette,
+                        isPlayingPulse = activePulseLayerId == layer.id || activeNoteKey != null,
+                        isArmed = layer.id in armedIds.value,
+                        onToggleArm = {
+                            armedIds.value = if (layer.id in armedIds.value) {
+                                armedIds.value - layer.id
+                            } else {
+                                armedIds.value + layer.id
+                            }
+                        },
                         onToggleActive = {
                             layers = layers.map { if (it.id == layer.id) it.copy(isActive = !it.isActive) else it }
                         },
@@ -393,8 +301,25 @@ fun KeysHbtStageScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .background(Color.White, RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp))
-                                    .border(0.5.dp, Color.LightGray)
+                                    .background(
+                                        if (activeNoteKey == i) activePalette.accent else Color.White,
+                                        RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp)
+                                    )
+                                    .border(
+                                        width = if (activeNoteKey == i) 1.5.dp else 0.5.dp,
+                                        color = if (activeNoteKey == i) activePalette.glow else Color.LightGray
+                                    )
+                                    .pointerInput(i) {
+                                        detectTapGestures(
+                                            onPress = {
+                                                activeNoteKey = i
+                                                activePulseLayerId = layers.firstOrNull { l -> l.isActive && !l.isMuted }?.id
+                                                tryAwaitRelease()
+                                                if (activeNoteKey == i) activeNoteKey = null
+                                                activePulseLayerId = null
+                                            }
+                                        )
+                                    }
                                     .padding(bottom = 2.dp),
                                 contentAlignment = Alignment.BottomCenter
                             ) {
@@ -423,7 +348,7 @@ fun KeysHbtStageScreen(
                             .background(if (isSelected) Color(0xFF00E5FF) else Color(0xFF101726), RoundedCornerShape(4.dp))
                             .clickable {
                     activeBottomTab = title
-                    onNavigate(title)
+                    if (title == "SETTINGS" || title == "CONFIGURAÇÕES") { showSystemSettingsDialog = true } else { onNavigate(title) }
                 },
                         contentAlignment = Alignment.Center
                     ) {
