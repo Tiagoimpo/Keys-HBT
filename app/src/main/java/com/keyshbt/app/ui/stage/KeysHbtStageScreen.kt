@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -37,6 +38,12 @@ fun KeysHbtStageScreen(
     modifier: Modifier = Modifier,
     onNavigate: (String) -> Unit = {}
 ) {
+    var localSustain by remember { mutableStateOf(false) }
+    var isKeyboardExpanded by remember { mutableStateOf(false) }
+    var activeBottomTab by remember { mutableStateOf("MIXER") }
+    var panicPulse by remember { mutableStateOf(false) }
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val isCompactPortrait = screenWidthDp < 500
     var layers by remember {
         mutableStateOf(
             listOf(
@@ -138,7 +145,7 @@ fun KeysHbtStageScreen(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Button(
-                        onClick = { },
+                        onClick = { localSustain = false; panicPulse = !panicPulse },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
                         shape = RoundedCornerShape(6.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
@@ -194,7 +201,7 @@ fun KeysHbtStageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp),
+                    .padding(top = if (isCompactPortrait) 2.dp else 6.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
