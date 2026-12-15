@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.util.concurrent.Executor
+import java.util.function.Consumer
 
 class MidiControllerManager(
     private val context: Context,
@@ -75,6 +76,29 @@ class MidiControllerManager(
         closeAllDevices()
     }
 
+    private fun handleOpenedDevice(info: MidiDeviceInfo, opened: MidiDevice?, labels: List<String>) {
+        if (opened == null) return
+        openedDevices[info.id] = opened
+        for (portIdx in 0 until info.outputPortCount) {
+            val outPort = opened.openOutputPort(portIdx)
+            if (outPort != null) {
+                val receiver = MidiByteParserReceiver()
+                outPort.connect(receiver)
+                openPortClosers += AutoCloseable {
+                    try {
+                        outPort.disconnect(receiver)
+                        outPort.close()
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+        }
+        mainHandler.post {
+            val summary = labels.distinct().joinToString(" + ").ifBlank { "USB-MIDI" }
+            onStatusChange("CONNECTED: $summary", true)
+        }
+    }
+
     fun refreshDevices() {
         val mgr = midiManager ?: return
         val infos: Set<MidiDeviceInfo> = try {
@@ -107,34 +131,19 @@ class MidiControllerManager(
 
             if (!openedDevices.containsKey(info.id)) {
                 try {
-                    val listener: (MidiDevice?) -> Unit = { opened ->
-                        if (opened != null) {
-                            openedDevices[info.id] = opened
-                            for (portIdx in 0 until info.outputPortCount) {
-                                val outPort = opened.openOutputPort(portIdx)
-                                if (outPort != null) {
-                                    val receiver = MidiByteParserReceiver()
-                                    outPort.connect(receiver)
-                                    openPortClosers += AutoCloseable {
-                                        try {
-                                            outPort.disconnect(receiver)
-                                            outPort.close()
-                                        } catch (_: Throwable) {
-                                        }
-                                    }
-                                }
-                            }
-                            mainHandler.post {
-                                onStatusChange("CONNECTED: ${labels.distinct().joinToString(" + ")}", true)
-                            }
-                        }
-                    }
-
+                    val currentLabels = labels.toList()
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        mgr.openDevice(info, mainExecutor, listener)
+                        val consumer = Consumer<MidiDevice?> { opened ->
+                            handleOpenedDevice(info, opened, currentLabels)
+                        }
+                        mgr.openDevice(info, mainExecutor, consumer)
                     } else {
                         @Suppress("DEPRECATION")
-                        mgr.openDevice(info, listener, mainHandler)
+                        val openedListener = MidiManager.OnDeviceOpenedListener { opened ->
+                            handleOpenedDevice(info, opened, currentLabels)
+                        }
+                        @Suppress("DEPRECATION")
+                        mgr.openDevice(info, openedListener, mainHandler)
                     }
                 } catch (t: Throwable) {
                     Log.w("KeysHBT_MIDI", "Could not open MIDI device ${info.id}", t)
