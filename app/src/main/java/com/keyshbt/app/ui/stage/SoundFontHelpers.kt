@@ -38,5 +38,5 @@ fun scanDownloadedSoundfonts(): List<java.io.File> {
             }
         }
     }
-    }
     return found.sortedBy { it.name.lowercase() }
+}

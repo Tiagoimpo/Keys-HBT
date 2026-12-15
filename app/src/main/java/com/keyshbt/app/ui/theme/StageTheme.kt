@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object StagePalette {
+    val SurfaceElevated = androidx.compose.ui.graphics.Color(0xFF1E2430)
+    val SurfaceCard = androidx.compose.ui.graphics.Color(0xFF171C26)
     val BgVoid = Color(0xFF070A10)
     val BgPanel = Color(0xFF0E131D)
     val BgCard = Color(0xFF141B29)
