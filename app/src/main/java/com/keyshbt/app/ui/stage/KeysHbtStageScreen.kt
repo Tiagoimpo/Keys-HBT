@@ -1,4 +1,6 @@
 package com.keyshbt.app.ui.stage
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 
 import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
 import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
