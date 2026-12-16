@@ -4355,5 +4355,187 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script>
+(function(){
+  const IMPORT_STORE_KEY = "tm_imported_sounds_v1";
+
+  function loadImportedItems() {
+    try {
+      const data = JSON.parse(localStorage.getItem(IMPORT_STORE_KEY) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch (e) { return []; }
+  }
+
+  function saveImportedItem(name, kind) {
+    if (!name) return [];
+    const cleanName = String(name).trim();
+    if (!cleanName) return loadImportedItems();
+    const cleanKind = (kind || "all").toLowerCase();
+    const current = loadImportedItems().filter((item) => !(item.name === cleanName && item.kind === cleanKind));
+    current.unshift({ name: cleanName, kind: cleanKind, savedAt: Date.now() });
+    try { localStorage.setItem(IMPORT_STORE_KEY, JSON.stringify(current)); } catch (e) {}
+    return current;
+  }
+
+  function injectSavedIntoAllSelectors(focusName, focusKind) {
+    const items = loadImportedItems();
+    if (!items.length) return;
+
+    const selects = Array.from(document.querySelectorAll("select"));
+    selects.forEach((sel) => {
+      if (sel.id === "prefAudioDeviceSelect" || sel.id === "prefMidiDeviceSelect") return;
+      items.forEach((item) => {
+        const exists = Array.from(sel.options).some((o) => o.value === item.name || o.textContent === item.name);
+        if (!exists) {
+          const opt = document.createElement("option");
+          opt.value = item.name;
+          opt.textContent = item.name;
+          sel.insertBefore(opt, sel.firstChild ? sel.firstChild.nextSibling : null);
+        }
+      });
+    });
+
+    if (focusName) {
+      const targetSelect = selects.find((sel) => {
+        if (sel.id === "prefAudioDeviceSelect" || sel.id === "prefMidiDeviceSelect") return false;
+        const ctxText = ((sel.id || "") + " " + (sel.name || "") + " " + (sel.parentElement ? sel.parentElement.textContent : "")).toLowerCase();
+        if (focusKind === "pad") return ctxText.includes("pad");
+        if (focusKind === "drum") return ctxText.includes("drum") || ctxText.includes("loop");
+        if (focusKind === "td") return sel.id === "tdTimbreSelect" || ctxText.includes("teclado dois");
+        return true;
+      });
+      if (targetSelect) {
+        targetSelect.value = focusName;
+        targetSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+  }
+
+  function inferKindFromContext(el) {
+    const holder = el ? (el.closest(".modal, .drawer, .picker, .sheet, [role='dialog'], div, section") || el.parentElement) : null;
+    const text = ((holder ? holder.textContent : "") + " " + (el ? el.textContent : "")).toLowerCase();
+    if (text.includes("teclado dois") || text.includes("tdtimbre")) return "td";
+    if (text.includes("drum")) return "drum";
+    if (text.includes("loop")) return "loop";
+    if (text.includes("pad")) return "pad";
+    return "timbre";
+  }
+
+  function ensureFileInput() {
+    let inp = document.getElementById("tmUniversalSoundImportInput");
+    if (!inp) {
+      inp = document.createElement("input");
+      inp.type = "file";
+      inp.id = "tmUniversalSoundImportInput";
+      inp.accept = ".sf2,.wav,.mp3,.ogg,.m4a,.flac,audio/*,*/*";
+      inp.style.display = "none";
+      document.body.appendChild(inp);
+
+      inp.addEventListener("change", (ev) => {
+        const file = ev.target && ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const kind = window.__tmPendingImportKind || "timbre";
+        const cleanName = file.name.replace(/\.(sf2|wav|mp3|ogg|m4a|flac)$/i, "");
+        const finalName = cleanName || file.name;
+        saveImportedItem(finalName, kind);
+        if (kind === "td" && typeof state !== "undefined" && state) {
+          state.tdTimbre = finalName;
+        }
+        injectSavedIntoAllSelectors(finalName, kind);
+        ev.target.value = "";
+      });
+    }
+    return inp;
+  }
+
+  function triggerRealImport(kind) {
+    window.__tmPendingImportKind = kind || "timbre";
+    if (typeof state !== "undefined" && state) {
+      state.tdImportTarget = (kind === "td");
+    }
+    if (window.AndroidBridge) {
+      const bridgeFn =
+        window.AndroidBridge.openSoundPicker ||
+        window.AndroidBridge.openSf2Picker ||
+        window.AndroidBridge.importSound ||
+        window.AndroidBridge.pickAudioFile;
+      if (typeof bridgeFn === "function") {
+        try {
+          bridgeFn.call(window.AndroidBridge, kind || "timbre");
+          return;
+        } catch (e) {}
+      }
+    }
+    const existingInp = document.getElementById("timbreFileInput");
+    if (existingInp) {
+      existingInp.click();
+      return;
+    }
+    ensureFileInput().click();
+  }
+
+  function wireImportButtonsInsideMenus() {
+    const btns = Array.from(document.querySelectorAll("button, a, [role='button'], div.btn, span.btn"));
+    btns.forEach((btn) => {
+      if (btn.dataset.tmImportWired === "1") return;
+      const txt = (btn.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+      if (/^(\+\s*)?IMPORTAR(\s+(SOM|TIMBRE|PAD|DRUM|LOOP)S?)?$/.test(txt) || txt === "IMPORTAR TIMBRES") {
+        btn.dataset.tmImportWired = "1";
+        btn.style.pointerEvents = "auto";
+        btn.style.cursor = "pointer";
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const kind = inferKindFromContext(btn);
+          triggerRealImport(kind);
+        }, true);
+      }
+    });
+  }
+
+  const prevNativeImport = window.onNativeSf2Imported;
+  window.onNativeSf2Imported = function(slotIdx, fileName) {
+    const kind = window.__tmPendingImportKind || (typeof state !== "undefined" && state && state.tdImportTarget ? "td" : "timbre");
+    if (fileName) {
+      const cleanName = String(fileName).replace(/\.(sf2|wav|mp3|ogg|m4a|flac)$/i, "") || String(fileName);
+      saveImportedItem(cleanName, kind);
+      injectSavedIntoAllSelectors(cleanName, kind);
+    }
+    if (typeof prevNativeImport === "function") {
+      try { prevNativeImport(slotIdx, fileName); } catch (e) {}
+    }
+  };
+
+  window.onNativeSoundImported = function(fileName, kind) {
+    if (!fileName) return;
+    const resolvedKind = kind || window.__tmPendingImportKind || "timbre";
+    const cleanName = String(fileName).replace(/\.(sf2|wav|mp3|ogg|m4a|flac)$/i, "") || String(fileName);
+    saveImportedItem(cleanName, resolvedKind);
+    injectSavedIntoAllSelectors(cleanName, resolvedKind);
+  };
+
+  function bootImportFix() {
+    ensureFileInput();
+    wireImportButtonsInsideMenus();
+    injectSavedIntoAllSelectors();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      bootImportFix();
+      setTimeout(bootImportFix, 350);
+    });
+  } else {
+    bootImportFix();
+    setTimeout(bootImportFix, 350);
+  }
+  setInterval(() => {
+    wireImportButtonsInsideMenus();
+    injectSavedIntoAllSelectors();
+  }, 1200);
+})();
+</script>
+
 </body>
 </html>
