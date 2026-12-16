@@ -80,6 +80,43 @@ fun KeysHbtStageScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activePalette = StageThemes.resolve(currentThemeKey)
+    val tm_stage_layers_safe_v4 = true
+    var hasLoadedSavedLayers by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val savedList = TmTimbresStagePersistence.loadLayersState(context)
+        if (savedList.isNotEmpty()) {
+            layers = savedList.mapIndexed { idx, snap ->
+                TimbreLayer(
+                    id = if (snap.layerId > 0) snap.layerId else (idx + 1),
+                    name = snap.slotName.ifBlank { "SLOT ${idx + 1}" },
+                    effectType = layers.getOrNull(idx)?.effectType ?: "REVERB",
+                    volume = snap.volume
+                )
+            }
+            nextId = (layers.maxOfOrNull { it.id } ?: layers.size) + 1
+        }
+        hasLoadedSavedLayers = true
+    }
+    LaunchedEffect(layers, hasLoadedSavedLayers) {
+        if (hasLoadedSavedLayers) {
+            TmTimbresStagePersistence.saveLayersState(
+                context = context,
+                layers = layers.mapIndexed { idx, layer ->
+                    PersistedLayerSnapshot(
+                        layerId = layer.id,
+                        slotName = layer.name,
+                        volume = layer.volume,
+                        octave = 0,
+                        muted = false,
+                        solo = false,
+                        soundFontId = null,
+                        soundFontName = layer.name
+                    )
+                }
+            )
+        }
+    }
+
 
     LaunchedEffect(showLivrariaDialogForId, showSystemSettingsDialog) {
         libraryItems = SoundFontRepository.loadLibraryItems(context)
