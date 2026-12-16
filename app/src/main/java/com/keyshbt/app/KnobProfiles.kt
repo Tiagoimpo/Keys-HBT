@@ -1,4 +1,10 @@
 package com.keyshbt.app
+import android.content.Context
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.keyshbt.app.data.SavedSlotMedia
+import com.keyshbt.app.data.TmTimbresLibraryStore
+import org.json.JSONObject
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -308,13 +314,14 @@ fun KnobOptionsSection(
 @Composable
 fun TmTimbresKnobsHost(
     layerNames: List<String> = listOf(
-        "Camada 1 — Piano",
-        "Camada 2 — Pad",
-        "Camada 3 — Lead"
+        "Camada 1 - Piano",
+        "Camada 2 - Pad",
+        "Camada 3 - Lead"
     ),
     modifier: Modifier = Modifier,
     onKnobExpressiveChanged: (layerIndex: Int, knobId: String, rawValue: Float, expressivePercent: Int) -> Unit = { _, _, _, _ -> }
 ) {
+    val context = LocalContext.current
     var selectedLayerIndex by remember { mutableStateOf(0) }
     val layerPresets = remember {
         mutableStateMapOf<Int, String>().apply {
@@ -325,17 +332,82 @@ fun TmTimbresKnobsHost(
     }
     val layerValues = remember { mutableStateMapOf<String, Float>() }
 
+    fun persistKnobsState() {
+        val knobsJson = JSONObject()
+        layerValues.forEach { (k, v) ->
+            knobsJson.put(k, v.toDouble())
+        }
+        val presetsJson = JSONObject()
+        layerPresets.forEach { (idx, presetId) ->
+            presetsJson.put(idx.toString(), presetId)
+        }
+        val payload = JSONObject().apply {
+            put("presets", presetsJson)
+            put("values", knobsJson)
+        }
+        val existing = TmTimbresLibraryStore.getSlotConfig(context, "tm_knobs_state")
+        TmTimbresLibraryStore.upsertSlotConfig(
+            context,
+            SavedSlotMedia(
+                slotKey = "tm_knobs_state",
+                category = "knob_preset",
+                displayName = "Perfis e Knobs TM TIMBRES",
+                localFilePath = existing?.localFilePath,
+                volume = existing?.volume ?: 0.85f,
+                pan = existing?.pan ?: 0.0f,
+                octaveShift = existing?.octaveShift ?: 0,
+                knobValuesJson = payload.toString()
+            )
+        )
+    }
+
+    LaunchedEffect(context) {
+        val saved = TmTimbresLibraryStore.getSlotConfig(context, "tm_knobs_state")
+        if (saved != null && saved.knobValuesJson.isNotBlank()) {
+            runCatching {
+                val root = JSONObject(saved.knobValuesJson)
+                val presetsObj = root.optJSONObject("presets")
+                if (presetsObj != null) {
+                    val keys = presetsObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val idx = k.toIntOrNull()
+                        val pid = presetsObj.optString(k, "")
+                        if (idx != null && pid.isNotBlank()) {
+                            layerPresets[idx] = pid
+                        }
+                    }
+                }
+                val valuesObj = root.optJSONObject("values")
+                if (valuesObj != null) {
+                    val vKeys = valuesObj.keys()
+                    while (vKeys.hasNext()) {
+                        val vk = vKeys.next()
+                        val num = valuesObj.optDouble(vk, Double.NaN)
+                        if (!num.isNaN()) {
+                            layerValues[vk] = num.toFloat()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     KnobOptionsSection(
         layerNames = layerNames,
         selectedLayerIndex = selectedLayerIndex,
         onSelectLayerIndex = { selectedLayerIndex = it },
         layerPresets = layerPresets,
-        onChangeLayerPreset = { idx, presetKey -> layerPresets[idx] = presetKey },
+        onChangeLayerPreset = { idx, presetKey ->
+            layerPresets[idx] = presetKey
+            persistKnobsState()
+        },
         layerValues = layerValues,
         onChangeKnobValue = { layerIdx, knob, newValue ->
             val presetKey = layerPresets[layerIdx] ?: TmKnobPresets.all.first().key
             layerValues["${layerIdx}_${presetKey}_${knob.id}"] = newValue
             onKnobExpressiveChanged(layerIdx, knob.id, newValue, knob.expressivePercent(newValue))
+            persistKnobsState()
         },
         modifier = modifier
     )
