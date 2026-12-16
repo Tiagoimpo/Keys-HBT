@@ -3786,6 +3786,36 @@
 
     initEvents();
     renderAllSections();
-  </script>
+  
+window.onNativeSf2Imported = function(slotIdx, fileName) {
+  if (!fileName) return;
+  if (typeof TIMBRE_PRESETS !== "undefined" && Array.isArray(TIMBRE_PRESETS)) {
+    const exists = TIMBRE_PRESETS.some((p) => p && p.name === fileName);
+    if (!exists) {
+      TIMBRE_PRESETS.unshift({ name: fileName, category: "SF2" });
+    }
+  }
+  if (typeof state !== "undefined" && state && Array.isArray(state.slots)) {
+    let targetSlot = null;
+    if (state.pendingImportSlotId !== null && state.pendingImportSlotId !== undefined) {
+      targetSlot = state.slots.find((s) => s.id === state.pendingImportSlotId) || null;
+    }
+    if (!targetSlot && typeof slotIdx === "number" && slotIdx >= 0 && slotIdx < state.slots.length) {
+      targetSlot = state.slots[slotIdx];
+    }
+    if (targetSlot) {
+      targetSlot.timbre = fileName;
+      if (typeof setActivity === "function") {
+        setActivity(`${targetSlot.name}: ${fileName}`);
+      }
+    }
+    state.pendingImportSlotId = null;
+  }
+  if (typeof renderAllSections === "function") renderAllSections();
+  else if (typeof renderSlotsGrid === "function") renderSlotsGrid();
+  else if (typeof render === "function") render();
+};
+
+</script>
 </body>
 </html>
