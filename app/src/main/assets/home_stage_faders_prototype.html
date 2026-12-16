@@ -490,6 +490,80 @@ body, .tm-app, main {
 }
 
 </style>
+
+<style id="tm-luminous-stage-v1">
+  #tmSeqPanel.tm-seq-panel {
+    background: linear-gradient(180deg, rgba(16, 28, 46, 0.94), rgba(10, 18, 32, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 0 24px rgba(14, 165, 233, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  #tmSeqPanel .tm-seq-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  #tmSeqPanel #seqPlayBtn {
+    background: linear-gradient(135deg, #0284c7, #22d3ee);
+    color: #041322;
+    font-weight: 700;
+    border: 1px solid rgba(125, 211, 252, 0.75);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+  }
+  #tmSeqPanel #seqBpmInput {
+    background: rgba(15, 28, 48, 0.95) !important;
+    border: 1px solid rgba(56, 189, 248, 0.45) !important;
+    border-radius: 7px !important;
+    color: #e0f2fe !important;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  #tmSeqPanel #seqPatternSelect {
+    background: rgba(15, 28, 48, 0.95);
+    color: #e0f2fe;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 7px;
+  }
+  #tmSeqPanel #seqStatusLabel {
+    color: #7dd3fc;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  #tmSeqPanel #tmSeqGrid.tm-seq-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #tmSeqPanel .tm-seq-step {
+    min-height: 36px;
+    border-radius: 8px;
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    background: rgba(15, 26, 44, 0.88);
+    color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    transition: transform 0.08s ease, box-shadow 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  #tmSeqPanel .tm-seq-step:nth-child(4n) {
+    margin-right: 4px;
+    border-color: rgba(56, 189, 248, 0.42);
+  }
+  #tmSeqPanel .tm-seq-step.is-active,
+  #tmSeqPanel .tm-seq-step[aria-pressed="true"] {
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.34), rgba(2, 132, 199, 0.42));
+    border-color: #67e8f9;
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.42);
+  }
+  #padGrid.tm-grid-2 > * {
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 14px rgba(2, 8, 23, 0.35);
+  }
+</style>
+
 </head>
 <body>
   <div id="tmApp" class="tm-app">
