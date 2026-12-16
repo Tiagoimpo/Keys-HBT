@@ -22,6 +22,30 @@ class MidiControllerManager(
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mainExecutor = Executor { runnable -> mainHandler.post(runnable) }
+
+    init {
+        MidiAutoMapManager.load(context)
+    }
+
+    fun dispatchAutoMappedCc(
+        cc: Int,
+        channel: Int,
+        value: Int,
+        onLearned: ((List<MidiCcBinding>) -> Unit)? = null,
+        onMappedValue: (targetKey: String, normalizedValue: Float, rawValue: Int) -> Unit
+    ) {
+        val resolved = MidiAutoMapManager.handleIncomingCc(
+            context = context,
+            ccNumber = cc,
+            channel = channel,
+            rawValue = value,
+            onLearned = onLearned
+        )
+        if (resolved != null) {
+            onMappedValue(resolved.first.targetKey, resolved.second, value.coerceIn(0, 127))
+        }
+        onControlChange(cc, channel, value)
+    }
     private val midiManager: MidiManager? by lazy {
         context.getSystemService(Context.MIDI_SERVICE) as? MidiManager
     }
