@@ -4804,5 +4804,663 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script id="tmCompleteAllInOneBundle">
+(function(){
+  const AUDIO_MIDI_KEY = "tm_audio_midi_prefs_v1";
+  const TD_SAVED_KEY = "tm_td_imported_timbres_v1";
+  const IMPORTED_SOUNDS_KEY = "tm_imported_sounds_v1";
+
+  // 1. Preferências Áudio & MIDI (última escolha sempre salva)
+  function loadAudioMidiPrefs() {
+    try { return JSON.parse(localStorage.getItem(AUDIO_MIDI_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+
+  function saveAudioMidiPrefs(partial) {
+    const next = Object.assign({}, loadAudioMidiPrefs(), partial, { updatedAt: Date.now() });
+    try { localStorage.setItem(AUDIO_MIDI_KEY, JSON.stringify(next)); } catch (e) {}
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveAudioMidiPrefs === "function") {
+      try { window.AndroidBridge.saveAudioMidiPrefs(JSON.stringify(next)); } catch (e) {}
+    }
+    return next;
+  }
+
+  async function refreshAudioMidiSelectors() {
+    const audioSel = document.getElementById("prefAudioDeviceSelect");
+    const midiSel = document.getElementById("prefMidiDeviceSelect");
+    if (!audioSel || !midiSel) return;
+    const prefs = loadAudioMidiPrefs();
+
+    audioSel.innerHTML = '<option value="default">Padrão do Sistema / Placa Atual</option>';
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      try {
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        devs.filter((d) => d.kind === "audiooutput").forEach((d, idx) => {
+          const opt = document.createElement("option");
+          opt.value = d.deviceId || ("out_" + idx);
+          opt.textContent = d.label || ("Saída de Áudio " + (idx + 1));
+          audioSel.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+    if (prefs.audioDevice) audioSel.value = prefs.audioDevice;
+
+    midiSel.innerHTML = '<option value="auto">Automático / Todos os Teclados MIDI</option>';
+    if (navigator.requestMIDIAccess) {
+      try {
+        const acc = (typeof state !== "undefined" && state && state.midiAccess)
+          ? state.midiAccess
+          : await navigator.requestMIDIAccess({ sysex: false });
+        Array.from(acc.inputs.values()).forEach((inp, idx) => {
+          const opt = document.createElement("option");
+          opt.value = inp.id || inp.name || ("midi_" + idx);
+          opt.textContent = inp.name || ("Teclado MIDI " + (idx + 1));
+          midiSel.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+    if (prefs.midiDevice) midiSel.value = prefs.midiDevice;
+  }
+
+  function injectAudioMidiBar() {
+    if (document.getElementById("tmAudioMidiPrefsBox")) return;
+    const anchor = document.getElementById("midiDeviceSummary") || document.getElementById("drawerMidiBtn");
+    const host = (anchor && anchor.parentElement) || document.body;
+
+    const box = document.createElement("div");
+    box.id = "tmAudioMidiPrefsBox";
+    box.style.cssText = "margin-top:8px;padding:8px;border:1px solid var(--border-rim,#444);border-radius:10px;background:rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:6px;";
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="mono" style="font-size:9px;font-weight:800;">PREFERÊNCIA ÁUDIO &amp; MIDI</span>
+        <button type="button" id="refreshAudioMidiBtn" class="mono" style="font-size:9px;padding:2px 6px;">ATUALIZAR</button>
+      </div>
+      <label class="mono" style="font-size:9px;">PLACA / SAÍDA DE ÁUDIO</label>
+      <select id="prefAudioDeviceSelect" class="mono" style="font-size:10px;padding:4px;"></select>
+      <label class="mono" style="font-size:9px;">CONTROLADOR / TECLADO MIDI</label>
+      <select id="prefMidiDeviceSelect" class="mono" style="font-size:10px;padding:4px;"></select>
+      <span id="prefAudioMidiStatus" class="mono" style="font-size:9px;opacity:0.85;"></span>
+    `;
+    host.appendChild(box);
+
+    const audioSel = document.getElementById("prefAudioDeviceSelect");
+    const midiSel = document.getElementById("prefMidiDeviceSelect");
+    const statusEl = document.getElementById("prefAudioMidiStatus");
+
+    function updateStatus(p) {
+      if (statusEl) {
+        statusEl.textContent = "Ativo: " + (p.audioLabel || "Padrão") + " | MIDI: " + (p.midiLabel || "Automático");
+      }
+    }
+
+    audioSel.addEventListener("change", () => {
+      const audioLabel = audioSel.options[audioSel.selectedIndex]?.textContent || audioSel.value;
+      const saved = saveAudioMidiPrefs({ audioDevice: audioSel.value, audioLabel });
+      if (typeof window.__tmAudioCtx !== "undefined" && window.__tmAudioCtx && typeof window.__tmAudioCtx.setSinkId === "function" && audioSel.value !== "default") {
+        window.__tmAudioCtx.setSinkId(audioSel.value).catch(() => {});
+      }
+      updateStatus(saved);
+    });
+
+    midiSel.addEventListener("change", () => {
+      const midiLabel = midiSel.options[midiSel.selectedIndex]?.textContent || midiSel.value;
+      const saved = saveAudioMidiPrefs({ midiDevice: midiSel.value, midiLabel });
+      updateStatus(saved);
+    });
+
+    document.getElementById("refreshAudioMidiBtn")?.addEventListener("click", refreshAudioMidiSelectors);
+    refreshAudioMidiSelectors().then(() => updateStatus(loadAudioMidiPrefs()));
+  }
+
+  window.getSavedAudioMidiPrefs = loadAudioMidiPrefs;
+
+  // 2. Resposta MIDI em tempo real nas teclas + remoção de nomes das notas
+  function setKeyHighlight(midiNote, isOn) {
+    const keyEl =
+      document.querySelector(`[data-midi="${midiNote}"]`) ||
+      document.querySelector(`[data-note-midi="${midiNote}"]`) ||
+      Array.from(document.querySelectorAll("[data-midi], .key, .white-key, .black-key")).find((el) =>
+        String(el.dataset.midi || el.dataset.note || "").trim() === String(midiNote)
+      );
+    if (keyEl) {
+      keyEl.classList.toggle("active", !!isOn);
+      keyEl.classList.toggle("pressed", !!isOn);
+      keyEl.classList.toggle("is-active", !!isOn);
+    }
+    const notaBox = Array.from(document.querySelectorAll("span, div, button")).find((el) =>
+      /^NOTA\s*:/i.test((el.textContent || "").trim())
+    );
+    if (notaBox && isOn) {
+      notaBox.textContent = notaBox.textContent.replace(/NOTA\s*:\s*.*/i, "NOTA: " + midiNote);
+    }
+  }
+
+  function setKnobValue(targetEl, pct) {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(pct))));
+    if (!targetEl) return;
+    targetEl.dataset.value = String(clamped);
+    targetEl.setAttribute("aria-valuenow", String(clamped));
+    if ("value" in targetEl && (targetEl.tagName === "INPUT" || targetEl.tagName === "SELECT")) {
+      targetEl.value = String(clamped);
+    }
+    const card = targetEl.closest(".layer-card, .slot-card, .knob-card, .mixer-channel, [class*='card'], [class*='slot'], [class*='layer']") || targetEl.parentElement;
+    if (card) {
+      const pctNode = Array.from(card.querySelectorAll("span, div, strong, b, label")).find((n) =>
+        /^\s*\d{1,3}\s*%\s*$/.test((n.textContent || "").trim())
+      );
+      if (pctNode) pctNode.textContent = clamped + "%";
+    }
+    const angle = -135 + (clamped / 100) * 270;
+    targetEl.style.setProperty("--knob-angle", angle + "deg");
+    targetEl.style.transform = targetEl.dataset.baseTransform
+      ? targetEl.dataset.baseTransform + " rotate(" + angle + "deg)"
+      : "";
+
+    if (typeof window.syncSharedControls === "function") {
+      try { window.syncSharedControls(); } catch (e) {}
+    }
+
+    const expPct = document.getElementById("tmExpKnobPct");
+    const expSlider = document.getElementById("tmExpKnobSlider");
+    const expPointer = document.getElementById("tmExpKnobPointer");
+    if (window.__tmActiveExpandedKnob === targetEl) {
+      if (expPct) expPct.textContent = clamped + "%";
+      if (expSlider && Number(expSlider.value) !== clamped) expSlider.value = String(clamped);
+      if (expPointer) expPointer.style.transform = "rotate(" + angle + "deg)";
+    }
+  }
+
+  function dispatchMidiData(data) {
+    if (!data || data.length < 2) return;
+    const status = data[0] & 0xf0;
+    const d1 = data[1];
+    const d2 = data.length > 2 ? data[2] : 100;
+
+    if (status === 0x90 || status === 0x80) {
+      const isOn = status === 0x90 && d2 > 0;
+      setKeyHighlight(d1, isOn);
+    } else if (status === 0xb0 && data.length >= 3) {
+      const pct = Math.round((d2 / 127) * 100);
+      const targetKnob = window.__tmActiveExpandedKnob || window.__tmSelectedMidiKnob || document.querySelector("[data-tm-knob-wired='1']");
+      if (targetKnob) setKnobValue(targetKnob, pct);
+    }
+
+    if (typeof window.handleMidiMessage === "function") {
+      try { window.handleMidiMessage(data); } catch (e) {}
+    } else if (typeof window.onMidiMessage === "function") {
+      try { window.onMidiMessage(data); } catch (e) {}
+    }
+  }
+
+  window.onNativeMidiMessage = function(d0, d1, d2) {
+    dispatchMidiData([Number(d0 || 0), Number(d1 || 0), Number(d2 || 0)]);
+  };
+
+  function bindMidiInputs() {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess({ sysex: false }).then((acc) => {
+      if (typeof state !== "undefined" && state) state.midiAccess = acc;
+      acc.inputs.forEach((inp) => {
+        inp.onmidimessage = (ev) => {
+          const prefs = loadAudioMidiPrefs();
+          const sel = prefs.midiDevice;
+          if (sel && sel !== "auto") {
+            const matches = (inp.id && inp.id === sel) || (inp.name && inp.name === sel);
+            if (!matches) return;
+          }
+          dispatchMidiData(ev.data);
+        };
+      });
+    }).catch(() => {});
+  }
+
+  function hideNoteLabels() {
+    if (!document.getElementById("hidePianoNoteNamesStyle")) {
+      const st = document.createElement("style");
+      st.id = "hidePianoNoteNamesStyle";
+      st.textContent = `
+        .key-label, .note-label, .key-name, .note-name,
+        .white-key span, .black-key span, .key span,
+        [class*="note-label"], [class*="key-label"] {
+          display: none !important;
+          opacity: 0 !important;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll(".key, .white-key, .black-key, [data-midi]").forEach((k) => {
+      k.querySelectorAll("span, small, label, b, strong, em, i").forEach((ch) => {
+        if (/^[A-G](#|b)?-?\d?$/i.test((ch.textContent || "").trim())) {
+          ch.style.display = "none";
+        }
+      });
+    });
+  }
+
+  // 3. Importação persistente + sincronização com motor e teclado
+  function loadImportedList() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(IMPORTED_SOUNDS_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveImportedSound(name, kind) {
+    if (!name) return [];
+    const clean = String(name).trim();
+    if (!clean) return loadImportedList();
+    const k = (kind || "timbre").toLowerCase();
+    const list = loadImportedList().filter((item) => !(item.name === clean && item.kind === k));
+    list.unshift({ name: clean, kind: k, savedAt: Date.now() });
+    try { localStorage.setItem(IMPORTED_SOUNDS_KEY, JSON.stringify(list)); } catch (e) {}
+    try {
+      const tdList = JSON.parse(localStorage.getItem(TD_SAVED_KEY) || "[]");
+      const nextTd = [clean].concat(Array.isArray(tdList) ? tdList.filter((x) => x !== clean) : []);
+      localStorage.setItem(TD_SAVED_KEY, JSON.stringify(nextTd));
+    } catch (e) {}
+    return list;
+  }
+
+  function syncTimbreWithEngine(timbreName, slotHint) {
+    if (!timbreName) return;
+    const clean = String(timbreName).trim();
+    if (typeof state !== "undefined" && state) {
+      if (state.tdImportTarget || slotHint === "td") {
+        state.tdTimbre = clean;
+      } else if (Array.isArray(state.slots)) {
+        const idx = typeof slotHint === "number" ? slotHint : (state.activeSlotIndex || 0);
+        if (state.slots[idx]) {
+          state.slots[idx].timbre = clean;
+          state.slots[idx].name = state.slots[idx].name || clean;
+        }
+      }
+      if (typeof state.activeTimbre !== "undefined") state.activeTimbre = clean;
+    }
+    if (window.AndroidBridge) {
+      const fn =
+        window.AndroidBridge.setActiveTimbre ||
+        window.AndroidBridge.selectTimbre ||
+        window.AndroidBridge.loadImportedTimbre;
+      if (typeof fn === "function") {
+        try { fn.call(window.AndroidBridge, clean, slotHint || 0); } catch (e) {}
+      }
+    }
+    if (typeof window.syncSharedControls === "function") {
+      try { window.syncSharedControls(); } catch (e) {}
+    }
+  }
+
+  function injectImportedIntoSelectors(focusName, focusKind) {
+    const items = loadImportedList();
+    if (!items.length) return;
+    const selects = Array.from(document.querySelectorAll("select")).filter(
+      (sel) => sel.id !== "prefAudioDeviceSelect" && sel.id !== "prefMidiDeviceSelect"
+    );
+    selects.forEach((sel) => {
+      items.forEach((item) => {
+        const exists = Array.from(sel.options).some((o) => o.value === item.name || o.textContent === item.name);
+        if (!exists) {
+          const opt = document.createElement("option");
+          opt.value = item.name;
+          opt.textContent = item.name;
+          sel.insertBefore(opt, sel.firstChild ? sel.firstChild.nextSibling : null);
+        }
+      });
+    });
+    if (focusName) {
+      const target = selects.find((sel) => {
+        const ctx = ((sel.id || "") + " " + (sel.parentElement ? sel.parentElement.textContent : "")).toLowerCase();
+        if (focusKind === "pad") return ctx.includes("pad");
+        if (focusKind === "drum") return ctx.includes("drum") || ctx.includes("loop");
+        if (focusKind === "td") return sel.id === "tdTimbreSelect" || ctx.includes("teclado dois");
+        return true;
+      });
+      if (target) {
+        target.value = focusName;
+        target.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      syncTimbreWithEngine(focusName, focusKind);
+    }
+  }
+
+  function inferKind(el) {
+    const holder = el ? (el.closest(".modal, .drawer, .picker, .sheet, [role='dialog'], div, section") || el.parentElement) : null;
+    const txt = ((holder ? holder.textContent : "") + " " + (el ? el.textContent : "")).toLowerCase();
+    if (txt.includes("teclado dois") || txt.includes("tdtimbre")) return "td";
+    if (txt.includes("drum")) return "drum";
+    if (txt.includes("loop")) return "loop";
+    if (txt.includes("pad")) return "pad";
+    return "timbre";
+  }
+
+  function ensureImportFileInput() {
+    let inp = document.getElementById("tmUniversalSoundImportInput");
+    if (!inp) {
+      inp = document.createElement("input");
+      inp.type = "file";
+      inp.id = "tmUniversalSoundImportInput";
+      inp.accept = ".sf2,.wav,.mp3,.ogg,.m4a,.flac,audio/*,*/*";
+      inp.style.display = "none";
+      document.body.appendChild(inp);
+
+      inp.addEventListener("change", (ev) => {
+        const file = ev.target && ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const kind = window.__tmPendingImportKind || "timbre";
+        const cleanName = file.name.replace(/\.(sf2|wav|mp3|ogg|m4a|flac)$/i, "") || file.name;
+        saveImportedSound(cleanName, kind);
+        injectImportedIntoSelectors(cleanName, kind);
+        ev.target.value = "";
+      });
+    }
+    return inp;
+  }
+
+  function triggerImport(kind) {
+    window.__tmPendingImportKind = kind || "timbre";
+    if (typeof state !== "undefined" && state) state.tdImportTarget = (kind === "td");
+    if (window.AndroidBridge) {
+      const bridgeFn =
+        window.AndroidBridge.openSoundPicker ||
+        window.AndroidBridge.openSf2Picker ||
+        window.AndroidBridge.importSound ||
+        window.AndroidBridge.pickAudioFile;
+      if (typeof bridgeFn === "function") {
+        try { bridgeFn.call(window.AndroidBridge, kind || "timbre"); return; } catch (e) {}
+      }
+    }
+    const existing = document.getElementById("timbreFileInput");
+    if (existing) { existing.click(); return; }
+    ensureImportFileInput().click();
+  }
+
+  // Oculta botões avulsos de importar na tela inicial de pads/loops e conecta os que ficam dentro dos menus
+  function normalizeImportButtons() {
+    const btns = Array.from(document.querySelectorAll("button, a, [role='button'], div.btn, span.btn"));
+    btns.forEach((el) => {
+      if (el.id === "tmTdTopImportBtn") return;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+      const isLooseTopImport =
+        /^\+\s*IMPORTAR\s+(SOM\s*\/\s*TIMBRE|LOOP)$/i.test(txt) &&
+        !el.closest(".modal, .drawer, .picker, .sheet, [role='dialog']");
+
+      if (isLooseTopImport) {
+        el.style.setProperty("display", "none", "important");
+        return;
+      }
+
+      if (/^(\+\s*)?IMPORTAR(\s+(SOM|TIMBRE|PAD|DRUM|LOOP)S?)?$/.test(txt) || txt === "IMPORTAR TIMBRES") {
+        if (el.dataset.tmImportWired !== "1") {
+          el.dataset.tmImportWired = "1";
+          el.style.pointerEvents = "auto";
+          el.style.cursor = "pointer";
+          el.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            triggerImport(inferKind(el));
+          }, true);
+        }
+      }
+    });
+  }
+
+  const prevNativeSf2 = window.onNativeSf2Imported;
+  window.onNativeSf2Imported = function(slotIdx, fileName) {
+    const kind = window.__tmPendingImportKind || (typeof state !== "undefined" && state && state.tdImportTarget ? "td" : "timbre");
+    if (fileName) {
+      const clean = String(fileName).replace(/\.(sf2|wav|mp3|ogg|m4a|flac)$/i, "") || String(fileName);
+      saveImportedSound(clean, kind);
+      injectImportedIntoSelectors(clean, kind);
+    }
+    if (typeof prevNativeSf2 === "function") {
+      try { prevNativeSf2(slotIdx, fileName); } catch (e) {}
+    }
+  };
+
+  window.onNativeSoundImported = function(fileName, kind) {
+    if (!fileName) return;
+    const k = kind || window.__tmPendingImportKind || "timbre";
+    const clean = String(fileName).replace(/\.(sf2|wav|mp3|ogg|m4a|flac)$/i, "") || String(fileName);
+    saveImportedSound(clean, k);
+    injectImportedIntoSelectors(clean, k);
+  };
+
+  // 4. Teclado Dois: soltura de nota no deslize + botão IMPORTAR TIMBRES fixo no topo
+  function pinTdImportTop() {
+    const tdSel = document.getElementById("tdTimbreSelect");
+    const container =
+      (tdSel && tdSel.closest(".modal, .drawer, .picker, .sheet, [id*='td'], [class*='td']")) ||
+      Array.from(document.querySelectorAll("div, section")).find((el) => el.contains(tdSel) && el.scrollHeight > 120);
+
+    let bar = document.getElementById("tmTdStickyImportBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "tmTdStickyImportBar";
+      bar.style.cssText =
+        "position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;margin-bottom:6px;border-radius:8px;background:rgba(15,15,25,0.92);border:1px solid var(--border-rim,#444);";
+      const lbl = document.createElement("span");
+      lbl.className = "mono";
+      lbl.style.cssText = "font-size:9px;font-weight:800;";
+      lbl.textContent = "TECLADO DOIS • TIMBRES";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "tmTdTopImportBtn";
+      btn.className = "mono btn-pill";
+      btn.style.cssText = "padding:4px 10px;font-size:9px;font-weight:800;cursor:pointer;";
+      btn.textContent = "IMPORTAR TIMBRES";
+      btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        triggerImport("td");
+      });
+
+      bar.appendChild(lbl);
+      bar.appendChild(btn);
+    }
+    if (container && bar.parentElement !== container) {
+      container.insertBefore(bar, container.firstChild);
+    } else if (tdSel && tdSel.parentElement && bar.parentElement !== tdSel.parentElement) {
+      tdSel.parentElement.insertBefore(bar, tdSel);
+    }
+  }
+
+  function releaseSlideNotes() {
+    if (typeof stopAllNotes === "function") { try { stopAllNotes(); } catch (e) {} }
+    if (typeof panicAllNotes === "function") { try { panicAllNotes(); } catch (e) {} }
+    document.querySelectorAll("[data-midi].active, [data-midi].pressed, [data-midi].is-active").forEach((el) => {
+      if (typeof triggerNoteOffForSource === "function" && el.dataset.midi) {
+        const midiNum = parseInt(el.dataset.midi, 10);
+        if (!Number.isNaN(midiNum)) {
+          try { triggerNoteOffForSource(midiNum, true); } catch (e) {}
+          try { triggerNoteOffForSource(midiNum, false); } catch (e) {}
+        }
+      }
+      el.classList.remove("active", "pressed", "is-active");
+    });
+  }
+
+  document.addEventListener("pointerup", releaseSlideNotes, true);
+  document.addEventListener("pointercancel", releaseSlideNotes, true);
+  document.addEventListener("touchend", releaseSlideNotes, true);
+  document.addEventListener("touchcancel", releaseSlideNotes, true);
+
+  // 5. Modal ampliado ao clicar no knob + ajuste de volume
+  function ensureBigKnobModal() {
+    let modal = document.getElementById("tmExpandedKnobModal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "tmExpandedKnobModal";
+    modal.style.cssText =
+      "display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.78);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:18px;";
+
+    modal.innerHTML = `
+      <div id="tmExpandedKnobCard" style="width:100%;max-width:360px;background:#091f1a;border:2px solid #18c29c;border-radius:18px;padding:18px;color:#e9fff9;display:flex;flex-direction:column;gap:14px;box-shadow:0 12px 36px rgba(0,0,0,0.65);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="tmExpKnobTitle" class="mono" style="font-size:14px;font-weight:900;letter-spacing:0.6px;color:#4df0c8;">KNOB</span>
+          <button type="button" id="tmExpKnobClose" class="mono" style="background:#153830;color:#fff;border:1px solid #2b6e5e;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;">FECHAR</button>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0;">
+          <div id="tmExpKnobDial" style="width:118px;height:118px;border-radius:50%;border:6px solid #18c29c;background:radial-gradient(circle at 35% 30%, #1c4c41, #071613);display:flex;align-items:center;justify-content:center;position:relative;box-shadow:inset 0 0 18px rgba(0,0,0,0.6);">
+            <div id="tmExpKnobPointer" style="position:absolute;top:10px;left:50%;width:4px;height:36px;margin-left:-2px;background:#fff;border-radius:2px;transform-origin:50% 48px;"></div>
+            <span id="tmExpKnobPct" class="mono" style="font-size:22px;font-weight:900;color:#fff;z-index:2;">100%</span>
+          </div>
+        </div>
+        <input type="range" id="tmExpKnobSlider" min="0" max="100" value="100" style="width:100%;height:28px;accent-color:#18c29c;cursor:pointer;" />
+        <div style="display:flex;gap:8px;justify-content:space-between;">
+          <button type="button" id="tmExpKnobMinus" class="mono" style="flex:1;padding:10px;border-radius:10px;border:1px solid #2b6e5e;background:#102b25;color:#fff;font-size:13px;font-weight:800;">- 5%</button>
+          <button type="button" id="tmExpKnobPlus" class="mono" style="flex:1;padding:10px;border-radius:10px;border:1px solid #2b6e5e;background:#102b25;color:#fff;font-size:13px;font-weight:800;">+ 5%</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById("tmExpKnobClose").addEventListener("click", () => { modal.style.display = "none"; });
+    modal.addEventListener("click", (ev) => { if (ev.target === modal) modal.style.display = "none"; });
+    return modal;
+  }
+
+  function openExpandedKnob(knobEl, labelText) {
+    const modal = ensureBigKnobModal();
+    window.__tmActiveExpandedKnob = knobEl;
+    const curVal = Number(knobEl.dataset.value || knobEl.value || 100);
+    const titleEl = document.getElementById("tmExpKnobTitle");
+    const pctEl = document.getElementById("tmExpKnobPct");
+    const sliderEl = document.getElementById("tmExpKnobSlider");
+    const pointerEl = document.getElementById("tmExpKnobPointer");
+    const minusBtn = document.getElementById("tmExpKnobMinus");
+    const plusBtn = document.getElementById("tmExpKnobPlus");
+
+    if (titleEl) titleEl.textContent = (labelText || "VOLUME / KNOB").toUpperCase();
+    if (pctEl) pctEl.textContent = curVal + "%";
+    if (sliderEl) sliderEl.value = String(curVal);
+    if (pointerEl) pointerEl.style.transform = "rotate(" + (-135 + (curVal / 100) * 270) + "deg)";
+
+    sliderEl.oninput = () => setKnobValue(knobEl, Number(sliderEl.value));
+    minusBtn.onclick = () => setKnobValue(knobEl, Number(knobEl.dataset.value || sliderEl.value || 0) - 5);
+    plusBtn.onclick = () => setKnobValue(knobEl, Number(knobEl.dataset.value || sliderEl.value || 0) + 5);
+
+    modal.style.display = "flex";
+  }
+
+  function wireKnobs() {
+    const knobs = Array.from(document.querySelectorAll("canvas, [data-knob], [class*='knob'], input[type='range']")).filter((el) => {
+      if (el.id === "tmExpKnobSlider") return false;
+      const r = el.getBoundingClientRect();
+      return (r.width >= 20 && r.width <= 110 && r.height >= 20 && r.height <= 110) || el.matches("[data-knob], [class*='knob']");
+    });
+
+    knobs.forEach((knob) => {
+      if (knob.dataset.tmKnobWired === "1") return;
+      knob.dataset.tmKnobWired = "1";
+      const card = knob.closest(".layer-card, .slot-card, .knob-card, .mixer-channel, [class*='card'], [class*='slot'], [class*='layer']") || knob.parentElement;
+      const label = (card && card.textContent ? card.textContent.split("
+")[0] : "") || knob.getAttribute("aria-label") || "KNOB";
+
+      if (knob.dataset.value === undefined) {
+        const pctMatch = card && card.textContent ? card.textContent.match(/(\d{1,3})\s*%/) : null;
+        knob.dataset.value = pctMatch ? pctMatch[1] : (knob.value || "80");
+      }
+
+      let dragStartY = null;
+      let dragStartVal = null;
+      let moved = false;
+
+      knob.addEventListener("pointerdown", (ev) => {
+        dragStartY = ev.clientY;
+        dragStartVal = Number(knob.dataset.value || 80);
+        moved = false;
+        window.__tmSelectedMidiKnob = knob;
+      });
+
+      window.addEventListener("pointermove", (ev) => {
+        if (dragStartY === null) return;
+        const dy = dragStartY - ev.clientY;
+        if (Math.abs(dy) > 4) moved = true;
+        if (moved) setKnobValue(knob, dragStartVal + Math.round(dy * 0.8));
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (dragStartY === null) return;
+        const wasTap = !moved;
+        dragStartY = null;
+        dragStartVal = null;
+        if (wasTap) openExpandedKnob(knob, label);
+      });
+
+      knob.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openExpandedKnob(knob, label);
+      });
+    });
+  }
+
+  // 6. Limpeza de rótulos estáticos sem função duplicados
+  function cleanNonActionLabels() {
+    const els = Array.from(document.querySelectorAll("div, span, p, small, label, h1, h2, h3, h4"));
+    els.forEach((el) => {
+      if (el.children.length > 0) return;
+      if (el.closest("#tmExpandedKnobModal, #fxKnobsSubPanel, #tmAudioMidiPrefsBox")) return;
+      if (el.closest("button, a, select, input, [role='button'], [onclick]")) return;
+
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      const upper = txt.toUpperCase();
+      if (!upper) return;
+
+      const isCardTitle = !!el.closest("[class*='card'], [class*='slot'], [class*='layer']");
+      if (isCardTitle && /^(PIANO|PAD|STRING|ORGAO|ÓRGÃO|LED|LOOP\s*\d+)$/i.test(upper)) return;
+
+      const deadLabels = [
+        "VISUAL",
+        "CONTROLES EXTRAS DO TECLADO",
+        "VISUAL • CONTROLES EXTRAS DO TECLADO",
+        "TECLADO DOIS & NOTAS",
+        "TECLADO DOIS",
+        "SENSIBILIDADE DO DESLIZE",
+        "EFEITOS"
+      ];
+
+      if (deadLabels.includes(upper) || /^PIANO(\s*[•·|/-]\s*(PAD|STRING|ORGAO|ÓRGÃO|LED))+$/i.test(upper) || /^CAMADAS ATIVAS\s*:\s*\d+$/i.test(upper)) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
+  document.addEventListener("change", (ev) => {
+    const sel = ev.target;
+    if (sel && sel.tagName === "SELECT" && sel.id !== "prefAudioDeviceSelect" && sel.id !== "prefMidiDeviceSelect" && sel.value) {
+      syncTimbreWithEngine(sel.value);
+    }
+  }, true);
+
+  function runAll() {
+    injectAudioMidiBar();
+    bindMidiInputs();
+    hideNoteLabels();
+    ensureImportFileInput();
+    normalizeImportButtons();
+    injectImportedIntoSelectors();
+    pinTdImportTop();
+    wireKnobs();
+    cleanNonActionLabels();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(runAll, 200));
+  } else {
+    setTimeout(runAll, 200);
+  }
+  setInterval(() => {
+    normalizeImportButtons();
+    injectImportedIntoSelectors();
+    pinTdImportTop();
+    wireKnobs();
+    cleanNonActionLabels();
+  }, 1200);
+})();
+</script>
+
 </body>
 </html>
