@@ -1,13 +1,25 @@
 package com.keyshbt.app
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -17,7 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.data.MidiRule
 import com.keyshbt.app.data.SoundFontRepository
@@ -37,6 +52,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
 
     private var midiManager: MidiControllerManager? = null
+    private val uiHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +64,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             KeysHbtTheme {
                 val scope = rememberCoroutineScope()
-                val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
                 var sampleRate by remember {
                     mutableIntStateOf(NativeAudioEngine.safeInt(48000) { NativeAudioEngine.nativeGetSampleRate() })
@@ -92,8 +107,9 @@ class MainActivity : ComponentActivity() {
                 var masterEqLow by remember { mutableFloatStateOf(0f) }
                 var masterEqHigh by remember { mutableFloatStateOf(0f) }
                 var sustainDown by remember { mutableStateOf(false) }
-                var showSoundfontLibrary by remember { mutableStateOf(false) }
-                var soundfontLibraryTargetSlot by remember { mutableIntStateOf(0) }
+
+                // Comeca no prototipo HTML; alterna facilmente para o Compose nativo se precisar
+                var showWebPrototype by remember { mutableStateOf(true) }
 
                 fun pushSlotToNative(slot: StageSlotState) {
                     NativeAudioEngine.safeCall {
@@ -142,25 +158,6 @@ class MainActivity : ComponentActivity() {
                         )
                         slots[safeIdx] = updated
                         pushSlotToNative(updated)
-                    }
-                }
-
-                fun cyclePreset(slotIdx: Int, delta: Int) {
-                    val safeIdx = slotIdx.coerceIn(0, slots.lastIndex)
-                    val current = slots[safeIdx]
-                    val count = NativeAudioEngine.safeInt(0) { NativeAudioEngine.nativeGetPresetCount(safeIdx) }
-                    if (count > 0) {
-                        val nextIdx = (current.presetIndex + delta + count) % count
-                        NativeAudioEngine.safeCall {
-                            NativeAudioEngine.nativeSelectPreset(safeIdx, nextIdx)
-                        }
-                        val nextName = NativeAudioEngine.safeString("Preset ${nextIdx + 1}") {
-                            NativeAudioEngine.nativeGetPresetName(safeIdx, nextIdx)
-                        }.ifBlank { "Preset ${nextIdx + 1}" }
-                        slots[safeIdx] = current.copy(presetIndex = nextIdx, presetName = nextName)
-                    } else {
-                        val nextIdx = (current.presetIndex + delta).coerceAtLeast(0)
-                        slots[safeIdx] = current.copy(presetIndex = nextIdx, presetName = "Bank Patch #${nextIdx + 1}")
                     }
                 }
 
@@ -351,37 +348,120 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                KeysHbtStageScreen(
-                    modifier = Modifier.fillMaxSize(),
-                    sustainActive = sustainDown,
-                    onToggleSustain = {
-                        val next = !sustainDown
-                        sustainDown = next
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(next) }
-                    },
-                    onPanic = {
-                        sustainDown = false
-                        NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
-                    },
-                    onOpenSoundfontPicker = { slotIdx ->
-                        selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
-                        sf2Picker.launch(arrayOf("*/*"))
-                    },
-                    onNavigate = { _ -> }
-                )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (showWebPrototype) {
+                        PrototypeWebView(
+                            modifier = Modifier.fillMaxSize(),
+                            assetUrl = "file:///android_asset/home_stage_faders_prototype.html",
+                            onTriggerPanic = {
+                                sustainDown = false
+                                NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+                            },
+                            onSetSustain = { down ->
+                                sustainDown = down
+                                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
+                            }
+                        )
+                    } else {
+                        KeysHbtStageScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            sustainActive = sustainDown,
+                            onToggleSustain = {
+                                val next = !sustainDown
+                                sustainDown = next
+                                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(next) }
+                            },
+                            onPanic = {
+                                sustainDown = false
+                                NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+                            },
+                            onOpenSoundfontPicker = { slotIdx ->
+                                selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
+                                sf2Picker.launch(arrayOf("*/*"))
+                            },
+                            onNavigate = { _ -> }
+                        )
+                    }
+
+                    Button(
+                        onClick = { showWebPrototype = !showWebPrototype },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                    ) {
+                        Text(if (showWebPrototype) "Tela Nativa" else "Prototipo HTML")
+                    }
+                }
             }
         }
     }
 
     override fun onDestroy() {
-        mainHandlerCleanup()
+        uiHandler.removeCallbacksAndMessages(null)
         midiManager?.stop()
         midiManager = null
         NativeAudioEngine.safeCall { NativeAudioEngine.nativeStopEngine() }
         super.onDestroy()
     }
+}
 
-    private fun mainHandlerCleanup() {
-        Handler(Looper.getMainLooper()).removeCallbacksAndMessages(null)
+private class KeysHbtBridge(
+    private val mainHandler: Handler,
+    private val onPanicAction: () -> Unit,
+    private val onSustainAction: (Boolean) -> Unit
+) {
+    @JavascriptInterface
+    fun panic() {
+        mainHandler.post { onPanicAction() }
     }
+
+    @JavascriptInterface
+    fun setSustain(enabled: Boolean) {
+        mainHandler.post { onSustainAction(enabled) }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun PrototypeWebView(
+    modifier: Modifier = Modifier,
+    assetUrl: String,
+    onTriggerPanic: () -> Unit,
+    onSetSustain: (Boolean) -> Unit
+) {
+    val bridgeHandler = remember { Handler(Looper.getMainLooper()) }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            WebView(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                webViewClient = WebViewClient()
+                webChromeClient = WebChromeClient()
+
+                settings.apply {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    allowFileAccess = true
+                    allowContentAccess = true
+                    mediaPlaybackRequiresUserGesture = false
+                    cacheMode = WebSettings.LOAD_DEFAULT
+                }
+
+                addJavascriptInterface(
+                    KeysHbtBridge(
+                        mainHandler = bridgeHandler,
+                        onPanicAction = onTriggerPanic,
+                        onSustainAction = onSetSustain
+                    ),
+                    "AndroidBridge"
+                )
+
+                loadUrl(assetUrl)
+            }
+        }
+    )
 }
