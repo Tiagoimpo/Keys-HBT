@@ -37,6 +37,7 @@ import com.keyshbt.app.ui.stage.components.CardModuleItem
 import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
 import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
 import com.keyshbt.app.ui.stage.model.TimbreLayer
+import com.keyshbt.app.ui.stage.theme.StageThemeBackdrop
 import com.keyshbt.app.ui.stage.theme.StageThemes
 
 @Composable
@@ -90,12 +91,15 @@ fun KeysHbtStageScreen(
         modifier = modifier
             .fillMaxSize()
             .background(activePalette.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
+        StageThemeBackdrop(palette = activePalette)
+
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
@@ -205,7 +209,7 @@ fun KeysHbtStageScreen(
                                 .fillMaxWidth()
                                 .height(105.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF0F1522))
+                                .background(Color(0xFF0F1522).copy(alpha = 0.88f))
                                 .border(
                                     BorderStroke(1.dp, Brush.sweepGradient(listOf(Color(0xFF1E293B), Color(0xFF25334A)))),
                                     RoundedCornerShape(8.dp)
@@ -251,7 +255,7 @@ fun KeysHbtStageScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF0F1522), RoundedCornerShape(8.dp))
+                    .background(Color(0xFF0F1522).copy(alpha = 0.9f), RoundedCornerShape(8.dp))
                     .border(1.dp, Color(0xFF1E2838), RoundedCornerShape(8.dp))
                     .padding(4.dp)
             ) {
