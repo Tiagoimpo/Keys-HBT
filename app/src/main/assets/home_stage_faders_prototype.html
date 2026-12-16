@@ -2845,6 +2845,10 @@
           }
           slot.timbre = sel.value;
           setActivity(`${slot.name}: ${slot.timbre}`);
+          if (window.AndroidBridge && typeof window.AndroidBridge.selectTimbre === "function") {
+            const sIdx = Math.max(0, (state.slots || []).findIndex((x) => x.id === slot.id));
+            window.AndroidBridge.selectTimbre(sIdx, slot.timbre);
+          }
         });
 
         attachVerticalKnobDrag(
@@ -2996,6 +3000,10 @@
           }
           slot.timbre = sel.value;
           setActivity(`${slot.name}: ${slot.timbre}`);
+          if (window.AndroidBridge && typeof window.AndroidBridge.selectTimbre === "function") {
+            const sIdx = Math.max(0, (state.slots || []).findIndex((x) => x.id === slot.id));
+            window.AndroidBridge.selectTimbre(sIdx, slot.timbre);
+          }
         });
 
         card.appendChild(topRow);
@@ -3344,6 +3352,10 @@
           closeTimbrePickerModal();
           renderAllSections();
           setActivity(`${slot.name}: ${p.name}`);
+          if (window.AndroidBridge && typeof window.AndroidBridge.selectTimbre === "function") {
+            const sIdx = Math.max(0, (state.slots || []).findIndex((x) => x.id === slot.id));
+            window.AndroidBridge.selectTimbre(sIdx, p.name);
+          }
         });
         list.appendChild(row);
       });
