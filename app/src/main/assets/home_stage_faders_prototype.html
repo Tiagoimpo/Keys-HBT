@@ -3966,5 +3966,115 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script>
+(function(){
+  const STORAGE_KEY = "tm_audio_midi_prefs_v1";
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function savePrefs(partial) {
+    const next = Object.assign({}, loadPrefs(), partial, { updatedAt: Date.now() });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveAudioMidiPrefs === "function") {
+      try { window.AndroidBridge.saveAudioMidiPrefs(JSON.stringify(next)); } catch (e) {}
+    }
+    return next;
+  }
+  async function refreshDevices() {
+    const audioSel = document.getElementById("prefAudioDeviceSelect");
+    const midiSel = document.getElementById("prefMidiDeviceSelect");
+    if (!audioSel || !midiSel) return;
+    const prefs = loadPrefs();
+
+    audioSel.innerHTML = '<option value="default">Padrão do Sistema / Placa Atual</option>';
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      try {
+        const devs = await navigator.mediaDevices.enumerateDevices();
+        devs.filter((d) => d.kind === "audiooutput").forEach((d, idx) => {
+          const opt = document.createElement("option");
+          opt.value = d.deviceId || ("out_" + idx);
+          opt.textContent = d.label || ("Saída de Áudio " + (idx + 1));
+          audioSel.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+    if (prefs.audioDevice) audioSel.value = prefs.audioDevice;
+
+    midiSel.innerHTML = '<option value="auto">Automático / Todos os Teclados MIDI</option>';
+    if (navigator.requestMIDIAccess) {
+      try {
+        const acc = state && state.midiAccess ? state.midiAccess : await navigator.requestMIDIAccess({ sysex: false });
+        Array.from(acc.inputs.values()).forEach((inp, idx) => {
+          const opt = document.createElement("option");
+          opt.value = inp.id || inp.name || ("midi_" + idx);
+          opt.textContent = inp.name || ("Teclado MIDI " + (idx + 1));
+          midiSel.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+    if (prefs.midiDevice) midiSel.value = prefs.midiDevice;
+  }
+
+  function injectAudioMidiPrefsBar() {
+    if (document.getElementById("tmAudioMidiPrefsBox")) return;
+    const midiAnchor = document.getElementById("midiDeviceSummary") || document.getElementById("drawerMidiBtn");
+    const host = (midiAnchor && midiAnchor.parentElement) || document.body;
+
+    const box = document.createElement("div");
+    box.id = "tmAudioMidiPrefsBox";
+    box.style.cssText = "margin-top:8px;padding:8px;border:1px solid var(--border-rim,#444);border-radius:10px;background:rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:6px;";
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="mono" style="font-size:9px;font-weight:800;">PREFERÊNCIA ÁUDIO &amp; MIDI (ÚLTIMA ESCOLHA)</span>
+        <button type="button" id="refreshAudioMidiBtn" class="mono" style="font-size:9px;padding:2px 6px;">ATUALIZAR</button>
+      </div>
+      <label class="mono" style="font-size:9px;">PLACA / SAÍDA DE ÁUDIO</label>
+      <select id="prefAudioDeviceSelect" class="mono" style="font-size:10px;padding:4px;"></select>
+      <label class="mono" style="font-size:9px;">CONTROLADOR / TECLADO MIDI</label>
+      <select id="prefMidiDeviceSelect" class="mono" style="font-size:10px;padding:4px;"></select>
+      <span id="prefAudioMidiStatus" class="mono" style="font-size:9px;opacity:0.85;"></span>
+    `;
+    host.appendChild(box);
+
+    const audioSel = document.getElementById("prefAudioDeviceSelect");
+    const midiSel = document.getElementById("prefMidiDeviceSelect");
+    const statusEl = document.getElementById("prefAudioMidiStatus");
+
+    function updateStatus(p) {
+      if (statusEl) {
+        statusEl.textContent = "Ativo: " + (p.audioLabel || "Padrão") + " | MIDI: " + (p.midiLabel || "Automático");
+      }
+    }
+
+    audioSel.addEventListener("change", () => {
+      const audioLabel = audioSel.options[audioSel.selectedIndex]?.textContent || audioSel.value;
+      const saved = savePrefs({ audioDevice: audioSel.value, audioLabel });
+      if (typeof AudioContext !== "undefined" && window.__tmAudioCtx && typeof window.__tmAudioCtx.setSinkId === "function" && audioSel.value !== "default") {
+        window.__tmAudioCtx.setSinkId(audioSel.value).catch(() => {});
+      }
+      updateStatus(saved);
+    });
+
+    midiSel.addEventListener("change", () => {
+      const midiLabel = midiSel.options[midiSel.selectedIndex]?.textContent || midiSel.value;
+      const saved = savePrefs({ midiDevice: midiSel.value, midiLabel });
+      updateStatus(saved);
+    });
+
+    document.getElementById("refreshAudioMidiBtn")?.addEventListener("click", refreshDevices);
+    refreshDevices().then(() => updateStatus(loadPrefs()));
+  }
+
+  window.getSavedAudioMidiPrefs = loadPrefs;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(injectAudioMidiPrefsBar, 150));
+  } else {
+    setTimeout(injectAudioMidiPrefsBar, 150);
+  }
+})();
+</script>
+
 </body>
 </html>
