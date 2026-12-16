@@ -4076,5 +4076,106 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script>
+(function(){
+  function setKeyVisual(midiNote, isOn) {
+    const keyEl =
+      document.querySelector(`[data-midi="${midiNote}"]`) ||
+      document.querySelector(`[data-note-midi="${midiNote}"]`) ||
+      Array.from(document.querySelectorAll("[data-midi], .key, .white-key, .black-key")).find((el) =>
+        String(el.dataset.midi || el.dataset.note || "").trim() === String(midiNote)
+      );
+    if (keyEl) {
+      keyEl.classList.toggle("active", !!isOn);
+      keyEl.classList.toggle("pressed", !!isOn);
+      keyEl.classList.toggle("is-active", !!isOn);
+    }
+    const notaBox = Array.from(document.querySelectorAll("span, div, button")).find((el) =>
+      /^NOTA\s*:/i.test((el.textContent || "").trim())
+    );
+    if (notaBox && isOn) {
+      notaBox.textContent = notaBox.textContent.replace(/NOTA\s*:\s*.*/i, "NOTA: " + midiNote);
+    }
+  }
+
+  function dispatchMidiMsg(data) {
+    if (!data || data.length < 2) return;
+    const status = data[0] & 0xf0;
+    const note = data[1];
+    const vel = data.length > 2 ? data[2] : 100;
+    const isOn = status === 0x90 && vel > 0;
+    const isOff = status === 0x80 || (status === 0x90 && vel === 0);
+
+    if (isOn || isOff) {
+      setKeyVisual(note, isOn);
+    }
+    if (typeof window.handleMidiMessage === "function") {
+      try { window.handleMidiMessage(data); } catch (e) {}
+    } else if (typeof window.onMidiMessage === "function") {
+      try { window.onMidiMessage(data); } catch (e) {}
+    }
+  }
+
+  function bindMidiInputs() {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess({ sysex: false }).then((acc) => {
+      if (typeof state !== "undefined" && state) state.midiAccess = acc;
+      acc.inputs.forEach((inp) => {
+        inp.onmidimessage = (ev) => {
+          const prefs = window.getSavedAudioMidiPrefs ? window.getSavedAudioMidiPrefs() : {};
+          const sel = prefs.midiDevice;
+          if (sel && sel !== "auto") {
+            const matches = (inp.id && inp.id === sel) || (inp.name && inp.name === sel);
+            if (!matches) return;
+          }
+          dispatchMidiMsg(ev.data);
+        };
+      });
+    }).catch(() => {});
+  }
+
+  window.onNativeMidiMessage = function(d0, d1, d2) {
+    dispatchMidiMsg([Number(d0 || 0), Number(d1 || 0), Number(d2 || 0)]);
+  };
+
+  function hideNoteLabels() {
+    const styleId = "hidePianoNoteNamesStyle";
+    if (!document.getElementById(styleId)) {
+      const st = document.createElement("style");
+      st.id = styleId;
+      st.textContent = `
+        .key-label, .note-label, .key-name, .note-name,
+        .white-key span, .black-key span, .key span,
+        [class*="note-label"], [class*="key-label"] {
+          display: none !important;
+          opacity: 0 !important;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll(".key, .white-key, .black-key, [data-midi]").forEach((k) => {
+      k.querySelectorAll("span, small, label, b, strong, em, i").forEach((ch) => {
+        if (/^[A-G](#|b)?-?\d?$/i.test((ch.textContent || "").trim())) {
+          ch.style.display = "none";
+        }
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      bindMidiInputs();
+      hideNoteLabels();
+      setTimeout(hideNoteLabels, 200);
+    });
+  } else {
+    bindMidiInputs();
+    hideNoteLabels();
+    setTimeout(hideNoteLabels, 200);
+  }
+})();
+</script>
+
 </body>
 </html>
