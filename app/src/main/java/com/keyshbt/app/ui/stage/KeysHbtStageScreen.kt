@@ -1,6 +1,4 @@
 package com.keyshbt.app.ui.stage
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import com.keyshbt.app.TmTimbresKnobsHost
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -11,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -33,8 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.keyshbt.app.TmTimbresKnobsHost
+import com.keyshbt.app.data.PersistedLayerSnapshot
 import com.keyshbt.app.data.SoundFontLibraryItem
 import com.keyshbt.app.data.SoundFontRepository
+import com.keyshbt.app.data.TmTimbresStagePersistence
 import com.keyshbt.app.ui.stage.components.CardModuleItem
 import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
 import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
@@ -80,12 +82,12 @@ fun KeysHbtStageScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activePalette = StageThemes.resolve(currentThemeKey)
-    val tm_stage_layers_safe_v4 = true
     var hasLoadedSavedLayers by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
-        val savedList = TmTimbresStagePersistence.loadLayersState(context)
+        val savedList: List<PersistedLayerSnapshot> = TmTimbresStagePersistence.loadLayersState(context)
         if (savedList.isNotEmpty()) {
-            layers = savedList.mapIndexed { idx, snap ->
+            layers = savedList.mapIndexed { idx: Int, snap: PersistedLayerSnapshot ->
                 TimbreLayer(
                     id = if (snap.layerId > 0) snap.layerId else (idx + 1),
                     name = snap.slotName.ifBlank { "SLOT ${idx + 1}" },
@@ -97,11 +99,12 @@ fun KeysHbtStageScreen(
         }
         hasLoadedSavedLayers = true
     }
+
     LaunchedEffect(layers, hasLoadedSavedLayers) {
         if (hasLoadedSavedLayers) {
             TmTimbresStagePersistence.saveLayersState(
                 context = context,
-                layers = layers.mapIndexed { idx, layer ->
+                layers = layers.map { layer: TimbreLayer ->
                     PersistedLayerSnapshot(
                         layerId = layer.id,
                         slotName = layer.name,
@@ -116,7 +119,6 @@ fun KeysHbtStageScreen(
             )
         }
     }
-
 
     LaunchedEffect(showLivrariaDialogForId, showSystemSettingsDialog) {
         libraryItems = SoundFontRepository.loadLibraryItems(context)
@@ -142,19 +144,45 @@ fun KeysHbtStageScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF0B1220).copy(alpha = 0.85f))
+                    .border(
+                        1.dp,
+                        Brush.horizontalGradient(
+                            listOf(
+                                activePalette.accent.copy(alpha = 0.55f),
+                                Color(0xFF1E293B),
+                                activePalette.glow.copy(alpha = 0.45f)
+                            )
+                        ),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (isLandscape) "SLOTS • MODO PAISAGEM" else "SLOTS • ${activePalette.label.uppercase()}",
-                    color = activePalette.accent,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(activePalette.accent)
+                    )
+                    Text(
+                        text = if (isLandscape) "SLOTS • MODO PAISAGEM" else "SLOTS • ${activePalette.label.uppercase()}",
+                        color = activePalette.accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
@@ -301,7 +329,11 @@ fun KeysHbtStageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF0F1522).copy(alpha = 0.9f), RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFF1E2838), RoundedCornerShape(8.dp))
+                    .border(
+                        1.dp,
+                        if (activeNoteKey != null) activePalette.accent.copy(alpha = 0.75f) else Color(0xFF1E2838),
+                        RoundedCornerShape(8.dp)
+                    )
                     .padding(4.dp)
             ) {
                 Column {
@@ -426,7 +458,7 @@ fun KeysHbtStageScreen(
                     val updatedName = libraryItems.find { it.id == item.id }?.displayName ?: newName.trim()
                     layers = layers.map { l -> if (l.name == oldName) l.copy(name = updatedName) else l }
                 },
-                onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
+                onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else l } },
                 onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
                 onDismiss = { showLivrariaDialogForId = null }
             )
