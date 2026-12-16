@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KEYS-HBT Stage Workstation</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #141923;
+      --panel-2: #1c2331;
+      --text: #f3f6fc;
+      --muted: #8c98ad;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --key-white: #f8fafc;
+      --key-black: #0f172a;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn, .action-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #061018;
+      border-color: var(--accent);
+    }
+
+    .panic-btn {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 12px;
+      gap: 10px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .visual-panel {
+      display: none;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .visual-panel.open {
+      display: flex;
+    }
+
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .pad {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pad.hit {
+      background: var(--accent);
+      color: #061018;
+    }
+
+    .knob-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .knob-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .keyboard-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .keyboard-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .keyboard {
+      position: relative;
+      height: 150px;
+      display: flex;
+      background: #05070a;
+      border-radius: 10px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+
+    .key-white {
+      flex: 0 0 36px;
+      height: 100%;
+      background: var(--key-white);
+      color: #0f172a;
+      border-right: 1px solid #cbd5e1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .key-white.active {
+      background: var(--accent);
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 30;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: min(390px, 92vw);
+      height: 100%;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .theme-chip {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .theme-chip.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .modal-dois-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 40;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-dois-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dois {
+      width: min(540px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="tabs" aria-label="Modos da workstation">
+      <button class="tab-btn active" data-tab="piano">PIANO</button>
+      <button class="tab-btn" data-tab="pad">PAD</button>
+      <button class="tab-btn" data-tab="knob">KNOB</button>
+      <button class="tab-btn" id="openDrawerBtn">KEYS-HBT</button>
+    </nav>
+    <button class="panic-btn" id="panicBtn">PANIC</button>
+  </header>
+
+  <main class="workspace">
+    <section class="view active" id="view-piano">
+      <div class="controls-bar">
+        <div class="row">
+          <button class="action-btn" id="toggleVisualBtn">VISUAL</button>
+          <button class="action-btn" id="openDoisBtn">TECLADO DOIS</button>
+          <button class="action-btn" id="slideToggleBtn">DESLIZE: ON</button>
+        </div>
+        <span id="statusReadout" style="font-size:12px;color:var(--muted);">C2–C6 • Pronto</span>
+      </div>
+
+      <div class="visual-panel" id="visualPanel">
+        <label style="font-size:12px;">
+          Sensibilidade: <strong id="sensValue">100%</strong>
+          <input id="sensRange" type="range" min="20" max="150" value="100" />
+        </label>
+        <span style="font-size:12px;color:var(--muted);">Resposta visual de toque ativa</span>
+      </div>
+    </section>
+
+    <section class="view" id="view-pad">
+      <div class="pad-grid" id="padGrid"></div>
+    </section>
+
+    <section class="view" id="view-knob">
+      <div class="knob-grid">
+        <div class="knob-card">
+          <label for="masterGain">Volume Master (<span id="masterGainVal">85%</span>)</label>
+          <input id="masterGain" type="range" min="0" max="100" value="85" />
+        </div>
+        <div class="knob-card">
+          <label for="cutoffRange">Cutoff (<span id="cutoffVal">70%</span>)</label>
+          <input id="cutoffRange" type="range" min="0" max="100" value="70" />
+        </div>
+        <div class="knob-card">
+          <label for="reverbRange">Reverb (<span id="reverbVal">22%</span>)</label>
+          <input id="reverbRange" type="range" min="0" max="100" value="22" />
+        </div>
+      </div>
+    </section>
+
+    <section class="keyboard-wrap" aria-label="Teclado principal C2 a C6">
+      <div class="keyboard-meta">
+        <span>TECLADO PRINCIPAL (C2–C6)</span>
+        <span id="lastNoteLabel">Nenhuma nota</span>
+      </div>
+      <div class="keyboard" id="keyboard"></div>
+    </section>
+  </main>
+
+  <aside class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true">
+    <div class="drawer">
+      <div class="row">
+        <strong>KEYS-HBT • CONFIGURAÇÕES</strong>
+        <button class="action-btn" id="closeDrawerBtn">FECHAR</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">Áudio, MIDI e 10 Temas Visuais</div>
+      <div class="knob-card">
+        <div class="row">
+          <span style="font-size:12px;">Sustain</span>
+          <button class="action-btn" id="sustainBtn">OFF</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);">Motor nativo + USB-MIDI Launchkey MK4 ativo</div>
+      </div>
+      <div style="font-size:12px;font-weight:700;">TEMAS (10)</div>
+      <div class="theme-grid" id="themeGrid"></div>
+    </div>
+  </aside>
+
+  <div class="modal-dois-backdrop" id="modalDoisBackdrop" aria-hidden="true">
+    <div class="modal-dois">
+      <div class="row">
+        <strong>TECLADO DOIS</strong>
+        <button class="action-btn" id="closeDoisBtn">FECHAR</button>
+      </div>
+      <div class="row">
+        <label style="font-size:12px;">
+          Volume: <strong id="doisVolVal">80%</strong>
+          <input id="doisVolRange" type="range" min="0" max="100" value="80" />
+        </label>
+        <select id="doisTimbreSelect" aria-label="Seletor de timbre do Teclado Dois">
+          <option value="Grand Piano">Grand Piano</option>
+          <option value="Warm Pad">Warm Pad</option>
+          <option value="Stage EP">Stage EP</option>
+          <option value="Synth Lead">Synth Lead</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="action-btn" id="addTimbreBtn">+ ADICIONAR TIMBRE</button>
+        <span id="doisStatus" style="font-size:12px;color:var(--muted);">Ativo: Grand Piano</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const THEMES = [
+      { name: "Stage Dark", bg: "#0b0e14", panel: "#141923", panel2: "#1c2331", accent: "#38bdf8", text: "#f3f6fc" },
+      { name: "Amber Tube", bg: "#120d08", panel: "#1f160e", panel2: "#2c1f14", accent: "#f59e0b", text: "#fef3c7" },
+      { name: "Emerald Keys", bg: "#071310", panel: "#0e221d", panel2: "#15322a", accent: "#10b981", text: "#ecfdf5" },
+      { name: "Crimson Tour", bg: "#14080b", panel: "#240e14", panel2: "#33141d", accent: "#f43f5e", text: "#ffe4e6" },
+      { name: "Violet Synth", bg: "#0e0918", panel: "#19102b", panel2: "#24173e", accent: "#a855f7", text: "#f3e8ff" },
+      { name: "Ice Studio", bg: "#09111a", panel: "#101e2e", panel2: "#182b41", accent: "#60a5fa", text: "#eff6ff" },
+      { name: "Copper Rhodes", bg: "#130c09", panel: "#221510", panel2: "#311e17", accent: "#fb923c", text: "#ffedd5" },
+      { name: "Lime Arp", bg: "#0c1307", panel: "#15220d", panel2: "#1f3213", accent: "#84cc16", text: "#f7fee7" },
+      { name: "Slate Pro", bg: "#0f172a", panel: "#1e293b", panel2: "#334155", accent: "#22d3ee", text: "#f8fafc" },
+      { name: "Daylight Stage", bg: "#e2e8f0", panel: "#f8fafc", panel2: "#cbd5e1", accent: "#0284c7", text: "#0f172a" }
+    ];
+
+    let slideEnabled = true;
+    let pointerDown = false;
+    let sustainOn = false;
+    let customTimbreCount = 1;
+
+    function callNativePanic() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.panic === "function") {
+          window.AndroidBridge.panic();
+        }
+      } catch (_) {}
+    }
+
+    function callNativeSustain(enabled) {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.setSustain === "function") {
+          window.AndroidBridge.setSustain(Boolean(enabled));
+        }
+      } catch (_) {}
+    }
+
+    function applyTheme(idx) {
+      const t = THEMES[idx] || THEMES[0];
+      const r = document.documentElement.style;
+      r.setProperty("--bg", t.bg);
+      r.setProperty("--panel", t.panel);
+      r.setProperty("--panel-2", t.panel2);
+      r.setProperty("--accent", t.accent);
+      r.setProperty("--text", t.text);
+      document.querySelectorAll(".theme-chip").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+      });
+      try { localStorage.setItem("keyshbt_theme_idx", String(idx)); } catch (_) {}
+    }
+
+    document.querySelectorAll(".tab-btn[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        const view = document.getElementById("view-" + target);
+        if (view) view.classList.add("active");
+      });
+    });
+
+    document.getElementById("panicBtn").addEventListener("click", () => {
+      sustainOn = false;
+      document.getElementById("sustainBtn").textContent = "OFF";
+      document.querySelectorAll(".key-white.active, .pad.hit").forEach((el) => {
+        el.classList.remove("active", "hit");
+      });
+      document.getElementById("lastNoteLabel").textContent = "PANIC ACIONADO";
+      callNativePanic();
+    });
+
+    document.getElementById("toggleVisualBtn").addEventListener("click", () => {
+      document.getElementById("visualPanel").classList.toggle("open");
+    });
+
+    document.getElementById("sensRange").addEventListener("input", (e) => {
+      document.getElementById("sensValue").textContent = e.target.value + "%";
+    });
+
+    document.getElementById("slideToggleBtn").addEventListener("click", (e) => {
+      slideEnabled = !slideEnabled;
+      e.target.textContent = "DESLIZE: " + (slideEnabled ? "ON" : "OFF");
+    });
+
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    document.getElementById("openDrawerBtn").addEventListener("click", () => drawerBackdrop.classList.add("open"));
+    document.getElementById("closeDrawerBtn").addEventListener("click", () => drawerBackdrop.classList.remove("open"));
+    drawerBackdrop.addEventListener("click", (e) => {
+      if (e.target === drawerBackdrop) drawerBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("sustainBtn").addEventListener("click", (e) => {
+      sustainOn = !sustainOn;
+      e.target.textContent = sustainOn ? "ON" : "OFF";
+      callNativeSustain(sustainOn);
+    });
+
+    const modalDoisBackdrop = document.getElementById("modalDoisBackdrop");
+    document.getElementById("openDoisBtn").addEventListener("click", () => modalDoisBackdrop.classList.add("open"));
+    document.getElementById("closeDoisBtn").addEventListener("click", () => modalDoisBackdrop.classList.remove("open"));
+    modalDoisBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalDoisBackdrop) modalDoisBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("doisVolRange").addEventListener("input", (e) => {
+      document.getElementById("doisVolVal").textContent = e.target.value + "%";
+    });
+
+    const doisSelect = document.getElementById("doisTimbreSelect");
+    doisSelect.addEventListener("change", () => {
+      document.getElementById("doisStatus").textContent = "Ativo: " + doisSelect.value;
+    });
+
+    document.getElementById("addTimbreBtn").addEventListener("click", () => {
+      const label = "Custom Timbre " + (customTimbreCount++);
+      const opt = document.createElement("option");
+      opt.value = label;
+      opt.textContent = label;
+      doisSelect.appendChild(opt);
+      doisSelect.value = label;
+      document.getElementById("doisStatus").textContent = "Ativo: " + label;
+    });
+
+    const bindRange = (id, valId) => {
+      const input = document.getElementById(id);
+      const out = document.getElementById(valId);
+      input.addEventListener("input", () => { out.textContent = input.value + "%"; });
+    };
+    bindRange("masterGain", "masterGainVal");
+    bindRange("cutoffRange", "cutoffVal");
+    bindRange("reverbRange", "reverbVal");
+
+    const padGrid = document.getElementById("padGrid");
+    for (let i = 1; i <= 8; i++) {
+      const pad = document.createElement("button");
+      pad.className = "pad";
+      pad.textContent = "PAD " + i;
+      pad.addEventListener("pointerdown", () => {
+        pad.classList.add("hit");
+        document.getElementById("lastNoteLabel").textContent = "PAD " + i;
+      });
+      pad.addEventListener("pointerup", () => pad.classList.remove("hit"));
+      pad.addEventListener("pointerleave", () => pad.classList.remove("hit"));
+      padGrid.appendChild(pad);
+    }
+
+    const themeGrid = document.getElementById("themeGrid");
+    THEMES.forEach((t, idx) => {
+      const chip = document.createElement("button");
+      chip.className = "theme-chip";
+      chip.textContent = (idx + 1) + ". " + t.name;
+      chip.addEventListener("click", () => applyTheme(idx));
+      themeGrid.appendChild(chip);
+    });
+
+    const notes = ["C", "D", "E", "F", "G", "A", "B"];
+    const keyboard = document.getElementById("keyboard");
+    document.addEventListener("pointerup", () => { pointerDown = false; });
+
+    for (let oct = 2; oct <= 6; oct++) {
+      for (const n of notes) {
+        if (oct === 6 && n !== "C") break;
+        const label = n + oct;
+        const key = document.createElement("div");
+        key.className = "key-white";
+        key.textContent = label;
+
+        const press = () => {
+          key.classList.add("active");
+          document.getElementById("lastNoteLabel").textContent = "Nota: " + label;
+        };
+        const release = () => {
+          if (!sustainOn) key.classList.remove("active");
+        };
+
+        key.addEventListener("pointerdown", () => {
+          pointerDown = true;
+          press();
+        });
+        key.addEventListener("pointerenter", () => {
+          if (pointerDown && slideEnabled) press();
+        });
+        key.addEventListener("pointerup", release);
+        key.addEventListener("pointerleave", () => {
+          if (!sustainOn) release();
+        });
+        keyboard.appendChild(key);
+      }
+    }
+
+    let savedTheme = 0;
+    try { savedTheme = parseInt(localStorage.getItem("keyshbt_theme_idx") || "0", 10) || 0; } catch (_) {}
+    applyTheme(savedTheme);
+  </script>
+</body>
+</html>
