@@ -1,6 +1,19 @@
 package com.keyshbt.app.ui.stage.theme
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 data class StagePalette(
     val id: String,
@@ -114,5 +127,96 @@ object StageThemes {
         if (themeKey.isNullOrBlank()) return presets.first()
         return presets.find { it.id.equals(themeKey, ignoreCase = true) || it.label.equals(themeKey, ignoreCase = true) }
             ?: fromLibraryItem(themeKey)
+    }
+}
+
+@Composable
+fun StageThemeBackdrop(
+    palette: StagePalette,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(palette.background)
+    ) {
+        if (palette.isCrystalGemStyle) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                // Gradiente Beach City / crepúsculo de cristal
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF120724),
+                            Color(0xFF2B104A),
+                            Color(0xFF4A155E),
+                            Color(0xFF1A2A4A)
+                        )
+                    )
+                )
+
+                // Brilho suave de quartzo-rosa e azul-ciano
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFFF5EC4).copy(alpha = 0.22f), Color.Transparent),
+                        center = Offset(size.width * 0.22f, size.height * 0.22f),
+                        radius = size.minDimension * 0.55f
+                    ),
+                    center = Offset(size.width * 0.22f, size.height * 0.22f),
+                    radius = size.minDimension * 0.55f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF38E8FF).copy(alpha = 0.18f), Color.Transparent),
+                        center = Offset(size.width * 0.82f, size.height * 0.72f),
+                        radius = size.minDimension * 0.55f
+                    ),
+                    center = Offset(size.width * 0.82f, size.height * 0.72f),
+                    radius = size.minDimension * 0.55f
+                )
+
+                // Estrela de 5 pontas sutil ao fundo
+                val center = Offset(size.width * 0.5f, size.height * 0.44f)
+                val outerR = size.minDimension * 0.34f
+                val innerR = outerR * 0.42f
+                val starPath = Path()
+                for (i in 0 until 10) {
+                    val angle = (-PI / 2.0) + (i * PI / 5.0)
+                    val r = if (i % 2 == 0) outerR else innerR
+                    val x = center.x + (cos(angle) * r).toFloat()
+                    val y = center.y + (sin(angle) * r).toFloat()
+                    if (i == 0) starPath.moveTo(x, y) else starPath.lineTo(x, y)
+                }
+                starPath.close()
+                drawPath(
+                    path = starPath,
+                    color = Color(0xFFFF79D1).copy(alpha = 0.11f)
+                )
+                drawPath(
+                    path = starPath,
+                    color = Color(0xFF38E8FF).copy(alpha = 0.22f),
+                    style = Stroke(width = 2f)
+                )
+
+                // Pontos de estrelas no céu
+                val stars = listOf(
+                    Offset(0.12f, 0.12f) to 2.5f,
+                    Offset(0.28f, 0.08f) to 1.8f,
+                    Offset(0.47f, 0.14f) to 2.2f,
+                    Offset(0.68f, 0.10f) to 2.8f,
+                    Offset(0.86f, 0.16f) to 2.0f,
+                    Offset(0.18f, 0.36f) to 1.8f,
+                    Offset(0.76f, 0.34f) to 2.2f,
+                    Offset(0.35f, 0.62f) to 1.8f,
+                    Offset(0.64f, 0.58f) to 2.0f
+                )
+                stars.forEach { (normPos, radius) ->
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.55f),
+                        radius = radius,
+                        center = Offset(size.width * normPos.x, size.height * normPos.y)
+                    )
+                }
+            }
+        }
     }
 }
