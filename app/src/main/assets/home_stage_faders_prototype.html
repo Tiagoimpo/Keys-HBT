@@ -3935,5 +3935,36 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script>
+(function(){
+  function moveFxIntoPianoArea() {
+    const fxBtn = document.getElementById("openEfeitosKnobBtn");
+    const fxPanel = document.getElementById("fxKnobsSubPanel");
+    if (!fxBtn || !fxPanel) return;
+
+    const targetBox = Array.from(document.querySelectorAll("div")).find((el) => {
+      const txt = el.textContent || "";
+      return /TECLADO DOIS\s*&\s*NOTAS/i.test(txt) && el.querySelectorAll("button").length >= 2 && el.children.length <= 6;
+    }) || Array.from(document.querySelectorAll("div")).find((el) =>
+      /VISUAL\s*•\s*CONTROLES EXTRAS DO TECLADO/i.test(el.textContent || "")
+    );
+
+    if (targetBox) {
+      fxBtn.className = "mono btn-pill";
+      fxBtn.style.cssText = "padding:5px 10px;font-size:10px;font-weight:800;margin-left:4px;";
+      targetBox.appendChild(fxBtn);
+      targetBox.appendChild(fxPanel);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(moveFxIntoPianoArea, 120));
+  } else {
+    setTimeout(moveFxIntoPianoArea, 120);
+  }
+})();
+</script>
+
 </body>
 </html>
