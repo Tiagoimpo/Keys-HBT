@@ -429,6 +429,7 @@ private fun PrototypeWebView(
     assetUrl: String,
     onTriggerPanic: () -> Unit,
     onSetSustain: (Boolean) -> Unit
+    onOpenSf2Picker: (Int) -> Unit = {}
 ) {
     val bridgeHandler = remember { Handler(Looper.getMainLooper()) }
 
