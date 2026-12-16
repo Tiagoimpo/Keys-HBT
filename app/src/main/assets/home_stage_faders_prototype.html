@@ -1445,5 +1445,72 @@ body, .tm-app, main {
 })();
 </script>
 
+
+<script>
+(() => {
+  const STORAGE_KEY = "tm_timbres_seq_state_v1";
+  const grid = document.getElementById("tmSeqGrid");
+  const bpmInput = document.getElementById("seqBpmInput");
+  const patSelect = document.getElementById("seqPatternSelect");
+  const panel = document.getElementById("tmSeqPanel");
+  if (!grid || !bpmInput || !patSelect || !panel) return;
+
+  function saveSeqState() {
+    try {
+      const stepBtns = Array.from(grid.querySelectorAll(".tm-seq-step"));
+      const activeMask = stepBtns.map((b) => (b.classList.contains("is-active") ? 1 : 0));
+      const activeTabBtn = document.querySelector("[data-pad-tab].is-on");
+      const activeTab = activeTabBtn ? activeTabBtn.getAttribute("data-pad-tab") : "infinito";
+      const payload = {
+        bpm: parseInt(bpmInput.value || "110", 10) || 110,
+        pattern: patSelect.value || "arpeggio",
+        steps: activeMask,
+        activeTab: activeTab
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function restoreSeqState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (typeof data.bpm === "number") {
+        bpmInput.value = String(Math.max(50, Math.min(220, data.bpm)));
+      }
+      if (typeof data.pattern === "string" && data.pattern) {
+        patSelect.value = data.pattern;
+        patSelect.dispatchEvent(new Event("change"));
+      }
+      if (Array.isArray(data.steps) && data.steps.length === 16) {
+        const stepBtns = Array.from(grid.querySelectorAll(".tm-seq-step"));
+        data.steps.forEach((on, i) => {
+          const btn = stepBtns[i];
+          if (!btn) return;
+          const currentlyOn = btn.classList.contains("is-active");
+          if (Boolean(on) !== currentlyOn) {
+            btn.click();
+          }
+        });
+      }
+      if (typeof data.activeTab === "string" && data.activeTab === "sequencer") {
+        const seqTab = document.querySelector('[data-pad-tab="sequencer"]');
+        if (seqTab) seqTab.click();
+      }
+    } catch (_) {}
+  }
+
+  grid.addEventListener("click", () => setTimeout(saveSeqState, 0));
+  bpmInput.addEventListener("change", saveSeqState);
+  patSelect.addEventListener("change", () => setTimeout(saveSeqState, 0));
+  document.querySelectorAll("[data-pad-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => setTimeout(saveSeqState, 0));
+  });
+
+  setTimeout(restoreSeqState, 50);
+})();
+</script>
+
 </body>
 </html>
