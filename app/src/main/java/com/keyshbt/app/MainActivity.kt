@@ -360,13 +360,13 @@ class MainActivity : ComponentActivity() {
                             onSetSustain = { down ->
                                 sustainDown = down
                                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
+                            },
+                            onOpenSf2Picker = { slotIdx ->
+                                if (slots.isNotEmpty()) {
+                                    selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
+                                }
+                                sf2Picker.launch(arrayOf("*/*"))
                             }
-                    onOpenSf2Picker = { slotIdx ->
-                        if (slots.isNotEmpty()) {
-                            selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
-                        }
-                        sf2Picker.launch(arrayOf("*/*"))
-                    },
                         )
                     } else {
                         KeysHbtStageScreen(
@@ -414,7 +414,7 @@ class MainActivity : ComponentActivity() {
 private class KeysHbtBridge(
     private val mainHandler: Handler,
     private val onPanicAction: () -> Unit,
-    private val onSustainAction: (Boolean) -> Unit
+    private val onSustainAction: (Boolean) -> Unit,
     private val onOpenSf2PickerAction: (Int) -> Unit = {}
 ) {
     @JavascriptInterface
@@ -426,6 +426,11 @@ private class KeysHbtBridge(
     fun setSustain(enabled: Boolean) {
         mainHandler.post { onSustainAction(enabled) }
     }
+
+    @JavascriptInterface
+    fun openSf2Picker(slotIndex: Int) {
+        mainHandler.post { onOpenSf2PickerAction(slotIndex) }
+    }
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -434,7 +439,7 @@ private fun PrototypeWebView(
     modifier: Modifier = Modifier,
     assetUrl: String,
     onTriggerPanic: () -> Unit,
-    onSetSustain: (Boolean) -> Unit
+    onSetSustain: (Boolean) -> Unit,
     onOpenSf2Picker: (Int) -> Unit = {}
 ) {
     val bridgeHandler = remember { Handler(Looper.getMainLooper()) }
@@ -463,8 +468,8 @@ private fun PrototypeWebView(
                     KeysHbtBridge(
                         mainHandler = bridgeHandler,
                         onPanicAction = onTriggerPanic,
-                        onSustainAction = onSetSustain
-                    onOpenSf2PickerAction = onOpenSf2Picker
+                        onSustainAction = onSetSustain,
+                        onOpenSf2PickerAction = onOpenSf2Picker
                     ),
                     "AndroidBridge"
                 )
