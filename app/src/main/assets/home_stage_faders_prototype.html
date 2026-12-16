@@ -5676,5 +5676,49 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script id="tmFixBlankScreenGuard">
+(function(){
+  function rescueHiddenMainScreen() {
+    // Garante que modais só fiquem visíveis quando abertos explicitamente
+    const knobsModal = document.getElementById("tmPianoKnobsFullModal");
+    if (knobsModal && knobsModal.style.display !== "block") {
+      knobsModal.style.display = "none";
+    }
+    const bigKnobModal = document.getElementById("tmExpandedKnobModal");
+    if (bigKnobModal && bigKnobModal.style.display !== "flex") {
+      bigKnobModal.style.display = "none";
+    }
+
+    // Se algum contentor principal ficou escondido por display:none indevido, restaura
+    const mainContainers = Array.from(document.querySelectorAll("main, #app, .app, .container, .stage, .piano-wrap, [class*='piano'], [class*='stage']"));
+    mainContainers.forEach((el) => {
+      if (el.id === "tmPianoKnobsFullModal" || el.id === "tmExpandedKnobModal") return;
+      const st = getComputedStyle(el);
+      if (st.display === "none" && !el.closest("#tmPianoKnobsFullModal, #tmExpandedKnobModal")) {
+        el.style.removeProperty("display");
+      }
+      if (st.visibility === "hidden") {
+        el.style.visibility = "visible";
+      }
+      if (Number(st.opacity) === 0) {
+        el.style.opacity = "1";
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      rescueHiddenMainScreen();
+      setTimeout(rescueHiddenMainScreen, 400);
+    });
+  } else {
+    rescueHiddenMainScreen();
+    setTimeout(rescueHiddenMainScreen, 400);
+  }
+  setInterval(rescueHiddenMainScreen, 1500);
+})();
+</script>
+
 </body>
 </html>
