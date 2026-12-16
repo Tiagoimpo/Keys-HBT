@@ -52,6 +52,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
 
     private var midiManager: MidiControllerManager? = null
+    private var prototypeWebView: WebView? = null
     private val uiHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -243,7 +244,9 @@ class MainActivity : ComponentActivity() {
                             if (imported != null) {
                                 installedSoundFonts.clear()
                                 installedSoundFonts.addAll(SoundFontRepository.listInstalledSoundFonts(this@MainActivity))
-                                assignSoundFont(selectedSlotIndex, imported)
+                                val targetSlot = selectedSlotIndex
+                                assignSoundFont(targetSlot, imported)
+                                notifyWebViewSf2Imported(targetSlot, imported.name)
                             }
                         }
                     }
@@ -366,7 +369,8 @@ class MainActivity : ComponentActivity() {
                                     selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
                                 }
                                 sf2Picker.launch(arrayOf("*/*"))
-                            }
+                            },
+                            onWebViewReady = { wv -> prototypeWebView = wv }
                         )
                     } else {
                         KeysHbtStageScreen(
@@ -399,6 +403,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+
+    private fun notifyWebViewSf2Imported(slotIdx: Int, fileName: String) {
+        val safeName = fileName
+            .replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\n", " ")
+            .replace("\r", " ")
+        uiHandler.post {
+            prototypeWebView?.evaluateJavascript(
+                "if (typeof window.onNativeSf2Imported === 'function') { window.onNativeSf2Imported($slotIdx, '$safeName'); }",
+                null
+            )
         }
     }
 
@@ -440,7 +459,8 @@ private fun PrototypeWebView(
     assetUrl: String,
     onTriggerPanic: () -> Unit,
     onSetSustain: (Boolean) -> Unit,
-    onOpenSf2Picker: (Int) -> Unit = {}
+    onOpenSf2Picker: (Int) -> Unit = {},
+    onWebViewReady: (WebView) -> Unit = {}
 ) {
     val bridgeHandler = remember { Handler(Looper.getMainLooper()) }
 
@@ -475,6 +495,7 @@ private fun PrototypeWebView(
                 )
 
                 loadUrl(assetUrl)
+                onWebViewReady(this)
             }
         }
     )
