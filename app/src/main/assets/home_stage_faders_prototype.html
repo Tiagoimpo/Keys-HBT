@@ -385,7 +385,53 @@
         font-size: 9px;
       }
     }
-  </style>
+  
+/* TM TIMBRES - Respiro no topo, visual clean e expandir piano */
+body, .tm-app, main {
+  padding-top: max(20px, env(safe-area-inset-top, 20px));
+  box-sizing: border-box;
+}
+.tm-quick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 6px 8px 10px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+.tm-quick-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tm-expand-btn {
+  appearance: none;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(2, 132, 199, 0.22);
+  color: #e0f2fe;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.tm-expand-btn.is-expanded {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #38bdf8;
+}
+.tm-piano-frame.is-piano-expanded {
+  max-height: 62vh;
+  min-height: 340px;
+}
+
+</style>
 </head>
 <body>
   <div id="tmApp" class="tm-app">
@@ -411,6 +457,7 @@
         <div class="tm-quick-group">
           <span id="noteReadout" class="tm-note-readout">NOTA: -</span>
           <button type="button" id="panicBtn" class="tm-panic-btn">PANIC</button>
+          <button type="button" id="expandPianoBtn" class="tm-expand-btn" aria-pressed="false">EXPANDIR PIANO</button>
         </div>
       </div>
 
@@ -1209,5 +1256,21 @@
     refreshKeyboards();
     renderPadGrid();
   </script>
+
+<script>
+(() => {
+  const btn = document.getElementById("expandPianoBtn");
+  const frame = document.querySelector(".tm-piano-frame");
+  if (!btn || !frame) return;
+  btn.addEventListener("click", () => {
+    const expanded = frame.classList.toggle("is-piano-expanded");
+    btn.classList.toggle("is-expanded", expanded);
+    btn.setAttribute("aria-pressed", expanded ? "true" : "false");
+    btn.textContent = expanded ? "REDUZIR PIANO" : "EXPANDIR PIANO";
+    window.dispatchEvent(new Event("resize"));
+  });
+})();
+</script>
+
 </body>
 </html>
