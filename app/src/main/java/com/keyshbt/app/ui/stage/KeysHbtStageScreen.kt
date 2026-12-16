@@ -1,3 +1,5 @@
+import com.keyshbt.app.TmTimbresKnobsHost
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 package com.keyshbt.app.ui.stage
 
 import android.content.res.Configuration
@@ -246,6 +248,12 @@ fun KeysHbtStageScreen(
                                 )
                             }
                         }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        TmTimbresKnobsHost(
+                            layerNames = layers.map { it.name },
+                            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
+                        )
                     }
                 }
             }
