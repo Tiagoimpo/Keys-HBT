@@ -361,6 +361,12 @@ class MainActivity : ComponentActivity() {
                                 sustainDown = down
                                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
                             }
+                    onOpenSf2Picker = { slotIdx ->
+                        if (slots.isNotEmpty()) {
+                            selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
+                        }
+                        sf2Picker.launch(arrayOf("*/*"))
+                    },
                         )
                     } else {
                         KeysHbtStageScreen(
