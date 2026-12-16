@@ -25,11 +25,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.keyshbt.app.data.SoundFontLibraryItem
+import com.keyshbt.app.data.SoundFontRepository
 import com.keyshbt.app.ui.stage.components.CardModuleItem
 import com.keyshbt.app.ui.stage.dialogs.LivrariaTimbresDialog
 import com.keyshbt.app.ui.stage.dialogs.StageSystemSettingsDialog
@@ -45,6 +48,7 @@ fun KeysHbtStageScreen(
     onOpenSoundfontPicker: (Int) -> Unit = {},
     onNavigate: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
     var localSustain by remember { mutableStateOf(false) }
     var isKeyboardExpanded by remember { mutableStateOf(false) }
     var activeBottomTab by remember { mutableStateOf("MIXER") }
@@ -54,11 +58,14 @@ fun KeysHbtStageScreen(
     var layers by remember {
         mutableStateOf(
             listOf(
-                TimbreLayer(1, "PIANO - GRAND YAMAHA", effectType = "REVERB", volume = 0.85f),
-                TimbreLayer(2, "PAD - WARM DREAM", effectType = "DELAY", volume = 0.75f),
-                TimbreLayer(3, "STRINGS - ORCHESTRA", effectType = "CHORUS", volume = 0.70f)
+                TimbreLayer(1, "SLOT 1", effectType = "REVERB", volume = 0.85f),
+                TimbreLayer(2, "SLOT 2", effectType = "DELAY", volume = 0.75f),
+                TimbreLayer(3, "SLOT 3", effectType = "CHORUS", volume = 0.70f)
             )
         )
+    }
+    var libraryItems by remember {
+        mutableStateOf(SoundFontRepository.loadLibraryItems(context))
     }
     var showLivrariaDialogForId by remember { mutableStateOf<Int?>(null) }
     var showEfeitoDialogForId by remember { mutableStateOf<Int?>(null) }
@@ -71,13 +78,13 @@ fun KeysHbtStageScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activePalette = StageThemes.resolve(currentThemeKey)
 
-    val bibliotecaSons = listOf(
-        "PIANO - GRAND YAMAHA", "PIANO - BRIGHT C7", "PIANO - ELECTRIC MK1",
-        "PAD - WARM DREAM", "PAD - ANALOG AMBIENT", "PAD - HEAVEN VOICES",
-        "STRINGS - ORCHESTRA", "STRINGS - CHAMBER", "STRINGS - SLOW CINEMATIC",
-        "BRASS - JAZZ SECTION", "BRASS - SYNTH BRASS 80s", "ORGAN - B3 DRAWBAR",
-        "ORGAN - CHURCH PIPE", "SOLO - SYNTH LEAD", "BASS - ACOUSTIC", "SYNTH - BELLS"
-    )
+    LaunchedEffect(showLivrariaDialogForId, showSystemSettingsDialog) {
+        libraryItems = SoundFontRepository.loadLibraryItems(context)
+    }
+
+    val bibliotecaSons = remember(libraryItems) {
+        libraryItems.map { it.displayName }
+    }
 
     Box(
         modifier = modifier
@@ -114,9 +121,11 @@ fun KeysHbtStageScreen(
                             .clickable {
                                 val id = nextId
                                 nextId += 1
+                                val defaultName = libraryItems.getOrNull((id - 1) % (libraryItems.size.coerceAtLeast(1)))?.displayName
+                                    ?: "SLOT $id"
                                 layers = layers + TimbreLayer(
                                     id = id,
-                                    name = bibliotecaSons.getOrElse((id - 1) % bibliotecaSons.size) { "TIMBRE $id" },
+                                    name = defaultName,
                                     effectType = "REVERB",
                                     volume = 0.8f
                                 )
@@ -166,7 +175,10 @@ fun KeysHbtStageScreen(
                         onDelete = {
                             layers = layers.filter { it.id != layer.id }
                         },
-                        onOpenLivraria = { showLivrariaDialogForId = layer.id },
+                        onOpenLivraria = {
+                            libraryItems = SoundFontRepository.loadLibraryItems(context)
+                            showLivrariaDialogForId = layer.id
+                        },
                         onOpenEfeito = { showEfeitoDialogForId = layer.id },
                         onUpdateVolume = { vol ->
                             layers = layers.map { if (it.id == layer.id) it.copy(volume = vol) else it }
@@ -202,7 +214,7 @@ fun KeysHbtStageScreen(
                                     val nextNum = layers.size + 1
                                     layers = layers + TimbreLayer(
                                         id = nextId,
-                                        name = "NOVO INSTRUMENTO $nextNum",
+                                        name = "SLOT $nextNum",
                                         effectType = "REVERB"
                                     )
                                     nextId++
@@ -358,6 +370,13 @@ fun KeysHbtStageScreen(
                 layerId = id,
                 currentName = targetLayer?.name,
                 bibliotecaSons = bibliotecaSons,
+                libraryItems = libraryItems,
+                onRenameItem = { item: SoundFontLibraryItem, newName: String ->
+                    val oldName = item.displayName
+                    libraryItems = SoundFontRepository.renameSoundFontItem(context, item.id, newName)
+                    val updatedName = libraryItems.find { it.id == item.id }?.displayName ?: newName.trim()
+                    layers = layers.map { l -> if (l.name == oldName) l.copy(name = updatedName) else l }
+                },
                 onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
                 onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
                 onDismiss = { showLivrariaDialogForId = null }
