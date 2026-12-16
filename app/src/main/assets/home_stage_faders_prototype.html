@@ -2834,7 +2834,12 @@
           if (sel.value === IMPORT_OPTION_VALUE) {
             state.pendingImportSlotId = slot.id;
             state.tdImportTarget = false;
-            document.getElementById("timbreFileInput").click();
+            const slotIdx = Math.max(0, (state.slots || []).findIndex((x) => x.id === slot.id));
+            if (window.AndroidBridge && typeof window.AndroidBridge.openSf2Picker === "function") {
+              window.AndroidBridge.openSf2Picker(slotIdx);
+            } else {
+              document.getElementById("timbreFileInput").click();
+            }
             sel.value = slot.timbre;
             return;
           }

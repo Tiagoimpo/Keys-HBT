@@ -409,6 +409,7 @@ private class KeysHbtBridge(
     private val mainHandler: Handler,
     private val onPanicAction: () -> Unit,
     private val onSustainAction: (Boolean) -> Unit
+    private val onOpenSf2PickerAction: (Int) -> Unit = {}
 ) {
     @JavascriptInterface
     fun panic() {
@@ -456,6 +457,7 @@ private fun PrototypeWebView(
                         mainHandler = bridgeHandler,
                         onPanicAction = onTriggerPanic,
                         onSustainAction = onSetSustain
+                    onOpenSf2PickerAction = onOpenSf2Picker
                     ),
                     "AndroidBridge"
                 )
