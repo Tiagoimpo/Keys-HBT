@@ -50,24 +50,38 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Decode signing keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      - name: Cache signing keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/keys-hbt
+          key: keys-hbt-signing-v1
+
+      - name: Setup persistent signing keystore
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keyshbt-signing.jks"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/keyshbt-signing.jks" >> "$GITHUB_ENV"
-            echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          mkdir -p ~/.android/keys-hbt
+          KS_FILE="$HOME/.android/keys-hbt/keyshbt-release.jks"
+          PASS_FILE="$HOME/.android/keys-hbt/store.pass"
+          if [ ! -f "$KS_FILE" ] || [ ! -f "$PASS_FILE" ]; then
+            PASS=$(openssl rand -hex 16)
+            printf "%s" "$PASS" > "$PASS_FILE"
+            keytool -genkeypair -v \
+              -keystore "$KS_FILE" \
+              -storepass "$PASS" \
+              -keypass "$PASS" \
+              -alias keyshbt \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Tiago Maia, OU=KeysHBT, O=Tiago Maia, L=Breu Branco, ST=Para, C=BR"
           fi
+          PASS=$(cat "$PASS_FILE")
+          echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=keyshbt" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
-
-      - name: Cleanup temporary keystore
-        if: always()
-        run: rm -f "$RUNNER_TEMP/keyshbt-signing.jks"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
