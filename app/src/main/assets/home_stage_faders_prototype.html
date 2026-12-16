@@ -3799,6 +3799,29 @@
     initEvents();
     renderAllSections();
   
+
+window.syncSharedControls = function(sourceKey, value, timbreName) {
+  if (typeof state === "undefined" || !state) return;
+  if (timbreName) {
+    const mainSlot = (state.slots || []).find((x) => !/2|dois|td/i.test(String(x.id || "") + String(x.name || ""))) || (state.slots && state.slots[0]);
+    if (mainSlot && sourceKey !== "td") {
+      mainSlot.timbre = timbreName;
+    }
+    document.querySelectorAll("select.slot-timbre-select").forEach((el) => {
+      if (el.id !== "tdTimbreSelect" && el.value !== timbreName) {
+        const hasOpt = Array.from(el.options).some((o) => o.value === timbreName);
+        if (hasOpt) el.value = timbreName;
+      }
+    });
+  }
+  if (typeof value === "number" && !Number.isNaN(value) && sourceKey !== "td") {
+    const v = Math.max(0, Math.min(100, value));
+    document.querySelectorAll('input[type="range"]').forEach((rng) => {
+      if (!rng.id || !/td/i.test(rng.id)) rng.value = v;
+    });
+  }
+};
+
 window.onNativeSf2Imported = function(slotIdx, fileName) {
   if (!fileName) return;
   if (typeof TIMBRE_PRESETS !== "undefined" && Array.isArray(TIMBRE_PRESETS)) {
@@ -3829,5 +3852,88 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 };
 
 </script>
+
+<div id="fxKnobsSubPanel" style="display:none;margin-top:8px;padding:8px;border:1px solid var(--border-rim,#333);border-radius:10px;background:rgba(0,0,0,0.35);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+    <span class="mono" style="font-size:10px;font-weight:800;">EFEITOS (REVERB / FILTRO / GANHO)</span>
+    <button type="button" id="closeFxKnobsBtn" class="mono" style="font-size:9px;padding:2px 6px;">FECHAR</button>
+  </div>
+  <div id="fxKnobsGrid" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+</div>
+<script>
+(function(){
+  const FX_ITEMS = [
+    { key: "reverb", label: "REVERB", min: 0, max: 100, val: 25 },
+    { key: "cutoff", label: "FILTRO", min: 120, max: 12000, val: 4800 },
+    { key: "resonance", label: "RESSONÂNCIA", min: 0, max: 20, val: 2 },
+    { key: "gain", label: "VOLUME FX", min: 0, max: 100, val: 85 }
+  ];
+  function renderFxKnobs() {
+    const grid = document.getElementById("fxKnobsGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    FX_ITEMS.forEach((fx) => {
+      const box = document.createElement("div");
+      box.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;min-width:68px;";
+      const lbl = document.createElement("span");
+      lbl.className = "mono";
+      lbl.style.fontSize = "9px";
+      lbl.textContent = fx.label;
+      const inp = document.createElement("input");
+      inp.type = "range";
+      inp.min = String(fx.min);
+      inp.max = String(fx.max);
+      inp.value = String(fx.val);
+      inp.style.width = "64px";
+      inp.addEventListener("input", () => {
+        fx.val = Number(inp.value);
+        if (window.syncSharedControls && fx.key === "gain") {
+          window.syncSharedControls("fx", fx.val, null);
+        }
+      });
+      box.appendChild(lbl);
+      box.appendChild(inp);
+      grid.appendChild(box);
+    });
+  }
+  window.toggleFxKnobsPanel = function() {
+    const panel = document.getElementById("fxKnobsSubPanel");
+    if (!panel) return;
+    const show = panel.style.display === "none";
+    panel.style.display = show ? "block" : "none";
+    if (show) renderFxKnobs();
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("closeFxKnobsBtn")?.addEventListener("click", () => {
+      const panel = document.getElementById("fxKnobsSubPanel");
+      if (panel) panel.style.display = "none";
+    });
+    const knobBtn = document.querySelector('[data-view-mode="knob"]');
+    if (knobBtn && !document.getElementById("openEfeitosKnobBtn")) {
+      const fxBtn = document.createElement("button");
+      fxBtn.type = "button";
+      fxBtn.id = "openEfeitosKnobBtn";
+      fxBtn.className = "mono nav-mode-btn";
+      fxBtn.textContent = "EFEITOS";
+      fxBtn.addEventListener("click", () => window.toggleFxKnobsPanel && window.toggleFxKnobsPanel());
+      knobBtn.parentNode.insertBefore(fxBtn, knobBtn.nextSibling);
+    }
+  });
+})();
+</script>
+
+
+<script>
+(function(){
+  document.addEventListener("touchstart", function(e) {
+    if (!e.touches || !e.touches.length) return;
+    const y = e.touches[0].clientY;
+    if (y <= 28) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+})();
+</script>
+
 </body>
 </html>
