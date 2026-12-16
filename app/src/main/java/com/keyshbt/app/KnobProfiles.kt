@@ -122,18 +122,12 @@ fun KnobOptionsSection(
     val activeLayerName = layerNames.getOrElse(selectedLayerIndex) { "Camada ${selectedLayerIndex + 1}" }
     val activePresetKey = layerPresets[selectedLayerIndex] ?: TmKnobPresets.all.first().key
     val activePreset = TmKnobPresets.byKey(activePresetKey)
-    val tm_midi_badge_step2 = true
-    val midiBindings = MidiAutoMapManager.currentBindings()
-    val mappedCcLabel = midiBindings.values.firstOrNull {
-        it.targetKey == activePreset.key || it.targetKey == "layer_${selectedLayerIndex + 1}_vol"
-    }?.let { "CC ${it.ccNumber}" }
-
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(Color(0xFF0B1220), RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.42f), RoundedCornerShape(16.dp))
+            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -154,7 +148,7 @@ fun KnobOptionsSection(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = if (mappedCcLabel != null) "Perfil: ${activePreset.name} · $mappedCcLabel" else "Perfil: ${activePreset.name}",
+                            text = "Perfil: ${activePreset.name}",
                             color = Color(0xFF38BDF8),
                             fontSize = 12.sp
                         )
