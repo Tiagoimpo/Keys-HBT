@@ -1304,6 +1304,124 @@
       gap: 12px;
     }
   </style>
+<style id="tm-vertical-mixer-style">
+  #slotsGrid.layers-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 4px 2px 10px !important;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  #slotsGrid.layers-grid > .layer-card {
+    flex: 0 0 168px !important;
+    min-width: 168px !important;
+    max-width: 184px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 10px !important;
+    border-radius: 16px !important;
+    scroll-snap-align: start;
+  }
+  .tm-ch-top {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tm-ch-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tm-ch-power-btn {
+    width: 100%;
+    padding: 7px 10px !important;
+    font-size: 10px !important;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    border-radius: 10px !important;
+  }
+  .tm-ch-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    background: var(--glass-well, rgba(8, 13, 24, 0.55));
+    border: 1px solid var(--border-rim, rgba(255,255,255,0.08));
+    cursor: ns-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .tm-ch-pct {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent, #38bdf8);
+    line-height: 1;
+  }
+  .tm-ch-fader-area {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    height: 146px;
+    width: 100%;
+    padding: 4px 0;
+  }
+  .tm-v-meter {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    height: 136px;
+    padding: 4px 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-rim, rgba(255,255,255,0.08));
+  }
+  .tm-v-meter .led-pip {
+    width: 7px;
+    height: 9px;
+    border-radius: 2px;
+  }
+  .tm-v-fader-track {
+    position: relative;
+    width: 28px;
+    height: 136px;
+    border-radius: 999px;
+    background: var(--glass-slot, rgba(255,255,255,0.06));
+    border: 1px solid var(--border-rim, rgba(255,255,255,0.1));
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+  }
+  .tm-v-fader-fill {
+    width: 100%;
+    height: 0%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--accent-2, #f59e0b) 0%, var(--accent, #38bdf8) 100%);
+    transition: height 0.08s ease-out;
+  }
+  .tm-ch-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .tm-ch-bottom .layer-knob-row {
+    justify-content: center;
+    width: 100%;
+  }
+  .tm-ch-bottom .slot-timbre-select {
+    width: 100%;
+  }
+</style>
 </head>
 <body data-theme="stage-dark">
   <input
@@ -2503,396 +2621,23 @@
       }
 
       state.slots.forEach((slot) => {
-        synthAudio.noteOff("main", slot.id, midi, state.sustainOn);
-      });
-      setKeyVisualPressed(midi, false, false);
-    }
-
-    function releasePointerById(pointerId) {
-      const entry = pointerTracker.get(pointerId);
-      if (!entry) return;
-      triggerNoteOffForSource(entry.midi, entry.isTd);
-      pointerTracker.delete(pointerId);
-      if (pointerTracker.size === 0) {
-        const badge = document.getElementById("liveNoteBadge");
-        if (badge) badge.textContent = "NOTA: —";
-      }
-    }
-
-    function renderMainKeyboard() {
-      const strip = document.getElementById("mainPianoStrip");
-      const viewport = document.getElementById("mainPianoViewport");
-      if (!strip || !viewport) return;
-
-      const availW = Math.max(300, viewport.clientWidth - 24);
-      const whiteNotes = MAIN_49_NOTES.filter((n) => !n.isBlack);
-      const whiteKeyW = Math.max(28, Math.min(44, Math.floor(availW / whiteNotes.length)));
-      const blackKeyW = Math.max(18, Math.round(whiteKeyW * 0.64));
-      const pianoH = Math.max(130, Math.min(200, Math.round(whiteKeyW * 4.0)));
-
-      strip.style.setProperty("--white-key-w", `${whiteKeyW}px`);
-      strip.style.setProperty("--black-key-w", `${blackKeyW}px`);
-      strip.style.setProperty("--piano-height", `${pianoH}px`);
-      strip.style.width = `${whiteNotes.length * whiteKeyW + 8}px`;
-      strip.innerHTML = "";
-
-      let wIdx = 0;
-      const wPos = new Map();
-
-      MAIN_49_NOTES.forEach((note) => {
-        if (!note.isBlack) {
-          const el = document.createElement("div");
-          el.className = "white-key";
-          el.dataset.midi = String(note.midi);
-          el.dataset.isBlack = "false";
-
-          const lbl = document.createElement("span");
-          lbl.className = "mono key-label-text";
-          lbl.textContent = note.label;
-          el.appendChild(lbl);
-
-          strip.appendChild(el);
-          wPos.set(note.midi, wIdx * whiteKeyW);
-          wIdx++;
-        }
-      });
-
-      MAIN_49_NOTES.forEach((note) => {
-        if (note.isBlack) {
-          let prevWhite = note.midi - 1;
-          while (prevWhite >= 36 && !wPos.has(prevWhite)) prevWhite--;
-          const leftPx = (wPos.get(prevWhite) || 0) + whiteKeyW - blackKeyW / 2;
-
-          const el = document.createElement("div");
-          el.className = "black-key";
-          el.style.left = `${leftPx}px`;
-          el.dataset.midi = String(note.midi);
-          el.dataset.isBlack = "true";
-
-          const lbl = document.createElement("span");
-          lbl.className = "mono key-label-text";
-          lbl.textContent = note.label;
-          el.appendChild(lbl);
-
-          strip.appendChild(el);
-        }
-      });
-
-      viewport.classList.toggle("is-sliding", state.slideEnabled);
-      const visSensEl = document.getElementById("visSensValLabel");
-      if (visSensEl) visSensEl.textContent = `${state.slideSensitivity}`;
-    }
-
-    function attachKeyboardPointerHandlers(viewportEl, stripEl, isTd) {
-      viewportEl.addEventListener("pointerdown", (e) => {
-        const keyEl = findNoteElementAtPoint(stripEl, e.clientX, e.clientY);
-        if (!keyEl || !keyEl.dataset.midi) return;
-        e.preventDefault();
-        const midi = parseInt(keyEl.dataset.midi, 10);
-        const slideActive = isTd ? state.tdSlideEnabled : state.slideEnabled;
-        try { viewportEl.setPointerCapture(e.pointerId); } catch (_) {}
-        pointerTracker.set(e.pointerId, {
-          midi,
-          isTd,
-          lastX: e.clientX,
-          slideAcc: 0,
-          slideActive
-        });
-        triggerNoteOnForSource(midi, isTd);
-      });
-
-      viewportEl.addEventListener("pointermove", (e) => {
-        const entry = pointerTracker.get(e.pointerId);
-        if (!entry || !entry.slideActive) return;
-        const dx = e.clientX - entry.lastX;
-        entry.lastX = e.clientX;
-        const stepThreshold = Math.max(8, 36 - state.slideSensitivity * 5);
-        entry.slideAcc += dx;
-        if (Math.abs(entry.slideAcc) >= stepThreshold) {
-          const targetEl = findNoteElementAtPoint(stripEl, e.clientX, e.clientY);
-          if (targetEl && targetEl.dataset.midi) {
-            const nextMidi = parseInt(targetEl.dataset.midi, 10);
-            if (nextMidi !== entry.midi) {
-              triggerNoteOffForSource(entry.midi, entry.isTd);
-              entry.midi = nextMidi;
-              triggerNoteOnForSource(nextMidi, entry.isTd);
-            }
-          }
-          entry.slideAcc = 0;
-        }
-      });
-
-      const finishPointer = (e) => {
-        releasePointerById(e.pointerId);
-      };
-      viewportEl.addEventListener("pointerup", finishPointer);
-      viewportEl.addEventListener("pointercancel", finishPointer);
-    }
-
-    function renderTecladoDoisKeyboard() {
-      const strip = document.getElementById("tdPianoStrip");
-      const viewport = document.getElementById("tdPianoViewport");
-      if (!strip || !viewport) return;
-
-      const count = Math.max(7, Math.min(36, state.tdKeyCount));
-      const scale = state.tdKeyScale / 100;
-      const whiteKeyW = Math.max(24, Math.min(54, Math.round(38 * scale)));
-      const blackKeyW = Math.max(16, Math.round(whiteKeyW * 0.64));
-      const pianoH = Math.max(115, Math.min(220, Math.round(whiteKeyW * 3.8)));
-
-      strip.style.setProperty("--white-key-w", `${whiteKeyW}px`);
-      strip.style.setProperty("--black-key-w", `${blackKeyW}px`);
-      strip.style.setProperty("--piano-height", `${pianoH}px`);
-
-      const slice = MAIN_49_NOTES.slice(0, count);
-      const whites = slice.filter((n) => !n.isBlack);
-      strip.style.width = `${whites.length * whiteKeyW + 8}px`;
-      strip.innerHTML = "";
-
-      let wIdx = 0;
-      const wPos = new Map();
-
-      slice.forEach((note) => {
-        if (!note.isBlack) {
-          const el = document.createElement("div");
-          el.className = "white-key";
-          el.dataset.midi = String(note.midi);
-          el.dataset.isBlack = "false";
-          const lbl = document.createElement("span");
-          lbl.className = "mono key-label-text";
-          lbl.textContent = note.label;
-          el.appendChild(lbl);
-          strip.appendChild(el);
-          wPos.set(note.midi, wIdx * whiteKeyW);
-          wIdx++;
-        }
-      });
-
-      slice.forEach((note) => {
-        if (note.isBlack) {
-          let prevW = note.midi - 1;
-          while (prevW >= 36 && !wPos.has(prevW)) prevW--;
-          if (!wPos.has(prevW)) return;
-          const leftPx = wPos.get(prevW) + whiteKeyW - blackKeyW / 2;
-          const el = document.createElement("div");
-          el.className = "black-key";
-          el.style.left = `${leftPx}px`;
-          el.dataset.midi = String(note.midi);
-          el.dataset.isBlack = "true";
-          const lbl = document.createElement("span");
-          lbl.className = "mono key-label-text";
-          lbl.textContent = note.label;
-          el.appendChild(lbl);
-          strip.appendChild(el);
-        }
-      });
-
-      viewport.classList.toggle("is-sliding", state.tdSlideEnabled);
-      document.getElementById("tdCountVal").textContent = `${state.tdKeyCount}`;
-      document.getElementById("tdSizeVal").textContent = `${state.tdKeyScale}%`;
-      document.getElementById("tdSlideBtn").textContent = `DESLIZE: ${state.tdSlideEnabled ? "ON" : "OFF"}`;
-      document.getElementById("tdSusBtn").textContent = `SUS: ${state.tdSustainOn ? "ON" : "OFF"}`;
-      document.getElementById("tdVolLabel").textContent = `${state.tdVol}%`;
-      const deg = -135 + (state.tdVol / 100) * 270;
-      const ptr = document.getElementById("tdVolPtr");
-      if (ptr) ptr.style.transform = `rotate(${deg}deg)`;
-
-      const sel = document.getElementById("tdTimbreSelect");
-      if (sel) {
-        sel.innerHTML = "";
-        TIMBRE_PRESETS.forEach((p) => {
-          const opt = document.createElement("option");
-          opt.value = p.name;
-          opt.textContent = p.name;
-          if (p.name === state.tdTimbre) opt.selected = true;
-          sel.appendChild(opt);
-        });
-        const impOpt = document.createElement("option");
-        impOpt.value = IMPORT_OPTION_VALUE;
-        impOpt.textContent = "+ Importar .SF2 / Áudio...";
-        sel.appendChild(impOpt);
-      }
-      const badge = document.getElementById("tdActiveTimbreBadge");
-      if (badge) badge.textContent = `TIMBRE: ${state.tdTimbre}`;
-    }
-
-    function openTecladoDois() {
-      state.tecladoDoisOpen = true;
-      const bd = document.getElementById("tecladoDoisBackdrop");
-      if (bd) bd.classList.add("is-open");
-      renderTecladoDoisKeyboard();
-      setActivity("Teclado Dois aberto");
-    }
-
-    function closeTecladoDois() {
-      state.tecladoDoisOpen = false;
-      const bd = document.getElementById("tecladoDoisBackdrop");
-      if (bd) bd.classList.remove("is-open");
-      synthAudio.releaseSustainedForPrefix("td-");
-    }
-
-    function attachVerticalKnobDrag(targetEl, getVal, setVal, onEngageChange = null) {
-      let startY = 0;
-      let startVal = 0;
-      let dragging = false;
-
-      targetEl.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button, select, input")) return;
-        e.preventDefault();
-        e.stopPropagation();
-        dragging = true;
-        startY = e.clientY;
-        startVal = getVal();
-        try { targetEl.setPointerCapture(e.pointerId); } catch (_) {}
-        if (onEngageChange) onEngageChange(true);
-      });
-
-      targetEl.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const dy = startY - e.clientY;
-        const nextVal = Math.max(0, Math.min(100, Math.round(startVal + dy * 0.75)));
-        setVal(nextVal);
-      });
-
-      const endDrag = (e) => {
-        if (!dragging) return;
-        dragging = false;
-        try { targetEl.releasePointerCapture(e.pointerId); } catch (_) {}
-        if (onEngageChange) onEngageChange(false);
-      };
-
-      targetEl.addEventListener("pointerup", endDrag);
-      targetEl.addEventListener("pointercancel", endDrag);
-    }
-
-    function renderPianoMiniKnobs() {
-      const bar = document.getElementById("pianoMiniKnobsBar");
-      if (!bar) return;
-      bar.innerHTML = "";
-
-      state.slots.forEach((slot) => {
-        const pill = document.createElement("div");
-        pill.className = `mini-timbre-pill ${slot.id === state.markedSlotId ? "is-marked" : ""} ${state.engagedSlotId === slot.id ? "is-knob-engaged" : ""}`;
-
-        const head = document.createElement("div");
-        head.className = "mini-knob-head";
-
-        const titleBtn = document.createElement("button");
-        titleBtn.type = "button";
-        titleBtn.className = "mono";
-        titleBtn.dataset.miniTitleBtn = "true";
-        titleBtn.style.cssText = "background:none;border:none;color:var(--text-hi);font-size:10px;font-weight:900;cursor:pointer;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:95px;";
-        titleBtn.textContent = `${slot.id === state.markedSlotId ? "★ " : ""}${slot.name}`;
-        titleBtn.addEventListener("click", () => {
-          state.markedSlotId = slot.id;
-          renderAllSections();
-        });
-
-        const volTxt = document.createElement("span");
-        volTxt.className = "mono";
-        volTxt.dataset.miniVolTxt = "true";
-        volTxt.style.cssText = "font-size:10px;font-weight:900;color:var(--accent);";
-        volTxt.textContent = `${slot.vol}%`;
-
-        head.appendChild(titleBtn);
-        head.appendChild(volTxt);
-
-        const body = document.createElement("div");
-        body.className = "mini-knob-body";
-
-        const dial = document.createElement("div");
-        dial.className = "mini-dial";
-        const ptr = document.createElement("div");
-        ptr.className = "mini-dial-ptr";
-        const deg = -135 + (slot.vol / 100) * 270;
-        ptr.style.transform = `rotate(${deg}deg)`;
-        dial.appendChild(ptr);
-
-        const sel = document.createElement("select");
-        sel.className = "mono";
-        sel.dataset.miniTimbreSel = "true";
-        sel.style.cssText = "flex:1;min-width:0;padding:4px 6px;border-radius:8px;background:var(--glass-well);color:var(--accent-2);border:1px solid var(--border-rim);font-size:9px;font-weight:800;";
-        TIMBRE_PRESETS.forEach((p) => {
-          const opt = document.createElement("option");
-          opt.value = p.name;
-          opt.textContent = p.name;
-          if (p.name === slot.timbre) opt.selected = true;
-          sel.appendChild(opt);
-        });
-        const impOpt = document.createElement("option");
-        impOpt.value = IMPORT_OPTION_VALUE;
-        impOpt.textContent = "+ Importar...";
-        sel.appendChild(impOpt);
-
-        sel.addEventListener("change", () => {
-          if (sel.value === IMPORT_OPTION_VALUE) {
-            state.pendingImportSlotId = slot.id;
-            state.tdImportTarget = false;
-            document.getElementById("timbreFileInput").click();
-            sel.value = slot.timbre;
-            return;
-          }
-          slot.timbre = sel.value;
-          setActivity(`${slot.name}: ${slot.timbre}`);
-        });
-
-        attachVerticalKnobDrag(
-          body,
-          () => slot.vol,
-          (v) => {
-            slot.vol = v;
-            volTxt.textContent = `${v}%`;
-            ptr.style.transform = `rotate(${-135 + (v / 100) * 270}deg)`;
-            updateMarkedBadge();
-          },
-          (engaged) => {
-            pill.classList.toggle("is-expanding", engaged);
-            state.engagedSlotId = engaged ? slot.id : null;
-            pill.classList.toggle("is-knob-engaged", engaged);
-          }
-        );
-
-        body.appendChild(dial);
-        body.appendChild(sel);
-        pill.appendChild(head);
-        pill.appendChild(body);
-        bar.appendChild(pill);
-      });
-    }
-
-    function renderSlotsGrid() {
-      const grid = document.getElementById("slotsGrid");
-      if (!grid) return;
-      grid.innerHTML = "";
-
-      state.slots.forEach((slot) => {
         const card = document.createElement("div");
-        card.className = `glass-slot layer-card ${slot.id === state.markedSlotId ? "is-marked" : ""} ${!slot.active ? "is-muted" : ""} ${state.engagedSlotId === slot.id ? "is-knob-engaged" : ""}`;
+        card.className = `glass-slot layer-card ${slot.id === state.markedSlotId ? "is-marked" : ""}`;
 
-        const topRow = document.createElement("div");
-        topRow.className = "row-between";
+        const topWrap = document.createElement("div");
+        topWrap.className = "tm-ch-top";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "tm-ch-meta";
 
         const markBtn = document.createElement("button");
         markBtn.type = "button";
         markBtn.className = "mono btn-pill";
         markBtn.dataset.markSlotBtn = "true";
-        markBtn.style.cssText = `padding:3px 8px;font-size:9px;${slot.id === state.markedSlotId ? "background:var(--accent);color:var(--accent-ink);" : ""}`;
+        markBtn.style.cssText = "padding:3px 7px;font-size:9px;";
         markBtn.textContent = `${slot.id === state.markedSlotId ? "★ " : ""}${slot.name}`;
         markBtn.addEventListener("click", () => {
           state.markedSlotId = slot.id;
-          renderAllSections();
-        });
-
-        const rightBtns = document.createElement("div");
-        rightBtns.className = "row-wrap";
-
-        const muteBtn = document.createElement("button");
-        muteBtn.type = "button";
-        muteBtn.className = "mono btn-pill";
-        muteBtn.style.cssText = "padding:3px 7px;font-size:9px;";
-        muteBtn.textContent = slot.active ? "ON" : "MUTE";
-        muteBtn.addEventListener("click", () => {
-          slot.active = !slot.active;
           renderAllSections();
         });
 
@@ -2903,10 +2648,57 @@
         midiBtn.textContent = `CC${slot.midiCc}`;
         midiBtn.addEventListener("click", () => openMidiLearnModal("slot", slot.id));
 
-        rightBtns.appendChild(muteBtn);
-        rightBtns.appendChild(midiBtn);
-        topRow.appendChild(markBtn);
-        topRow.appendChild(rightBtns);
+        metaRow.appendChild(markBtn);
+        metaRow.appendChild(midiBtn);
+
+        const muteBtn = document.createElement("button");
+        muteBtn.type = "button";
+        muteBtn.className = "mono btn-pill tm-ch-power-btn";
+        muteBtn.textContent = slot.active ? "ON" : "MUTE";
+        muteBtn.addEventListener("click", () => {
+          slot.active = !slot.active;
+          renderAllSections();
+        });
+
+        topWrap.appendChild(metaRow);
+        topWrap.appendChild(muteBtn);
+
+        const stripBox = document.createElement("div");
+        stripBox.className = "tm-ch-strip";
+
+        const volLbl = document.createElement("span");
+        volLbl.className = "mono tm-ch-pct";
+        volLbl.dataset.slotVolLbl = "true";
+        volLbl.textContent = `${slot.vol}%`;
+
+        const faderArea = document.createElement("div");
+        faderArea.className = "tm-ch-fader-area";
+
+        const ledRow = document.createElement("div");
+        ledRow.className = "tm-v-meter";
+        for (let i = 0; i < 8; i++) {
+          const pip = document.createElement("div");
+          const lit = slot.active && slot.vol > (i * 12);
+          pip.className = `led-pip ${lit ? "is-lit" : ""} ${i >= 6 ? "is-hot" : ""}`;
+          ledRow.appendChild(pip);
+        }
+
+        const barTrack = document.createElement("div");
+        barTrack.className = "tm-v-fader-track";
+
+        const barFill = document.createElement("div");
+        barFill.className = "tm-v-fader-fill";
+        barFill.style.height = `${slot.vol}%`;
+        barTrack.appendChild(barFill);
+
+        faderArea.appendChild(ledRow);
+        faderArea.appendChild(barTrack);
+
+        stripBox.appendChild(volLbl);
+        stripBox.appendChild(faderArea);
+
+        const bottomWrap = document.createElement("div");
+        bottomWrap.className = "tm-ch-bottom";
 
         const knobRow = document.createElement("div");
         knobRow.className = "layer-knob-row";
@@ -2918,26 +2710,13 @@
         pointer.style.transform = `rotate(${-135 + (slot.vol / 100) * 270}deg)`;
         dial.appendChild(pointer);
 
-        const barTrack = document.createElement("div");
-        barTrack.className = "layer-vol-bar-track";
-        const barFill = document.createElement("div");
-        barFill.className = "layer-vol-bar-fill";
-        barFill.style.width = `${slot.vol}%`;
-        barTrack.appendChild(barFill);
-
-        const volLbl = document.createElement("span");
-        volLbl.className = "mono";
-        volLbl.dataset.slotVolLbl = "true";
-        volLbl.style.cssText = "font-size:11px;font-weight:900;color:var(--accent);min-width:34px;text-align:right;";
-        volLbl.textContent = `${slot.vol}%`;
-
         attachVerticalKnobDrag(
-          knobRow,
+          stripBox,
           () => slot.vol,
           (v) => {
             slot.vol = v;
             volLbl.textContent = `${v}%`;
-            barFill.style.width = `${v}%`;
+            barFill.style.height = `${v}%`;
             pointer.style.transform = `rotate(${-135 + (v / 100) * 270}deg)`;
             updateMarkedBadge();
           },
@@ -2949,17 +2728,6 @@
         );
 
         knobRow.appendChild(dial);
-        knobRow.appendChild(barTrack);
-        knobRow.appendChild(volLbl);
-
-        const ledRow = document.createElement("div");
-        ledRow.className = "led-strip-row";
-        for (let i = 0; i < 8; i++) {
-          const pip = document.createElement("div");
-          const lit = slot.active && slot.vol > (i * 12);
-          pip.className = `led-pip ${lit ? "is-lit" : ""} ${i >= 6 ? "is-hot" : ""}`;
-          ledRow.appendChild(pip);
-        }
 
         const sel = document.createElement("select");
         sel.className = "mono slot-timbre-select";
@@ -2984,13 +2752,16 @@
             return;
           }
           slot.timbre = sel.value;
-          setActivity(`${slot.name}: ${slot.timbre}`);
+          renderAllSections();
         });
 
-        card.appendChild(topRow);
-        card.appendChild(knobRow);
-        card.appendChild(ledRow);
-        card.appendChild(sel);
+        bottomWrap.appendChild(knobRow);
+        bottomWrap.appendChild(sel);
+
+        card.appendChild(topWrap);
+        card.appendChild(stripBox);
+        card.appendChild(bottomWrap);
+
         grid.appendChild(card);
       });
     }
