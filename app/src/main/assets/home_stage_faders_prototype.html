@@ -1778,111 +1778,62 @@
 
 
 
-<script id="tmStablePianoFix">
+<script id="tmCleanCoreRevision">
 (function(){
   const AUDIO_MIDI_KEY = "tm_audio_midi_prefs_v1";
   const TD_SAVED_KEY = "tm_td_imported_timbres_v1";
   const IMPORTED_SOUNDS_KEY = "tm_imported_sounds_v1";
 
-  function loadJson(key, fallback) {
+  function readStore(key, fallback) {
     try {
-      const v = JSON.parse(localStorage.getItem(key) || "null");
-      return v !== null ? v : fallback;
-    } catch (e) { return fallback; }
+      const parsed = JSON.parse(localStorage.getItem(key) || "null");
+      return parsed !== null ? parsed : fallback;
+    } catch (err) {
+      return fallback;
+    }
   }
 
-  function saveJson(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  function writeStore(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {}
   }
 
-  // Garante visibilidade da tela principal e mantém modais fechados até clique
-  function ensureVisibleScreen() {
+  function ensureMainVisible() {
     document.documentElement.style.visibility = "visible";
     document.body.style.visibility = "visible";
     document.body.style.opacity = "1";
 
-    const m1 = document.getElementById("tmPianoKnobsFullModal");
-    if (m1 && m1.dataset.open !== "1") m1.style.display = "none";
-
-    const m2 = document.getElementById("tmExpandedKnobModal");
-    if (m2 && m2.dataset.open !== "1") m2.style.display = "none";
-
-    document.querySelectorAll("main, #app, .app, .container, .stage, .piano-wrap, .piano, .keys").forEach((el) => {
-      if (el.closest("#tmPianoKnobsFullModal, #tmExpandedKnobModal")) return;
-      const st = getComputedStyle(el);
-      if (st.display === "none") el.style.display = "";
-      if (st.visibility === "hidden") el.style.visibility = "visible";
-      if (Number(st.opacity) === 0) el.style.opacity = "1";
-    });
+    const knobsModal = document.getElementById("tmPianoKnobsFullModal");
+    if (knobsModal && knobsModal.dataset.open !== "1") {
+      knobsModal.style.display = "none";
+    }
+    const bigKnobModal = document.getElementById("tmExpandedKnobModal");
+    if (bigKnobModal && bigKnobModal.dataset.open !== "1") {
+      bigKnobModal.style.display = "none";
+    }
   }
 
-  // Oculta apenas nomes das notas sobre as teclas, mantendo as teclas visíveis
-  function hideNoteText() {
-    if (!document.getElementById("tmHideNoteTextStyle")) {
+  function hidePianoNoteText() {
+    if (!document.getElementById("tmCleanNoteTextStyle")) {
       const st = document.createElement("style");
-      st.id = "tmHideNoteTextStyle";
-      st.textContent = `
-        .key-label, .note-label, .key-name, .note-name,
-        [class*="note-label"], [class*="key-label"] {
-          display: none !important;
-        }
-      `;
+      st.id = "tmCleanNoteTextStyle";
+      st.textContent = ".key-label,.note-label,.key-name,.note-name,[class*='note-label'],[class*='key-label']{display:none!important;}";
       document.head.appendChild(st);
     }
-    document.querySelectorAll(".key, .white-key, .black-key, [data-midi]").forEach((k) => {
-      k.querySelectorAll("span, small, label, b, strong, em, i").forEach((ch) => {
-        if (/^[A-G](#|b)?-?\d?$/i.test((ch.textContent || "").trim())) {
-          ch.style.display = "none";
-        }
-      });
-    });
   }
 
-  // Preferências Áudio & MIDI persistentes
-  function wireAudioMidiPrefs() {
-    const prefs = loadJson(AUDIO_MIDI_KEY, {});
-    const audioSel = document.getElementById("prefAudioDeviceSelect");
-    const midiSel = document.getElementById("prefMidiDeviceSelect");
-    if (audioSel && prefs.audioDevice && !audioSel.dataset.tmPrefSet) {
-      audioSel.value = prefs.audioDevice;
-      audioSel.dataset.tmPrefSet = "1";
-    }
-    if (midiSel && prefs.midiDevice && !midiSel.dataset.tmPrefSet) {
-      midiSel.value = prefs.midiDevice;
-      midiSel.dataset.tmPrefSet = "1";
-    }
-    if (audioSel && !audioSel.dataset.tmWired) {
-      audioSel.dataset.tmWired = "1";
-      audioSel.addEventListener("change", () => {
-        saveJson(AUDIO_MIDI_KEY, Object.assign({}, loadJson(AUDIO_MIDI_KEY, {}), {
-          audioDevice: audioSel.value,
-          audioLabel: audioSel.options[audioSel.selectedIndex]?.textContent || audioSel.value
-        }));
-      });
-    }
-    if (midiSel && !midiSel.dataset.tmWired) {
-      midiSel.dataset.tmWired = "1";
-      midiSel.addEventListener("change", () => {
-        saveJson(AUDIO_MIDI_KEY, Object.assign({}, loadJson(AUDIO_MIDI_KEY, {}), {
-          midiDevice: midiSel.value,
-          midiLabel: midiSel.options[midiSel.selectedIndex]?.textContent || midiSel.value
-        }));
-      });
-    }
-  }
-
-  // Importação salva e sincronizada
-  function injectSavedOptions() {
-    const items = loadJson(IMPORTED_SOUNDS_KEY, []);
-    const tdItems = loadJson(TD_SAVED_KEY, []);
-    const allNames = Array.from(new Set(
-      items.map((x) => typeof x === "string" ? x : (x && x.name)).concat(tdItems).filter(Boolean)
+  function syncSavedImports() {
+    const imported = readStore(IMPORTED_SOUNDS_KEY, []);
+    const tdList = readStore(TD_SAVED_KEY, []);
+    const names = Array.from(new Set(
+      imported.map((x) => (typeof x === "string" ? x : (x && x.name))).concat(tdList).filter(Boolean)
     ));
-    if (!allNames.length) return;
+    if (!names.length) return;
 
     document.querySelectorAll("select").forEach((sel) => {
       if (sel.id === "prefAudioDeviceSelect" || sel.id === "prefMidiDeviceSelect") return;
-      allNames.forEach((name) => {
+      names.forEach((name) => {
         const exists = Array.from(sel.options).some((o) => o.value === name || o.textContent === name);
         if (!exists) {
           const opt = document.createElement("option");
@@ -1894,89 +1845,31 @@
     });
   }
 
-  // Soltura de nota ao deslizar no Teclado Dois
-  document.addEventListener("pointerup", () => {
-    if (typeof stopAllNotes === "function") { try { stopAllNotes(); } catch (e) {} }
-    document.querySelectorAll("[data-midi].active, [data-midi].pressed, [data-midi].is-active").forEach((el) => {
+  function releaseStuckNotes() {
+    if (typeof stopAllNotes === "function") {
+      try { stopAllNotes(); } catch (err) {}
+    }
+    document.querySelectorAll("[data-midi].active,[data-midi].pressed,[data-midi].is-active").forEach((el) => {
       el.classList.remove("active", "pressed", "is-active");
     });
-  }, true);
-
-  // Modal grande de knob ao clicar
-  function openBigKnob(knobEl, titleText) {
-    let modal = document.getElementById("tmExpandedKnobModal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "tmExpandedKnobModal";
-      modal.style.cssText = "display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;padding:18px;";
-      modal.innerHTML = `
-        <div style="width:100%;max-width:340px;background:#091f1a;border:2px solid #18c29c;border-radius:16px;padding:16px;color:#fff;display:flex;flex-direction:column;gap:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span id="tmExpKnobTitle" class="mono" style="font-size:13px;font-weight:900;color:#4df0c8;">KNOB</span>
-            <button type="button" id="tmExpKnobClose" class="mono" style="background:#14362e;color:#fff;border:1px solid #2a6c5d;border-radius:8px;padding:5px 10px;font-size:11px;">FECHAR</button>
-          </div>
-          <div id="tmExpKnobPct" class="mono" style="text-align:center;font-size:24px;font-weight:900;">80%</div>
-          <input type="range" id="tmExpKnobSlider" min="0" max="100" value="80" style="width:100%;accent-color:#18c29c;" />
-        </div>
-      `;
-      document.body.appendChild(modal);
-      document.getElementById("tmExpKnobClose").addEventListener("click", () => {
-        modal.dataset.open = "0";
-        modal.style.display = "none";
-      });
-    }
-
-    const cur = Number(knobEl.dataset.value || knobEl.value || 80);
-    const pctEl = document.getElementById("tmExpKnobPct");
-    const sliderEl = document.getElementById("tmExpKnobSlider");
-    const titleEl = document.getElementById("tmExpKnobTitle");
-    if (titleEl) titleEl.textContent = (titleText || "KNOB").toUpperCase();
-    if (pctEl) pctEl.textContent = cur + "%";
-    if (sliderEl) {
-      sliderEl.value = String(cur);
-      sliderEl.oninput = () => {
-        const v = Math.max(0, Math.min(100, Number(sliderEl.value)));
-        knobEl.dataset.value = String(v);
-        if ("value" in knobEl) knobEl.value = String(v);
-        if (pctEl) pctEl.textContent = v + "%";
-        if (typeof window.syncSharedControls === "function") {
-          try { window.syncSharedControls(); } catch (e) {}
-        }
-      };
-    }
-    modal.dataset.open = "1";
-    modal.style.display = "flex";
   }
 
-  function wireKnobsTap() {
-    document.querySelectorAll("canvas, [data-knob], [class*='knob']").forEach((el) => {
-      if (el.dataset.tmBigKnobWired === "1") return;
-      el.dataset.tmBigKnobWired = "1";
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const card = el.closest("[class*='card'], [class*='slot'], [class*='layer']") || el.parentElement;
-        const lbl = (card && card.textContent ? card.textContent.split("\n")[0] : "") || "KNOB";
-        openBigKnob(el, lbl);
-      });
-    });
-  }
+  document.addEventListener("pointerup", releaseStuckNotes, true);
+  document.addEventListener("pointercancel", releaseStuckNotes, true);
 
-  function initOnce() {
-    ensureVisibleScreen();
-    hideNoteText();
-    wireAudioMidiPrefs();
-    injectSavedOptions();
-    wireKnobsTap();
+  function runRevision() {
+    ensureMainVisible();
+    hidePianoNoteText();
+    syncSavedImports();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(initOnce, 120));
+    document.addEventListener("DOMContentLoaded", () => setTimeout(runRevision, 100));
   } else {
-    setTimeout(initOnce, 120);
+    setTimeout(runRevision, 100);
   }
-  window.addEventListener("load", ensureVisibleScreen);
+  window.addEventListener("load", ensureMainVisible);
 })();
 </script>
-
 </body>
 </html>
