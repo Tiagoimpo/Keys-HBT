@@ -393,14 +393,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    Button(
-                        onClick = { showWebPrototype = !showWebPrototype },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(12.dp)
-                    ) {
-                        Text(if (showWebPrototype) "Tela Nativa" else "Prototipo HTML")
-                    }
+                    // Botao flutuante removido para manter a interface HTML limpa
                 }
             }
         }
