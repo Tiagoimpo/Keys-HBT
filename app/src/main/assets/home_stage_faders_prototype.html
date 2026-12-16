@@ -2716,6 +2716,7 @@
           (v) => {
             slot.vol = v;
             volLbl.textContent = `${v}%`;
+            applyRealtimeVolume(slot.id);
             barFill.style.height = `${v}%`;
             pointer.style.transform = `rotate(${-135 + (v / 100) * 270}deg)`;
             updateMarkedBadge();
@@ -3310,6 +3311,7 @@
           () => state.tdVol,
           (v) => {
             state.tdVol = v;
+            applyRealtimeVolume();
             document.getElementById("tdVolLabel").textContent = `${v}%`;
             const ptr = document.getElementById("tdVolPtr");
             if (ptr) ptr.style.transform = `rotate(${-135 + (v / 100) * 270}deg)`;
