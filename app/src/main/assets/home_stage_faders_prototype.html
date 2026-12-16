@@ -1871,58 +1871,5 @@
   window.addEventListener("load", ensureMainVisible);
 })();
 </script>
-<script id="tmUnblockTouchAndRestore">
-(function(){
-  function unblockUi() {
-    document.documentElement.style.pointerEvents = "auto";
-    document.body.style.pointerEvents = "auto";
-    document.body.style.overflow = "auto";
-
-    // Fecha qualquer overlay/modal fechado que esteja interceptando cliques
-    document.querySelectorAll("[id*='Modal'], [id*='modal'], .modal, .overlay, .backdrop").forEach((el) => {
-      const st = getComputedStyle(el);
-      const isHidden = st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0;
-      if (isHidden) {
-        el.style.pointerEvents = "none";
-      } else if (el.id === "tmPianoKnobsFullModal" && el.dataset.open !== "1") {
-        el.style.display = "none";
-        el.style.pointerEvents = "none";
-      } else if (el.id === "tmExpandedKnobModal" && el.dataset.open !== "1") {
-        el.style.display = "none";
-        el.style.pointerEvents = "none";
-      }
-    });
-
-    // Garante que botões, abas e áreas de teclado aceitem toque
-    document.querySelectorAll("button, [role='button'], .tab, .key, .white-key, .black-key, [data-midi]").forEach((el) => {
-      if (el.closest("[style*='display: none']")) return;
-      const st = getComputedStyle(el);
-      if (st.pointerEvents === "none") {
-        el.style.pointerEvents = "auto";
-      }
-      if (st.display === "none" && (el.matches("button, [role='button']") || el.closest("#app, main, .stage, .piano-wrap"))) {
-        el.style.display = "";
-      }
-    });
-  }
-
-  window.addEventListener("error", function(ev) {
-    try {
-      unblockUi();
-    } catch (e) {}
-  });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function() {
-      unblockUi();
-      setTimeout(unblockUi, 200);
-    });
-  } else {
-    unblockUi();
-    setTimeout(unblockUi, 200);
-  }
-  window.addEventListener("load", unblockUi);
-})();
-</script>
 </body>
 </html>
