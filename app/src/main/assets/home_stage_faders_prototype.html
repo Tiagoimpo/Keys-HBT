@@ -3334,21 +3334,91 @@
         document.getElementById("timbreFileInput")?.click();
       });
 
+      const TM_PRESETS_STORAGE_KEY = "tm_timbres_imported_presets_v1";
+      const TM_STATE_STORAGE_KEY = "tm_timbres_saved_state_v1";
+
+      function persistImportedTimbresAndState() {
+        try {
+          const importedOnly = TIMBRE_PRESETS.filter((item) => item && item.imported);
+          localStorage.setItem(TM_PRESETS_STORAGE_KEY, JSON.stringify(importedOnly));
+          const snapshot = {
+            markedSlotId: state.markedSlotId,
+            tdTimbre: state.tdTimbre,
+            slots: (state.slots || []).map((s) => ({
+              id: s.id,
+              timbre: s.timbre,
+              vol: s.vol,
+              active: s.active
+            })),
+            padLabels: {
+              drum: (state.drumPads || []).map((x) => ({ id: x.id, soundName: x.soundName })),
+              loop: (state.loopPads || []).map((x) => ({ id: x.id, soundName: x.soundName })),
+              infinite: (state.infinitePads || []).map((x) => ({ id: x.id, soundName: x.soundName }))
+            }
+          };
+          localStorage.setItem(TM_STATE_STORAGE_KEY, JSON.stringify(snapshot));
+        } catch (_) {}
+      }
+
+      function restoreImportedTimbresAndState() {
+        try {
+          const rawPresets = localStorage.getItem(TM_PRESETS_STORAGE_KEY);
+          if (rawPresets) {
+            const parsed = JSON.parse(rawPresets);
+            if (Array.isArray(parsed)) {
+              parsed.forEach((pr) => {
+                if (pr && pr.name && !TIMBRE_PRESETS.some((existing) => existing.name === pr.name)) {
+                  TIMBRE_PRESETS.push({ ...pr, imported: true });
+                }
+              });
+            }
+          }
+          const rawState = localStorage.getItem(TM_STATE_STORAGE_KEY);
+          if (rawState) {
+            const snap = JSON.parse(rawState);
+            if (snap && Array.isArray(snap.slots)) {
+              snap.slots.forEach((savedSlot) => {
+                const found = (state.slots || []).find((s) => s.id === savedSlot.id);
+                if (found && savedSlot.timbre) found.timbre = savedSlot.timbre;
+              });
+            }
+            if (snap && snap.tdTimbre) state.tdTimbre = snap.tdTimbre;
+            if (snap && snap.padLabels) {
+              ["drum", "loop", "infinite"].forEach((catKey) => {
+                const arr = catKey === "drum" ? state.drumPads : catKey === "loop" ? state.loopPads : state.infinitePads;
+                const savedArr = snap.padLabels[catKey] || [];
+                savedArr.forEach((sp) => {
+                  const targetPad = (arr || []).find((item) => item.id === sp.id);
+                  if (targetPad && sp.soundName) targetPad.soundName = sp.soundName;
+                });
+              });
+            }
+          }
+        } catch (_) {}
+      }
+
+      restoreImportedTimbresAndState();
+
       document.getElementById("timbreFileInput")?.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 26) || "Custom SF2";
-        const newPreset = {
-          id: `custom-${Date.now()}`,
-          name: cleanName,
-          wave: "triangle",
-          detune: 4,
-          cutoff: 2800,
-          attack: 0.02,
-          release: 0.5,
-          imported: true
-        };
-        TIMBRE_PRESETS.push(newPreset);
+        let preset = TIMBRE_PRESETS.find((item) => item.name === cleanName);
+        if (!preset) {
+          preset = {
+            id: `custom-${Date.now()}`,
+            name: cleanName,
+            wave: "triangle",
+            detune: 4,
+            cutoff: 2800,
+            attack: 0.02,
+            release: 0.5,
+            imported: true
+          };
+          TIMBRE_PRESETS.push(preset);
+        } else {
+          preset.imported = true;
+        }
 
         if (state.tdImportTarget) {
           state.tdTimbre = cleanName;
@@ -3358,10 +3428,11 @@
           if (targetSlot) targetSlot.timbre = cleanName;
         }
 
+        persistImportedTimbresAndState();
         e.target.value = "";
         closeTimbrePickerModal();
         renderAllSections();
-        setActivity(`Timbre carregado: ${cleanName}`);
+        setActivity(`Timbre salvo e carregado: ${cleanName}`);
       });
 
       document.getElementById("padSoundFileInput")?.addEventListener("change", async (e) => {
@@ -3390,9 +3461,31 @@
           if (p) { p.soundName = label; p.audioBuffer = decoded; if (p.latched) synthAudio.startInfinitePad(p); }
         }
 
+        persistImportedTimbresAndState();
         e.target.value = "";
         renderMk4Pads();
-        setActivity(`Som importado: ${label}`);
+        setActivity(`Som salvo e importado: ${label}`);
+      });
+
+      document.querySelectorAll("button").forEach((btn) => {
+        if (btn.dataset.tmImportBound) return;
+        const txt = (btn.textContent || "").trim().toLowerCase();
+        if (txt.includes("importar") && !btn.onclick) {
+          btn.dataset.tmImportBound = "1";
+          btn.addEventListener("click", () => {
+            const isPadContext = Boolean(btn.closest("[id*='pad' i], [class*='pad' i], [id*='drum' i], [id*='loop' i], [id*='infinite' i]"));
+            if (isPadContext) {
+              state.pendingImportPadCategory = state.padSubtab || "infinite";
+              state.pendingImportPadId = (state.infinitePads && state.infinitePads[0] && state.infinitePads[0].id) || null;
+              document.getElementById("padSoundFileInput")?.click();
+            } else {
+              const marked = typeof getMarkedSlot === "function" ? getMarkedSlot() : null;
+              state.pendingImportSlotId = state.pendingImportSlotId || (marked ? marked.id : 1);
+              state.tdImportTarget = false;
+              document.getElementById("timbreFileInput")?.click();
+            }
+          });
+        }
       });
 
       document.querySelectorAll(".pad-subtab-btn").forEach((btn) => {
