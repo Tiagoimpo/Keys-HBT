@@ -5462,5 +5462,169 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script id="tmMoveKnobsIntoPianoModal">
+(function(){
+  let modalEl = null;
+  let hostPlaceholder = null;
+  let movedSection = null;
+
+  function findLayersKnobsSection() {
+    if (movedSection) return movedSection;
+    const all = Array.from(document.querySelectorAll("div, section"));
+    for (const el of all) {
+      if (el.closest("#tmPianoKnobsFullModal")) continue;
+      const t = (el.textContent || "").toUpperCase();
+      if (t.includes("CAMADAS SIMULTÂNEAS") && t.includes("KNOBS") && t.includes("PIANO") && t.includes("PAD")) {
+        const r = el.getBoundingClientRect();
+        if (r.height > 180 && el.children.length >= 2) {
+          movedSection = el;
+          return el;
+        }
+      }
+    }
+    return null;
+  }
+
+  function ensurePianoKnobsModal() {
+    if (modalEl) return modalEl;
+    modalEl = document.createElement("div");
+    modalEl.id = "tmPianoKnobsFullModal";
+    modalEl.style.cssText =
+      "display:none;position:fixed;inset:0;z-index:9998;background:rgba(3,12,10,0.88);backdrop-filter:blur(5px);overflow-y:auto;padding:14px;";
+
+    const wrap = document.createElement("div");
+    wrap.id = "tmPianoKnobsFullCard";
+    wrap.style.cssText =
+      "max-width:520px;margin:0 auto;background:#071915;border:2px solid #18c29c;border-radius:18px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,0.75);display:flex;flex-direction:column;gap:10px;";
+
+    const topBar = document.createElement("div");
+    topBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+
+    const title = document.createElement("span");
+    title.className = "mono";
+    title.style.cssText = "font-size:12px;font-weight:900;color:#4df0c8;letter-spacing:0.5px;";
+    title.textContent = "KNOBS & CAMADAS";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "mono";
+    closeBtn.style.cssText =
+      "background:#13362e;color:#fff;border:1px solid #2a6c5d;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:800;cursor:pointer;";
+    closeBtn.textContent = "FECHAR";
+    closeBtn.addEventListener("click", closePianoKnobsModal);
+
+    topBar.appendChild(title);
+    topBar.appendChild(closeBtn);
+
+    const bodySlot = document.createElement("div");
+    bodySlot.id = "tmPianoKnobsBodySlot";
+
+    wrap.appendChild(topBar);
+    wrap.appendChild(bodySlot);
+    modalEl.appendChild(wrap);
+    document.body.appendChild(modalEl);
+
+    modalEl.addEventListener("click", (ev) => {
+      if (ev.target === modalEl) closePianoKnobsModal();
+    });
+
+    return modalEl;
+  }
+
+  function parkSectionInModal() {
+    const sec = findLayersKnobsSection();
+    if (!sec) return;
+    const modal = ensurePianoKnobsModal();
+    const bodySlot = document.getElementById("tmPianoKnobsBodySlot");
+    if (!hostPlaceholder && sec.parentElement) {
+      hostPlaceholder = document.createElement("div");
+      hostPlaceholder.id = "tmKnobsOriginalPlaceholder";
+      hostPlaceholder.style.display = "none";
+      sec.parentElement.insertBefore(hostPlaceholder, sec);
+    }
+    if (bodySlot && sec.parentElement !== bodySlot) {
+      bodySlot.appendChild(sec);
+    }
+    sec.style.display = "";
+    sec.style.visibility = "visible";
+    sec.style.opacity = "1";
+    if (hostPlaceholder) hostPlaceholder.style.display = "none";
+  }
+
+  function openPianoKnobsModal() {
+    parkSectionInModal();
+    const m = ensurePianoKnobsModal();
+    m.style.display = "block";
+    if (typeof window.syncSharedControls === "function") {
+      try { window.syncSharedControls(); } catch (e) {}
+    }
+  }
+
+  function closePianoKnobsModal() {
+    if (modalEl) modalEl.style.display = "none";
+  }
+
+  window.openPianoKnobsModal = openPianoKnobsModal;
+  window.closePianoKnobsModal = closePianoKnobsModal;
+
+  function findPianoAreaAnchor() {
+    const keysEl =
+      document.querySelector("[data-midi]")?.closest("div, section") ||
+      Array.from(document.querySelectorAll("div, section")).find((el) =>
+        el.querySelectorAll("[data-midi], .white-key, .black-key, .key").length >= 5
+      );
+    if (keysEl && keysEl.parentElement) return keysEl.parentElement;
+
+    const susBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      /SUS\s*:/i.test((b.textContent || "").trim())
+    );
+    if (susBtn && susBtn.parentElement) return susBtn.parentElement;
+    return null;
+  }
+
+  function injectKnobButtonInsidePiano() {
+    if (document.getElementById("tmOpenKnobInPianoBtn")) return;
+    const anchor = findPianoAreaAnchor();
+    if (!anchor) return;
+
+    const bar = document.createElement("div");
+    bar.id = "tmPianoKnobTriggerBar";
+    bar.style.cssText = "display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:6px 0;";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "tmOpenKnobInPianoBtn";
+    btn.className = "mono btn-pill";
+    btn.style.cssText =
+      "padding:6px 14px;font-size:11px;font-weight:900;letter-spacing:0.6px;background:#10382f;color:#4df0c8;border:1px solid #18c29c;border-radius:10px;cursor:pointer;";
+    btn.textContent = "KNOB";
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openPianoKnobsModal();
+    });
+
+    bar.appendChild(btn);
+    anchor.insertBefore(bar, anchor.firstChild);
+  }
+
+  function bootPianoKnobs() {
+    injectKnobButtonInsidePiano();
+    parkSectionInModal();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(bootPianoKnobs, 250));
+  } else {
+    setTimeout(bootPianoKnobs, 250);
+  }
+  setInterval(() => {
+    injectKnobButtonInsidePiano();
+    parkSectionInModal();
+  }, 1200);
+})();
+</script>
+
 </body>
 </html>
