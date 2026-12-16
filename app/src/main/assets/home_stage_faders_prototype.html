@@ -5626,5 +5626,55 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script id="tmStrictImportInPickersOnly">
+(function(){
+  function isInsidePickerOrLibrary(el) {
+    if (!el) return false;
+    if (el.id === "tmTdTopImportBtn") return true;
+    const holder = el.closest(".modal, .drawer, .picker, .sheet, .popover, .dropdown, .menu, .library, [role='dialog'], [role='listbox'], [role='menu'], [data-picker], [data-library]");
+    if (holder) return true;
+    // Também considera válido se estiver logo ao lado/dentro de um <select> de timbre/pad/drum/loop
+    const parent = el.parentElement;
+    if (parent && parent.querySelector("select")) return true;
+    return false;
+  }
+
+  function enforceImportOnlyInsidePickers() {
+    const items = Array.from(document.querySelectorAll("button, a, [role='button'], div, span, label"));
+    items.forEach((el) => {
+      if (el.children.length > 0) return;
+      if (el.closest("#tmExpandedKnobModal, #tmAudioMidiPrefsBox")) return;
+
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+      if (!txt) return;
+
+      const isImportText =
+        /^(\+\s*)?(IMPORTAR|IMPORT)(\s+(SOM|TIMBRE|TIMBRES|PAD|PADS|DRUM|DRUMS|LOOP|LOOPS|ARQUIVO|SF2|AUDIO|ÁUDIO))?$/i.test(txt);
+
+      if (!isImportText) return;
+
+      const targetBtn = el.closest("button, a, [role='button']") || el;
+      if (!isInsidePickerOrLibrary(targetBtn)) {
+        targetBtn.style.setProperty("display", "none", "important");
+      } else {
+        targetBtn.style.removeProperty("display");
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      enforceImportOnlyInsidePickers();
+      setTimeout(enforceImportOnlyInsidePickers, 250);
+    });
+  } else {
+    enforceImportOnlyInsidePickers();
+    setTimeout(enforceImportOnlyInsidePickers, 250);
+  }
+  setInterval(enforceImportOnlyInsidePickers, 1000);
+})();
+</script>
+
 </body>
 </html>
