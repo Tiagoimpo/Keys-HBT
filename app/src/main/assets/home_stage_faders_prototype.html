@@ -2223,13 +2223,26 @@
 
         osc.connect(filter);
         filter.connect(gain);
-        gain.connect(this.masterGain);
+        if (!this._stageLimiter && ctx.createDynamicsCompressor) {
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.setValueAtTime(-10, ctx.currentTime);
+  comp.knee.setValueAtTime(18, ctx.currentTime);
+  comp.ratio.setValueAtTime(6, ctx.currentTime);
+  comp.attack.setValueAtTime(0.004, ctx.currentTime);
+  comp.release.setValueAtTime(0.14, ctx.currentTime);
+  this.masterGain.disconnect();
+  this.masterGain.connect(comp);
+  comp.connect(ctx.destination);
+  this._stageLimiter = comp;
+}
+gain.connect(this.masterGain);
 
         osc.start(now);
 
         if (slot) slot.peak = Math.min(1, Math.max(slot.peak, slotVol * velocity));
 
-        const stopFn = (immediate = false) => {
+        enforceLivePolyphonyCap(this, 24);
+      const stopFn = (immediate = false) => {
           try {
             const t = ctx.currentTime;
             gain.gain.cancelScheduledValues(t);
@@ -3019,6 +3032,45 @@
   if (typeof renderAllSections === "function") renderAllSections();
   if (typeof renderMainKeyboard === "function") renderMainKeyboard();
   if (state.tecladoDoisOpen && typeof renderTecladoDoisKeyboard === "function") renderTecladoDoisKeyboard();
+}
+
+
+
+function enforceLivePolyphonyCap(audioObj, maxVoices = 24) {
+  try {
+    if (!audioObj || !audioObj.activeVoices) return;
+    const entries = audioObj.activeVoices instanceof Map
+      ? Array.from(audioObj.activeVoices.entries())
+      : Object.entries(audioObj.activeVoices);
+    if (entries.length <= maxVoices) return;
+    const overflow = entries.length - maxVoices;
+    for (let i = 0; i < overflow; i++) {
+      const [k, v] = entries[i];
+      if (String(k).includes("pad") || String(k).includes("loop")) continue;
+      if (v && typeof v.stop === "function") v.stop(true);
+      else if (typeof audioObj.stopVoice === "function") audioObj.stopVoice(k, true);
+    }
+  } catch (_) {}
+}
+
+function applyRealtimeVolume(slotId) {
+  try {
+    if (typeof state === "undefined" || !Array.isArray(state.slots)) return;
+    const slot = state.slots.find((s) => s.id === slotId);
+    if (!slot) return;
+    const targetGain = Math.max(0.0001, Math.min(1, (Number(slot.vol ?? 80) / 100) * 0.85));
+    const ctx = typeof synthAudio !== "undefined" && synthAudio.ctx ? synthAudio.ctx : null;
+    if (ctx && synthAudio.masterGain) {
+      synthAudio.masterGain.gain.setTargetAtTime(
+        Math.max(0.15, Math.min(1, (state.masterVol ?? 90) / 100)),
+        ctx.currentTime,
+        0.015
+      );
+    }
+    if (typeof slot._liveGainNode !== "undefined" && slot._liveGainNode && ctx) {
+      slot._liveGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.015);
+    }
+  } catch (_) {}
 }
 
 function applyViewState() {
