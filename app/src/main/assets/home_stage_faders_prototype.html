@@ -431,6 +431,24 @@ body, .tm-app, main {
   min-height: 340px;
 }
 
+
+/* TM TIMBRES - Modo palco ao vivo e piano expandido */
+body, .tm-app, main {
+  padding-top: max(26px, env(safe-area-inset-top, 26px)) !important;
+}
+.tm-piano-frame {
+  transition: max-height 180ms ease, min-height 180ms ease;
+}
+.tm-piano-frame.is-piano-expanded {
+  max-height: 70vh !important;
+  min-height: 380px !important;
+}
+.tm-live-hint {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+}
+
 </style>
 </head>
 <body>

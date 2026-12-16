@@ -137,11 +137,27 @@ fun KnobOptionsSection(
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
-                Text(
-                    text = "Perfil: ${activePreset.name}",
-                    color = Color(0xFF38BDF8),
-                    fontSize = 12.sp
-                )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Perfil: ${activePreset.name}",
+                            color = Color(0xFF38BDF8),
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = "• Resetar",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable {
+                                activePreset.knobs.forEach { k ->
+                                    onChangeKnobValue(selectedLayerIndex, k, k.defaultValue)
+                                }
+                            }
+                        )
+                    }
             }
             Button(
                 onClick = { menuOpen = !menuOpen },
