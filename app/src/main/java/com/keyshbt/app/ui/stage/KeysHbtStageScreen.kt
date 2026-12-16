@@ -80,6 +80,30 @@ fun KeysHbtStageScreen(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activePalette = StageThemes.resolve(currentThemeKey)
+    val tm_stage_offline_sync_v3 = true
+    LaunchedEffect(Unit) {
+        val savedStage = TmTimbresStagePersistence.loadStageState(context)
+        if (savedStage != null) {
+            if (savedStage.themeKey.isNotBlank()) {
+                currentThemeKey = savedStage.themeKey
+            }
+            if (savedStage.activeTab.isNotBlank()) {
+                activeBottomTab = savedStage.activeTab
+            }
+            if (savedStage.layers.isNotEmpty()) {
+                layers = savedStage.layers
+            }
+        }
+    }
+    LaunchedEffect(layers, currentThemeKey, activeBottomTab) {
+        TmTimbresStagePersistence.saveStageState(
+            context = context,
+            themeKey = currentThemeKey,
+            activeTab = activeBottomTab,
+            layers = layers
+        )
+    }
+
 
     LaunchedEffect(showLivrariaDialogForId, showSystemSettingsDialog) {
         libraryItems = SoundFontRepository.loadLibraryItems(context)
