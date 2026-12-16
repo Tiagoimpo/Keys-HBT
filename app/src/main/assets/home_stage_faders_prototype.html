@@ -3,3808 +3,1211 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Keys-HBT • Workstation de Palco ao Vivo</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>TM TIMBRES — Stage & Synth</title>
   <style>
-    :root,
-    body[data-theme="stage-dark"] {
-      --bg-base: #050811;
-      --bg-grad: radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.16), transparent 45%),
-                 radial-gradient(circle at 84% 18%, rgba(251, 191, 36, 0.12), transparent 50%),
-                 linear-gradient(180deg, #060a14 0%, #04070f 100%);
-      --glass-panel: rgba(11, 18, 34, 0.96);
-      --glass-slot: rgba(15, 25, 46, 0.96);
-      --glass-well: rgba(4, 9, 20, 0.97);
-      --border-rim: rgba(148, 163, 184, 0.25);
-      --border-active: rgba(34, 211, 238, 0.95);
-      --text-hi: #f8fafc;
-      --text-mid: #cbd5e1;
-      --text-lo: #64748b;
-      --accent: #22d3ee;
-      --accent-2: #fbbf24;
-      --accent-soft: rgba(34, 211, 238, 0.24);
-      --accent-ink: #04121a;
-      --led-on: #22d3ee;
-      --led-hot: #fbbf24;
-      --key-white-top: #f8fafc;
-      --key-white-bot: #dbeafe;
-      --key-white-ink: #0f172a;
-      --key-black-top: #1e293b;
-      --key-black-bot: #020617;
-      --key-black-ink: #e2e8f0;
-      --card-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
-    }
-
-    body[data-theme="steven-gem"] {
-      --bg-base: #1b092c;
-      --bg-grad: radial-gradient(circle at 15% 15%, rgba(244, 114, 182, 0.30), transparent 46%),
-                 radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.26), transparent 48%),
-                 radial-gradient(circle at 50% 90%, rgba(250, 204, 21, 0.16), transparent 52%),
-                 linear-gradient(180deg, #210b36 0%, #10051d 100%);
-      --glass-panel: rgba(38, 15, 64, 0.96);
-      --glass-slot: rgba(54, 22, 88, 0.96);
-      --glass-well: rgba(18, 7, 34, 0.97);
-      --border-rim: rgba(244, 114, 182, 0.32);
-      --border-active: rgba(244, 114, 182, 0.96);
-      --text-hi: #fdf4ff;
-      --text-mid: #f5d0fe;
-      --text-lo: #c084fc;
-      --accent: #f472b6;
-      --accent-2: #38bdf8;
-      --accent-soft: rgba(244, 114, 182, 0.28);
-      --accent-ink: #25051d;
-      --led-on: #38bdf8;
-      --led-hot: #facc15;
-      --key-white-top: #fff1f2;
-      --key-white-bot: #fce7f3;
-      --key-white-ink: #2e1065;
-      --key-black-top: #4a0d67;
-      --key-black-bot: #160326;
-      --key-black-ink: #fbcfe8;
-      --card-shadow: 0 14px 36px rgba(109, 40, 217, 0.34);
-    }
-
-    body[data-theme="neon-synth"] {
-      --bg-base: #0c041c;
-      --bg-grad: radial-gradient(circle at 14% 14%, rgba(232, 121, 249, 0.28), transparent 45%),
-                 radial-gradient(circle at 86% 18%, rgba(59, 130, 246, 0.28), transparent 48%),
-                 linear-gradient(180deg, #120629 0%, #070212 100%);
-      --glass-panel: rgba(24, 9, 54, 0.96);
-      --glass-slot: rgba(35, 14, 76, 0.96);
-      --glass-well: rgba(11, 4, 28, 0.98);
-      --border-rim: rgba(217, 70, 239, 0.34);
-      --border-active: rgba(232, 121, 249, 0.96);
-      --text-hi: #faf5ff;
-      --text-mid: #e9d5ff;
-      --text-lo: #a855f7;
-      --accent: #e879f9;
-      --accent-2: #60a5fa;
-      --accent-soft: rgba(232, 121, 249, 0.28);
-      --accent-ink: #1e032b;
-      --led-on: #60a5fa;
-      --led-hot: #f43f5e;
-      --key-white-top: #f5f3ff;
-      --key-white-bot: #ddd6fe;
-      --key-white-ink: #1e1b4b;
-      --key-black-top: #3b0764;
-      --key-black-bot: #090114;
-      --key-black-ink: #f5d0fe;
-      --card-shadow: 0 14px 36px rgba(192, 38, 211, 0.32);
-    }
-
-    body[data-theme="analog-warm"] {
-      --bg-base: #1b110a;
-      --bg-grad: radial-gradient(circle at 20% 12%, rgba(217, 119, 6, 0.24), transparent 46%),
-                 radial-gradient(circle at 82% 20%, rgba(180, 83, 9, 0.20), transparent 50%),
-                 linear-gradient(180deg, #22150c 0%, #120b06 100%);
-      --glass-panel: rgba(42, 26, 15, 0.96);
-      --glass-slot: rgba(58, 36, 20, 0.96);
-      --glass-well: rgba(23, 14, 8, 0.97);
-      --border-rim: rgba(245, 158, 11, 0.28);
-      --border-active: rgba(251, 191, 36, 0.95);
-      --text-hi: #fef3c7;
-      --text-mid: #fde68a;
-      --text-lo: #b45309;
-      --accent: #f59e0b;
-      --accent-2: #fb923c;
-      --accent-soft: rgba(245, 158, 11, 0.25);
-      --accent-ink: #241204;
-      --led-on: #fbbf24;
-      --led-hot: #ef4444;
-      --key-white-top: #fffbeb;
-      --key-white-bot: #fef3c7;
-      --key-white-ink: #291508;
-      --key-black-top: #3b1e0c;
-      --key-black-bot: #120802;
-      --key-black-ink: #fde68a;
-      --card-shadow: 0 14px 34px rgba(0, 0, 0, 0.58);
-    }
-
-    body[data-theme="arctic-pro"] {
-      --bg-base: #e2e8f0;
-      --bg-grad: radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.14), transparent 46%),
-                 radial-gradient(circle at 82% 18%, rgba(14, 165, 233, 0.12), transparent 50%),
-                 linear-gradient(180deg, #f1f5f9 0%, #cbd5e1 100%);
-      --glass-panel: rgba(255, 255, 255, 0.94);
-      --glass-slot: rgba(241, 245, 249, 0.96);
-      --glass-well: rgba(226, 232, 240, 0.96);
-      --border-rim: rgba(30, 41, 59, 0.22);
-      --border-active: rgba(37, 99, 235, 0.95);
-      --text-hi: #0f172a;
-      --text-mid: #334155;
-      --text-lo: #64748b;
-      --accent: #2563eb;
-      --accent-2: #0284c7;
-      --accent-soft: rgba(37, 99, 235, 0.18);
-      --accent-ink: #ffffff;
-      --led-on: #2563eb;
-      --led-hot: #dc2626;
-      --key-white-top: #ffffff;
-      --key-white-bot: #f1f5f9;
-      --key-white-ink: #0f172a;
-      --key-black-top: #1e293b;
-      --key-black-bot: #090d16;
-      --key-black-ink: #f8fafc;
-      --card-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
-    }
-
-    body[data-theme="volcanic-magma"] {
-      --bg-base: #160705;
-      --bg-grad: radial-gradient(circle at 20% 15%, rgba(249, 115, 22, 0.28), transparent 46%),
-                 radial-gradient(circle at 82% 20%, rgba(239, 68, 68, 0.24), transparent 50%),
-                 linear-gradient(180deg, #1f0a06 0%, #0c0302 100%);
-      --glass-panel: rgba(38, 13, 9, 0.96);
-      --glass-slot: rgba(54, 18, 12, 0.96);
-      --glass-well: rgba(18, 5, 3, 0.98);
-      --border-rim: rgba(249, 115, 22, 0.30);
-      --border-active: rgba(251, 146, 60, 0.96);
-      --text-hi: #fff7ed;
-      --text-mid: #fed7aa;
-      --text-lo: #c2410c;
-      --accent: #f97316;
-      --accent-2: #ef4444;
-      --accent-soft: rgba(249, 115, 22, 0.26);
-      --accent-ink: #240702;
-      --led-on: #fb923c;
-      --led-hot: #ef4444;
-      --key-white-top: #fff7ed;
-      --key-white-bot: #ffedd5;
-      --key-white-ink: #270903;
-      --key-black-top: #431407;
-      --key-black-bot: #140401;
-      --key-black-ink: #fed7aa;
-      --card-shadow: 0 14px 36px rgba(124, 45, 18, 0.38);
-    }
-
-    body[data-theme="emerald-forest"] {
-      --bg-base: #051610;
-      --bg-grad: radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.24), transparent 46%),
-                 radial-gradient(circle at 84% 20%, rgba(234, 179, 8, 0.14), transparent 50%),
-                 linear-gradient(180deg, #071f17 0%, #030e0a 100%);
-      --glass-panel: rgba(10, 36, 27, 0.96);
-      --glass-slot: rgba(15, 50, 38, 0.96);
-      --glass-well: rgba(4, 18, 13, 0.97);
-      --border-rim: rgba(16, 185, 129, 0.28);
-      --border-active: rgba(52, 211, 153, 0.95);
-      --text-hi: #ecfdf5;
-      --text-mid: #a7f3d0;
-      --text-lo: #059669;
-      --accent: #10b981;
-      --accent-2: #eab308;
-      --accent-soft: rgba(16, 185, 129, 0.24);
-      --accent-ink: #031c12;
-      --led-on: #34d399;
-      --led-hot: #facc15;
-      --key-white-top: #f0fdf4;
-      --key-white-bot: #dcfce7;
-      --key-white-ink: #06281c;
-      --key-black-top: #064e3b;
-      --key-black-bot: #021710;
-      --key-black-ink: #a7f3d0;
-      --card-shadow: 0 14px 34px rgba(0, 0, 0, 0.54);
-    }
-
-    body[data-theme="cyber-gold"] {
-      --bg-base: #090804;
-      --bg-grad: radial-gradient(circle at 20% 12%, rgba(234, 179, 8, 0.24), transparent 46%),
-                 radial-gradient(circle at 82% 18%, rgba(254, 240, 138, 0.14), transparent 50%),
-                 linear-gradient(180deg, #120f06 0%, #050402 100%);
-      --glass-panel: rgba(24, 20, 9, 0.96);
-      --glass-slot: rgba(36, 30, 13, 0.96);
-      --glass-well: rgba(11, 9, 4, 0.98);
-      --border-rim: rgba(234, 179, 8, 0.30);
-      --border-active: rgba(250, 204, 21, 0.96);
-      --text-hi: #fefce8;
-      --text-mid: #fef08a;
-      --text-lo: #a16207;
-      --accent: #eab308;
-      --accent-2: #fde047;
-      --accent-soft: rgba(234, 179, 8, 0.25);
-      --accent-ink: #1f1702;
-      --led-on: #facc15;
-      --led-hot: #f97316;
-      --key-white-top: #fefce8;
-      --key-white-bot: #fef9c3;
-      --key-white-ink: #241b03;
-      --key-black-top: #3f3108;
-      --key-black-bot: #0d0901;
-      --key-black-ink: #fef08a;
-      --card-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
-    }
-
-    body[data-theme="ocean-deep"] {
-      --bg-base: #03111c;
-      --bg-grad: radial-gradient(circle at 18% 12%, rgba(20, 184, 166, 0.24), transparent 46%),
-                 radial-gradient(circle at 84% 20%, rgba(6, 182, 212, 0.22), transparent 50%),
-                 linear-gradient(180deg, #051b2c 0%, #020a12 100%);
-      --glass-panel: rgba(8, 32, 50, 0.96);
-      --glass-slot: rgba(12, 46, 72, 0.96);
-      --glass-well: rgba(3, 15, 25, 0.97);
-      --border-rim: rgba(45, 212, 191, 0.28);
-      --border-active: rgba(45, 212, 191, 0.95);
-      --text-hi: #f0fdfa;
-      --text-mid: #99f6e4;
-      --text-lo: #0d9488;
-      --accent: #2dd4bf;
-      --accent-2: #22d3ee;
-      --accent-soft: rgba(45, 212, 191, 0.24);
-      --accent-ink: #021d1b;
-      --led-on: #2dd4bf;
-      --led-hot: #38bdf8;
-      --key-white-top: #f0fdfa;
-      --key-white-bot: #ccfbf1;
-      --key-white-ink: #04282b;
-      --key-black-top: #134e4a;
-      --key-black-bot: #021418;
-      --key-black-ink: #99f6e4;
-      --card-shadow: 0 14px 34px rgba(0, 0, 0, 0.56);
-    }
-
-    body[data-theme="sunset-tape"] {
-      --bg-base: #1b091c;
-      --bg-grad: radial-gradient(circle at 16% 14%, rgba(251, 113, 133, 0.26), transparent 46%),
-                 radial-gradient(circle at 84% 18%, rgba(167, 139, 250, 0.24), transparent 50%),
-                 linear-gradient(180deg, #250c26 0%, #100412 100%);
-      --glass-panel: rgba(42, 15, 44, 0.96);
-      --glass-slot: rgba(58, 21, 60, 0.96);
-      --glass-well: rgba(20, 6, 21, 0.97);
-      --border-rim: rgba(251, 113, 133, 0.30);
-      --border-active: rgba(251, 146, 60, 0.95);
-      --text-hi: #fff1f2;
-      --text-mid: #fecdd3;
-      --text-lo: #c084fc;
-      --accent: #fb7185;
-      --accent-2: #fb923c;
-      --accent-soft: rgba(251, 113, 133, 0.25);
-      --accent-ink: #290510;
-      --led-on: #fb923c;
-      --led-hot: #c084fc;
-      --key-white-top: #fff1f2;
-      --key-white-bot: #ffe4e6;
-      --key-white-ink: #2c0b2e;
-      --key-black-top: #4c1d95;
-      --key-black-bot: #160421;
-      --key-black-ink: #fecdd3;
-      --card-shadow: 0 14px 36px rgba(88, 28, 135, 0.36);
+    :root {
+      --bg-0: #070b14;
+      --bg-1: #0e1626;
+      --bg-2: #162238;
+      --panel: rgba(14, 22, 38, 0.92);
+      --panel-2: rgba(23, 35, 58, 0.94);
+      --line: rgba(130, 170, 255, 0.18);
+      --text: #eef4ff;
+      --muted: #93a6c8;
+      --accent: #38bdf8;
+      --accent-2: #f472b6;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --white-key-top: #f8fafc;
+      --white-key-bot: #dbe4f0;
+      --white-key-text: #0f172a;
+      --black-key-top: #1e293b;
+      --black-key-bot: #050811;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --key-h: clamp(118px, 34dvh, 230px);
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
-      background-color: var(--bg-base);
-      background-image: var(--bg-grad);
-      color: var(--text-hi);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      overflow-x: hidden;
-      transition: background-color 0.22s ease, background-image 0.22s ease, color 0.22s ease;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, var(--bg-2), var(--bg-0) 72%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    .tm-app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    .glass-panel {
-      background: var(--glass-panel);
-      border: 1px solid var(--border-rim);
-      border-radius: 20px;
-      box-shadow: var(--card-shadow);
-      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    .tm-stage-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 10px 10px;
+      gap: 8px;
     }
 
-    .glass-slot {
-      background: var(--glass-slot);
-      border: 1px solid var(--border-rim);
-      border-radius: 16px;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .btn-pill {
-      display: inline-flex;
+    .tm-nav-bar {
+      display: flex;
       align-items: center;
-      justify-content: center;
       gap: 6px;
-      border-radius: 9999px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+
+    .tm-nav-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tm-brand-pill {
+      font-size: 11px;
       font-weight: 800;
-      cursor: pointer;
-      border: 1px solid var(--border-rim);
-      background: var(--glass-well);
-      color: var(--text-hi);
-      transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .btn-pill:active {
-      transform: scale(0.95);
-    }
-
-    .btn-accent {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--border-active);
-    }
-
-    .btn-accent-2 {
-      background: var(--accent-2);
-      color: #04101c;
-      border-color: transparent;
-    }
-
-    .btn-danger {
-      background: #e11d48;
-      color: #ffffff;
-      border-color: rgba(251, 113, 133, 0.65);
-    }
-
-    .panic-btn {
-      padding: 6px 12px;
-      border-radius: 9999px;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      border: 1px solid rgba(254, 205, 211, 0.75);
-      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
-      color: #ffffff;
-      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.42);
-      transition: transform 0.1s ease, filter 0.12s ease;
+      letter-spacing: 0.08em;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--accent);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
-    .panic-btn:active {
-      transform: scale(0.94);
-      filter: brightness(1.15);
-    }
-
-    .stage-shell {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 10px 10px 28px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .row-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .row-between {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .theme-toast-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: var(--glass-slot);
-      border: 1px solid var(--border-active);
-      box-shadow: 0 0 16px var(--accent-soft);
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--text-hi);
-    }
-
-    .theme-swatches-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
-      gap: 6px;
-    }
-
-    .theme-swatch-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 10px;
-      background: var(--glass-slot);
-      border: 1px solid var(--border-rim);
-      color: var(--text-hi);
-      font-size: 9px;
-      font-weight: 800;
+    .tm-nav-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 7px 11px;
+      border-radius: 999px;
       cursor: pointer;
-      text-align: left;
-      transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.08s ease, background 0.14s ease, border-color 0.14s ease;
     }
 
-    .theme-swatch-btn:active {
+    .tm-nav-btn:active {
       transform: scale(0.96);
     }
 
-    .theme-swatch-btn.is-selected {
-      border-color: var(--border-active);
-      box-shadow: 0 0 12px var(--accent-soft);
-      background: var(--glass-panel);
-    }
-
-    .theme-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      flex-shrink: 0;
-    }
-
-    .theme-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-    }
-
-    .top-view-dock {
-      position: sticky;
-      top: 8px;
-      z-index: 110;
-      align-self: center;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px;
-      border-radius: 9999px;
-      background: var(--glass-panel);
-      border: 1px solid var(--border-active);
-      box-shadow: var(--card-shadow);
-      max-width: calc(100vw - 16px);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .top-view-dock::-webkit-scrollbar {
-      display: none;
-    }
-
-    .nav-mode-btn {
-      padding: 7px 13px;
-      border-radius: 9999px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-mid);
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-    }
-
-    .nav-mode-btn.is-active {
+    .tm-nav-btn.is-active {
       background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--border-active);
-      box-shadow: 0 4px 14px var(--accent-soft);
+      color: #04101d;
+      border-color: var(--accent);
     }
 
-    .logo-badge {
-      padding: 3px 9px;
-      border-radius: 9999px;
-      background: var(--accent);
-      color: var(--accent-ink);
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.05em;
-      white-space: nowrap;
-    }
-
-    .app-title-drawer {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px;
-    }
-
-    .app-title-drawer.is-open {
+    .tm-quick-strip {
       display: flex;
-    }
-
-    .drawer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: stretch;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border-rim);
-    }
-
-    .drawer-group-card {
-      flex: 1 1 260px;
-      padding: 10px;
-      border-radius: 14px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-      display: flex;
-      flex-direction: column;
       gap: 8px;
-      min-width: 0;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
     }
 
-    .drawer-group-title {
-      font-size: 9px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      color: var(--accent-2);
-    }
-
-    .piano-visual-btn {
-      padding: 6px 12px;
-      border-radius: 9999px;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      border: 1px solid var(--border-rim);
-      background: var(--glass-well);
-      color: var(--accent-2);
-      white-space: nowrap;
-      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-    }
-
-    .piano-visual-btn.is-active {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--border-active);
-      box-shadow: 0 0 14px var(--accent-soft);
-    }
-
-    .piano-visual-drawer {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 16px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-active);
-      box-shadow: inset 0 0 18px var(--accent-soft);
-    }
-
-    .piano-visual-drawer.is-open {
+    .tm-quick-group {
       display: flex;
-    }
-
-    .piano-visual-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 8px;
-    }
-
-    .piano-visual-box {
-      padding: 8px 10px;
-      border-radius: 12px;
-      background: var(--glass-slot);
-      border: 1px solid var(--border-rim);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .step-pill {
-      display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 9999px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-      font-size: 10px;
-      font-weight: 800;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .step-pill button {
-      width: 20px;
-      height: 20px;
-      border-radius: 9999px;
-      border: none;
-      background: var(--glass-slot);
-      color: var(--text-hi);
-      font-weight: 900;
+    .tm-chip-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
     }
 
-    .piano-viewport {
+    .tm-chip-btn.is-on {
+      background: color-mix(in srgb, var(--accent) 24%, transparent);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tm-panic-btn {
+      appearance: none;
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      background: rgba(251, 113, 133, 0.16);
+      color: #fecdd3;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .tm-note-readout {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 68px;
+      text-align: right;
+    }
+
+    .tm-piano-frame {
       position: relative;
       width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      border-radius: 16px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-      padding: 8px 14px 16px 14px;
-      -webkit-overflow-scrolling: touch;
+      flex: 1;
+      min-height: 120px;
+      max-height: 290px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 6px;
+      display: flex;
+      overflow: hidden;
     }
 
-    .piano-viewport.is-sliding {
-      overflow-x: hidden;
+    .tm-keyboard {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
       touch-action: none;
     }
 
-    .piano-strip {
+    .tm-white-key {
       position: relative;
-      height: var(--piano-height, 164px);
-      min-height: 126px;
-      max-height: 235px;
-      display: flex;
-      align-items: stretch;
-      padding-right: 10px;
-    }
-
-    .white-key {
-      position: relative;
-      flex: 0 0 var(--white-key-w, 40px);
-      width: var(--white-key-w, 40px);
+      flex: 1;
       height: 100%;
-      background: linear-gradient(180deg, var(--key-white-top) 0%, var(--key-white-bot) 100%);
-      color: var(--key-white-ink);
+      margin: 0 1px;
       border: 1px solid rgba(15, 23, 42, 0.35);
-      border-bottom-width: 4px;
-      border-radius: 0 0 10px 10px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      padding-bottom: 8px;
-      user-select: none;
-      cursor: pointer;
-      z-index: 1;
-      transition: transform 0.05s ease, filter 0.05s ease, box-shadow 0.08s ease;
-    }
-
-    .white-key.is-pressed {
-      transform: translateY(2px);
-      filter: brightness(0.92);
-      border-bottom-width: 2px;
-      box-shadow: inset 0 0 14px var(--accent-soft), 0 0 12px var(--accent-soft);
-    }
-
-    .black-key {
-      position: absolute;
-      top: 0;
-      height: 62%;
-      width: var(--black-key-w, 25px);
-      background: linear-gradient(180deg, var(--key-black-top) 0%, var(--key-black-bot) 100%);
-      color: var(--key-black-ink);
-      border: 1px solid rgba(15, 23, 42, 0.85);
-      border-bottom-width: 4px;
       border-radius: 0 0 8px 8px;
+      background: linear-gradient(180deg, var(--white-key-top) 0%, var(--white-key-bot) 100%);
+      color: var(--white-key-text);
       display: flex;
       align-items: flex-end;
       justify-content: center;
       padding-bottom: 6px;
-      user-select: none;
+      font-size: 10px;
+      font-weight: 700;
       cursor: pointer;
-      z-index: 3;
-      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.52);
-      transition: transform 0.05s ease, filter 0.05s ease, box-shadow 0.08s ease;
     }
 
-    .black-key.is-pressed {
-      transform: translateY(2px);
-      filter: brightness(1.28);
-      border-bottom-width: 2px;
-      box-shadow: 0 0 14px var(--accent);
+    .tm-white-key.is-active {
+      background: linear-gradient(180deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, #0284c7) 100%);
+      color: #03111f;
     }
 
-    .key-label-text {
-      font-size: 9px;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.02em;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-
-    .layers-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-      gap: 10px;
-      width: 100%;
-      max-width: 100%;
-      align-items: stretch;
-    }
-
-    @media (max-width: 520px) {
-      .layers-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-    }
-
-    .layer-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 7px;
-      padding: 10px;
-      min-width: 0;
-      max-width: 100%;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease, padding 0.16s ease;
-    }
-
-    .layer-card.is-marked {
-      border-color: var(--border-active);
-      box-shadow: 0 0 0 1px var(--accent-soft), 0 8px 20px rgba(0, 0, 0, 0.34);
-    }
-
-    .layer-card.is-muted {
-      opacity: 0.56;
-      border-style: dashed;
-    }
-
-    .layer-card.is-sounding {
-      border-color: var(--accent);
-      box-shadow: 0 0 14px var(--accent-soft);
-    }
-
-    .layer-card.is-volume-expanding {
-      z-index: 12;
-      border-color: var(--accent);
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48), 0 0 18px var(--accent-soft);
-    }
-
-    .layer-card.is-knob-engaged {
-      z-index: 24;
-      border-color: var(--accent);
-      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.62), 0 0 24px var(--accent-soft);
-      padding: 13px;
-      grid-column: 1 / -1;
-      max-width: min(540px, 100%);
-      width: 100%;
-      justify-self: center;
-    }
-
-    .layer-knob-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 9px;
-      padding: 7px 9px;
-      border-radius: 14px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-      touch-action: none;
-      user-select: none;
-      transition: padding 0.15s ease, gap 0.15s ease;
-    }
-
-    .layer-card.is-knob-engaged .layer-knob-row {
-      padding: 10px 12px;
-      gap: 12px;
-    }
-
-    .layer-knob-dial {
-      position: relative;
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.28), var(--glass-slot));
-      border: 2px solid var(--accent);
-      cursor: ns-resize;
-      flex-shrink: 0;
-      transition: width 0.15s ease, height 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .layer-card.is-volume-expanding .layer-knob-dial {
-      width: 42px;
-      height: 42px;
-    }
-
-    .layer-card.is-knob-engaged .layer-knob-dial {
-      width: 52px;
-      height: 52px;
-      border-width: 2.5px;
-      box-shadow: 0 0 16px var(--accent-soft);
-    }
-
-    .layer-knob-pointer {
+    .tm-black-key {
       position: absolute;
-      left: 50%;
-      top: 3px;
-      width: 2.5px;
-      height: 11px;
-      margin-left: -1.25px;
-      border-radius: 9999px;
-      background: var(--accent);
-      transform-origin: 50% 14px;
-      transition: height 0.15s ease, width 0.15s ease, transform-origin 0.15s ease;
+      top: 0;
+      height: 61%;
+      z-index: 2;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 0 0 6px 6px;
+      background: linear-gradient(180deg, var(--black-key-top) 0%, var(--black-key-bot) 100%);
+      color: #e2e8f0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      pointer-events: auto;
     }
 
-    .layer-card.is-volume-expanding .layer-knob-pointer {
-      height: 14px;
-      transform-origin: 50% 18px;
+    .tm-black-key.is-active {
+      background: linear-gradient(180deg, var(--accent-2) 0%, #be185d 100%);
+      color: #fff;
     }
 
-    .layer-card.is-knob-engaged .layer-knob-pointer {
-      height: 18px;
-      width: 3px;
-      margin-left: -1.5px;
-      transform-origin: 50% 23px;
-    }
-
-    .layer-vol-bar-track {
-      flex: 1;
-      height: 8px;
-      border-radius: 9999px;
-      background: var(--glass-slot);
+    .tm-drawer-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 0%, var(--bg-2), var(--bg-0) 78%);
+      padding: 10px 12px 14px;
+      gap: 10px;
       overflow: hidden;
-      transition: height 0.15s ease;
     }
 
-    .layer-vol-bar-fill {
-      height: 100%;
-      border-radius: 9999px;
-      background: linear-gradient(90deg, var(--accent-2), var(--accent));
-      transition: width 0.08s ease;
+    .tm-drawer-screen.is-open {
+      display: flex;
     }
 
-    .layer-card.is-volume-expanding .layer-vol-bar-track {
-      height: 12px;
+    .tm-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      flex-shrink: 0;
     }
 
-    .layer-card.is-knob-engaged .layer-vol-bar-track {
-      height: 14px;
-    }
-
-    .layer-card.is-volume-expanding [data-slot-vol-lbl] {
+    .tm-drawer-title {
       font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text);
     }
 
-    .layer-card.is-knob-engaged [data-slot-vol-lbl] {
-      font-size: 16px;
-    }
-
-    .layer-card.is-knob-engaged [data-mark-slot-btn] {
+    .tm-back-btn {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
       font-size: 11px;
-      padding: 4px 10px;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
     }
 
-    .layer-card.is-knob-engaged .slot-timbre-select {
-      font-size: 12px;
-      padding: 7px 10px;
-    }
-
-    .led-strip-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 7px;
-      border-radius: 9999px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-    }
-
-    .led-pip {
+    .tm-drawer-body {
       flex: 1;
-      height: 6px;
-      border-radius: 9999px;
-      background: var(--glass-slot);
-      transition: background-color 0.05s linear, box-shadow 0.05s linear;
-    }
-
-    .led-pip.is-lit {
-      background: var(--led-on);
-      box-shadow: 0 0 7px var(--led-on);
-    }
-
-    .led-pip.is-hot.is-lit {
-      background: var(--led-hot);
-      box-shadow: 0 0 8px var(--led-hot);
-    }
-
-    .slot-timbre-select {
-      width: 100%;
-      padding: 5px 8px;
-      border-radius: 10px;
-      background: var(--glass-well);
-      color: var(--accent-2);
-      border: 1px solid var(--border-rim);
-      font-size: 10px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .piano-mini-knobs-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
-      gap: 8px;
-      width: 100%;
-      max-width: 100%;
-    }
-
-    @media (max-width: 520px) {
-      .piano-mini-knobs-bar {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-      }
-    }
-
-    .mini-timbre-pill {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 8px;
-      border-radius: 14px;
-      background: var(--glass-slot);
-      border: 1px solid var(--border-rim);
-      min-width: 0;
-      max-width: 100%;
-      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, padding 0.15s ease;
-    }
-
-    .mini-timbre-pill.is-marked {
-      border-color: var(--border-active);
-      box-shadow: 0 0 10px var(--accent-soft);
-    }
-
-    .mini-timbre-pill.is-expanding {
-      z-index: 10;
-      border-color: var(--accent);
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), 0 0 14px var(--accent-soft);
-    }
-
-    .mini-timbre-pill.is-knob-engaged {
-      z-index: 22;
-      border-color: var(--accent);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.58), 0 0 20px var(--accent-soft);
-      padding: 12px;
-      grid-column: 1 / -1;
-      max-width: min(480px, 100%);
-      width: 100%;
-      justify-self: center;
-    }
-
-    .mini-knob-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .mini-knob-body {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      touch-action: none;
-      user-select: none;
-    }
-
-    .mini-timbre-pill.is-knob-engaged .mini-knob-body {
-      gap: 12px;
-    }
-
-    .mini-dial {
-      position: relative;
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.28), var(--glass-well));
-      border: 2px solid var(--accent);
-      cursor: ns-resize;
-      flex-shrink: 0;
-      transition: width 0.15s ease, height 0.15s ease;
-    }
-
-    .mini-timbre-pill.is-expanding .mini-dial {
-      width: 34px;
-      height: 34px;
-    }
-
-    .mini-timbre-pill.is-knob-engaged .mini-dial {
-      width: 44px;
-      height: 44px;
-      box-shadow: 0 0 14px var(--accent-soft);
-    }
-
-    .mini-dial-ptr {
-      position: absolute;
-      left: 50%;
-      top: 2px;
-      width: 2px;
-      height: 9px;
-      margin-left: -1px;
-      border-radius: 9999px;
-      background: var(--accent);
-      transform-origin: 50% 12px;
-      transition: height 0.15s ease, transform-origin 0.15s ease;
-    }
-
-    .mini-timbre-pill.is-expanding .mini-dial-ptr {
-      height: 11px;
-      transform-origin: 50% 15px;
-    }
-
-    .mini-timbre-pill.is-knob-engaged .mini-dial-ptr {
-      height: 15px;
-      transform-origin: 50% 20px;
-    }
-
-    .mini-timbre-pill.is-expanding [data-mini-vol-txt] {
-      font-size: 11px;
-    }
-
-    .mini-timbre-pill.is-knob-engaged [data-mini-vol-txt] {
-      font-size: 15px;
-    }
-
-    .mini-timbre-pill.is-knob-engaged [data-mini-title-btn] {
-      font-size: 12px;
-      max-width: 190px;
-    }
-
-    .mini-timbre-pill.is-knob-engaged [data-mini-timbre-sel] {
-      font-size: 11px;
-      padding: 5px 8px;
-    }
-
-    .pad-subnav-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 8px;
-      border-radius: 14px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-    }
-
-    .pad-subnav-tabs {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .pad-subtab-btn {
-      padding: 6px 12px;
-      border-radius: 9999px;
-      border: 1px solid var(--border-rim);
-      background: var(--glass-slot);
-      color: var(--text-mid);
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-    }
-
-    .pad-subtab-btn.is-active {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--border-active);
-      box-shadow: 0 4px 12px var(--accent-soft);
-    }
-
-    .pad-subsection-card {
-      padding: 12px;
-      border-radius: 16px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .pad-subsection-card.is-active-panel {
-      display: flex;
-    }
-
-    .mk4-pads-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 9px;
-      width: 100%;
-    }
-
-    @media (max-width: 740px) {
-      .mk4-pads-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-    }
-
-    .mk4-pad-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 9px;
-      border-radius: 14px;
-      background: var(--glass-slot);
-      border: 1px solid var(--border-rim);
-      min-width: 0;
-      transition: transform 0.09s ease, border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
-    }
-
-    .mk4-pad-card.is-triggered {
-      border-color: var(--accent);
-      box-shadow: 0 0 16px var(--accent-soft);
-      background: linear-gradient(180deg, var(--accent-soft), var(--glass-slot));
-    }
-
-    .mk4-pad-card.is-latched {
-      border-color: var(--accent-2);
-      box-shadow: 0 0 15px var(--accent-soft);
-    }
-
-    .mk4-pad-trigger-btn {
-      width: 100%;
-      min-height: 58px;
-      border-radius: 12px;
-      border: 1px solid var(--border-rim);
-      background: var(--glass-well);
-      color: var(--text-hi);
-      padding: 8px 9px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 4px;
-      cursor: pointer;
-      user-select: none;
-      touch-action: manipulation;
-      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
-    }
-
-    .mk4-pad-trigger-btn:active {
-      transform: scale(0.97);
-    }
-
-    .mk4-pad-card.is-triggered .mk4-pad-trigger-btn {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--border-active);
-    }
-
-    .mk4-pad-card.is-latched .mk4-pad-trigger-btn {
-      border-color: var(--accent-2);
-      box-shadow: inset 0 0 12px var(--accent-soft);
-    }
-
-    .pad-sound-select {
-      width: 100%;
-      padding: 4px 6px;
-      border-radius: 8px;
-      background: var(--glass-panel);
-      color: var(--text-mid);
-      border: 1px solid var(--border-rim);
-      font-size: 9px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .overlay-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 125;
-      background: rgba(2, 6, 23, 0.84);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .overlay-backdrop.is-open {
-      display: flex;
-    }
-
-    .overlay-card {
-      width: 100%;
-      max-width: 1120px;
-      max-height: 82vh;
+      min-height: 0;
       overflow-y: auto;
-      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .td-controls-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 14px;
-      background: var(--glass-well);
-      border: 1px solid var(--border-rim);
-    }
-
-    .td-knob-box {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: var(--glass-slot);
-      border: 1px solid var(--border-rim);
-      touch-action: none;
-      user-select: none;
-    }
-
-    .td-mini-dial {
-      position: relative;
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.28), var(--glass-well));
-      border: 2px solid var(--accent);
-      cursor: ns-resize;
-      flex-shrink: 0;
-    }
-
-    .td-mini-ptr {
-      position: absolute;
-      left: 50%;
-      top: 2px;
-      width: 2px;
-      height: 9px;
-      margin-left: -1px;
-      border-radius: 9999px;
-      background: var(--accent);
-      transform-origin: 50% 12px;
-    }
-
-    .top-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 145;
-      background: rgba(2, 6, 23, 0.82);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .top-modal-backdrop.is-open {
-      display: flex;
-    }
-
-    .modal-box {
-      width: 100%;
-      max-width: 460px;
-      padding: 16px;
+    .tm-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 8px;
+    }
+
+    .tm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .tm-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+    }
+
+    .tm-pad-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 64px;
+    }
+
+    .tm-pad-btn.is-playing {
+      border-color: var(--ok);
+      background: rgba(52, 211, 153, 0.18);
+      color: #a7f3d0;
+    }
+
+    .tm-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select, input[type="range"] {
+      accent-color: var(--accent);
+    }
+
+    select.tm-select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .tm-stage-main {
+        padding: 5px 8px 6px;
+        gap: 5px;
+      }
+      .tm-quick-strip {
+        padding: 4px 8px;
+      }
+      .tm-piano-frame {
+        max-height: none;
+        min-height: 92px;
+        padding: 4px;
+      }
+      .tm-white-key {
+        padding-bottom: 3px;
+        font-size: 9px;
+      }
     }
   </style>
-<style id="tm-vertical-mixer-style">
-  #slotsGrid.layers-grid {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: stretch !important;
-    gap: 10px !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    padding: 4px 2px 10px !important;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-  }
-  #slotsGrid.layers-grid > .layer-card {
-    flex: 0 0 168px !important;
-    min-width: 168px !important;
-    max-width: 184px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
-    padding: 10px !important;
-    border-radius: 16px !important;
-    scroll-snap-align: start;
-  }
-  .tm-ch-top {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .tm-ch-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .tm-ch-power-btn {
-    width: 100%;
-    padding: 7px 10px !important;
-    font-size: 10px !important;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    border-radius: 10px !important;
-  }
-  .tm-ch-strip {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 6px;
-    border-radius: 12px;
-    background: var(--glass-well, rgba(8, 13, 24, 0.55));
-    border: 1px solid var(--border-rim, rgba(255,255,255,0.08));
-    cursor: ns-resize;
-    touch-action: none;
-    user-select: none;
-  }
-  .tm-ch-pct {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--accent, #38bdf8);
-    line-height: 1;
-  }
-  .tm-ch-fader-area {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 10px;
-    height: 146px;
-    width: 100%;
-    padding: 4px 0;
-  }
-  .tm-v-meter {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: space-between;
-    height: 136px;
-    padding: 4px 3px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-rim, rgba(255,255,255,0.08));
-  }
-  .tm-v-meter .led-pip {
-    width: 7px;
-    height: 9px;
-    border-radius: 2px;
-  }
-  .tm-v-fader-track {
-    position: relative;
-    width: 28px;
-    height: 136px;
-    border-radius: 999px;
-    background: var(--glass-slot, rgba(255,255,255,0.06));
-    border: 1px solid var(--border-rim, rgba(255,255,255,0.1));
-    overflow: hidden;
-    display: flex;
-    align-items: flex-end;
-  }
-  .tm-v-fader-fill {
-    width: 100%;
-    height: 0%;
-    border-radius: 999px;
-    background: linear-gradient(180deg, var(--accent-2, #f59e0b) 0%, var(--accent, #38bdf8) 100%);
-    transition: height 0.08s ease-out;
-  }
-  .tm-ch-bottom {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .tm-ch-bottom .layer-knob-row {
-    justify-content: center;
-    width: 100%;
-  }
-  .tm-ch-bottom .slot-timbre-select {
-    width: 100%;
-  }
-</style>
 </head>
-<body data-theme="stage-dark">
-  <input
-    id="timbreFileInput"
-    type="file"
-    accept=".sf2,.json,.wav,.ogg,.mp3,.m4a,*/*"
-    style="display: none;"
-  />
-  <input
-    id="padSoundFileInput"
-    type="file"
-    accept=".wav,.mp3,.ogg,.m4a,.sf2,.json,*/*"
-    style="display: none;"
-  />
+<body>
+  <div id="tmApp" class="tm-app">
+    <main class="tm-stage-main">
+      <nav class="tm-nav-bar" aria-label="Telas principais">
+        <span class="tm-brand-pill">TM TIMBRES</span>
+        <button type="button" class="tm-nav-btn is-active" data-open="piano">PIANO</button>
+        <button type="button" class="tm-nav-btn" data-open="knobs">KNOBS</button>
+        <button type="button" class="tm-nav-btn" data-open="pad">PAD</button>
+        <button type="button" class="tm-nav-btn" data-open="cena">CENA</button>
+        <button type="button" class="tm-nav-btn" data-open="config">CONFIGURAÇÃO</button>
+        <button type="button" class="tm-nav-btn" data-open="piano2">PIANO DOIS</button>
+      </nav>
 
-  <div class="stage-shell">
-    <nav id="quickViewNav" class="top-view-dock" aria-label="Modos principais da workstation">
-      <button type="button" class="mono nav-mode-btn is-active" data-view-mode="piano">PIANO</button>
-      <button type="button" class="mono nav-mode-btn" data-view-mode="pad">PAD</button>
-      <button type="button" class="mono nav-mode-btn" data-view-mode="knob">KNOB</button>
-      <button type="button" class="mono nav-mode-btn" data-view-mode="keys-hbt">KEYS-HBT</button>
-    </nav>
-
-    <section id="appTitleDrawer" class="glass-panel app-title-drawer" aria-label="Configurações e utilidades KEYS-HBT">
-<div id="tmBackBar_appTitleDrawer" class="tm-stage-topbar">
-  <span class="mono" style="font-size: 11px; font-weight: 800;">CONFIGURAÇÃO · TEMAS · MIDI</span>
-  <button type="button" class="mono btn-pill btn-accent tm-stage-back-btn" data-back-piano="1">← PIANO</button>
-</div>
-
-      <div class="row-between">
-        <div class="row-wrap">
-          <span class="mono logo-badge">KEYS-HBT</span>
-          <span id="headerThemeBadge" class="mono" style="font-size: 10px; font-weight: 900; color: var(--accent);">STAGE DARK</span>
-          <span id="midiStatusBadge" class="mono" style="font-size: 10px; font-weight: 800; color: var(--text-mid);">MIDI: AGUARDANDO</span>
-          <span id="audioEngineBadge" class="mono" style="font-size: 10px; font-weight: 800; color: var(--accent-2);">ÁUDIO: STANDBY</span>
+      <div class="tm-quick-strip">
+        <div class="tm-quick-group">
+          <button type="button" id="octDownBtn" class="tm-chip-btn">OIT -</button>
+          <span id="octLabel" class="tm-sub">OIT 4</span>
+          <button type="button" id="octUpBtn" class="tm-chip-btn">OIT +</button>
+          <button type="button" id="sustainBtn" class="tm-chip-btn">SUSTAIN: OFF</button>
+          <button type="button" id="glideBtn" class="tm-chip-btn">DESLIZE: OFF</button>
         </div>
-
-        <div class="row-wrap">
-          <span id="activityBadge" class="mono" style="font-size: 10px; font-weight: 800; color: var(--accent-2);">
-            PRONTO PARA PALCO
-          </span>
-          <button type="button" class="mono panic-btn" data-panic-trigger="true" aria-label="PANIC">PANIC</button>
+        <div class="tm-quick-group">
+          <span id="noteReadout" class="tm-note-readout">NOTA: -</span>
+          <button type="button" id="panicBtn" class="tm-panic-btn">PANIC</button>
         </div>
       </div>
 
-      <div id="themeLoadedBanner" class="theme-toast-banner mono" role="status" aria-live="polite">
-        <span id="themeLoadedBannerText">TEMA ATIVO: STAGE DARK — Grafite escuro de palco com ciano elétrico e âmbar</span>
-        <span id="themeLoadedTag" style="padding: 2px 8px; border-radius: 9999px; background: var(--accent); color: var(--accent-ink); font-size: 9px; font-weight: 900;">
-          10 TEMAS PRONTOS
-        </span>
-      </div>
+      <section class="tm-piano-frame" aria-label="Teclado principal">
+        <div id="mainKeyboard" class="tm-keyboard"></div>
+      </section>
+    </main>
 
-      <div class="drawer-inner">
-        <div class="drawer-group-card" style="flex: 1.4 1 320px;">
-          <span class="mono drawer-group-title">TEMAS VISUAIS (10 TEMAS) &amp; TIMBRES</span>
-          <div class="row-wrap">
-            <select
-              id="drawerThemeSelect"
-              class="mono"
-              aria-label="Selecionar tema visual"
-              style="flex: 1; min-width: 170px; padding: 6px 10px; border-radius: 9999px; background: var(--glass-slot); color: var(--accent); border: 1px solid var(--border-active); font-size: 10px; font-weight: 900; cursor: pointer;"
-            ></select>
-            <button id="drawerImportBtn" type="button" class="mono btn-pill btn-accent-2" style="padding: 6px 10px; font-size: 10px;">
-              + IMPORTAR .SF2 / TIMBRE
-            </button>
-          </div>
-          <div id="themeSwatchesGrid" class="theme-swatches-grid" aria-label="Amostras rápidas dos 10 temas"></div>
-          <span id="markedLayerSummaryBadge" class="mono" style="font-size: 9px; color: var(--text-mid);">
-            ★ MARCADO: PIANO (85%)
-          </span>
-        </div>
+    <!-- TELA KNOBS -->
+    <section id="screen-knobs" class="tm-drawer-screen" aria-hidden="true">
+      <header class="tm-drawer-header">
+        <span class="tm-drawer-title">KNOBS & CANAIS SIMULTÂNEOS</span>
+        <button type="button" class="tm-back-btn" data-back>← PIANO</button>
+      </header>
+      <div id="knobsBody" class="tm-drawer-body"></div>
+    </section>
 
-        <div class="drawer-group-card">
-          <span class="mono drawer-group-title">MIDI / CONTROLADOR &amp; MIDID LEE</span>
-          <div class="row-wrap">
-            <button id="drawerMidiBtn" type="button" class="mono btn-pill" style="padding: 6px 10px; font-size: 10px;">
-              CONECTAR MIDI
-            </button>
-            <button id="drawerMididLeeBtn" type="button" class="mono btn-pill" style="padding: 6px 10px; font-size: 10px; color: var(--accent-2);">
-              MIDID LEE
-            </button>
-            <select id="drawerMidiChannelSelect" class="mono" aria-label="Canal MIDI global" style="padding: 5px 8px; border-radius: 9999px; background: var(--glass-slot); color: var(--text-hi); border: 1px solid var(--border-rim); font-size: 10px; font-weight: 800; cursor: pointer;">
-              <option value="ALL">CANAL: TODOS</option>
-              <option value="1">CANAL 1</option>
-              <option value="2">CANAL 2</option>
-              <option value="3">CANAL 3</option>
-              <option value="4">CANAL 4</option>
-              <option value="5">CANAL 5</option>
-              <option value="6">CANAL 6</option>
-              <option value="7">CANAL 7</option>
-              <option value="8">CANAL 8</option>
+    <!-- TELA PAD -->
+    <section id="screen-pad" class="tm-drawer-screen" aria-hidden="true">
+      <header class="tm-drawer-header">
+        <span class="tm-drawer-title">PAD — INFINITO, DRUMS & LOOPS</span>
+        <button type="button" class="tm-back-btn" data-back>← PIANO</button>
+      </header>
+      <div class="tm-drawer-body">
+        <div class="tm-card">
+          <div class="tm-quick-group">
+            <button type="button" class="tm-chip-btn is-on" data-pad-tab="infinito">INFINITO</button>
+            <button type="button" class="tm-chip-btn" data-pad-tab="drums">DRUMS</button>
+            <button type="button" class="tm-chip-btn" data-pad-tab="loops">LOOPS</button>
+            <span class="tm-sub" style="margin-left:auto;">TOM LOOP:</span>
+            <select id="loopTransposeSelect" class="tm-select">
+              <option value="-6">-6 st</option>
+              <option value="-5">-5 st</option>
+              <option value="-4">-4 st</option>
+              <option value="-3">-3 st</option>
+              <option value="-2">-2 st</option>
+              <option value="-1">-1 st</option>
+              <option value="0" selected>0 st (Original)</option>
+              <option value="1">+1 st</option>
+              <option value="2">+2 st</option>
+              <option value="3">+3 st</option>
+              <option value="4">+4 st</option>
+              <option value="5">+5 st</option>
+              <option value="6">+6 st</option>
             </select>
+            <button type="button" id="stopAllPadsBtn" class="tm-panic-btn">PARAR PADS</button>
           </div>
-          <span id="midiDevicesSummary" class="mono" style="font-size: 9px; color: var(--text-mid);">
-            Controladores: nenhum detectado ainda
-          </span>
         </div>
-
-        <div class="drawer-group-card">
-          <span class="mono drawer-group-title">PLACA DE ÁUDIO (WEB AUDIO)</span>
-          <div class="row-wrap">
-            <button id="drawerAudioResetBtn" type="button" class="mono btn-pill" style="padding: 6px 10px; font-size: 10px; color: var(--accent);">
-              RESET ÁUDIO
-            </button>
-            <button id="drawerSusBtn" type="button" class="mono btn-pill" style="padding: 6px 10px; font-size: 10px;">
-              SUS: OFF
-            </button>
-            <button id="drawerReleaseBtn" type="button" class="mono btn-pill btn-danger" style="padding: 6px 10px; font-size: 10px;">
-              SOLTAR
-            </button>
-          </div>
-          <span id="audioSpecsSummary" class="mono" style="font-size: 9px; color: var(--text-mid);">
-            Placa/Motor: Web Audio • 48kHz • Polifonia Ativa
-          </span>
-        </div>
+        <div id="padGrid" class="tm-grid-2"></div>
       </div>
     </section>
 
-    <section id="mainKeyboardSection" class="glass-panel" style="padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-<div id="tmStageQuickDock" class="tm-stage-topbar" style="justify-content: center; flex-wrap: wrap; border-radius: 12px; margin: 6px 0;">
-  <button type="button" class="mono btn-pill tm-stage-back-btn" data-open-stage="piano">PIANO</button>
-  <button type="button" class="mono btn-pill btn-accent tm-stage-back-btn" data-open-stage="knob">KNOB</button>
-  <button type="button" class="mono btn-pill btn-accent tm-stage-back-btn" data-open-stage="pad">PAD</button>
-  <button type="button" class="mono btn-pill tm-stage-back-btn" data-open-stage="config">CONFIG</button>
-</div>
-
-      <div class="row-between">
-        <div class="row-wrap">
-          <button
-            id="pianoVisualToggleBtn"
-            type="button"
-            class="mono piano-visual-btn"
-            title="Funções extras do teclado"
-            aria-expanded="false"
-            aria-controls="pianoVisualPanel"
-          >
-            VISUAL
-          </button>
-
-          <button
-            id="slideToggleBtn"
-            type="button"
-            class="mono btn-pill"
-            style="padding: 6px 11px; font-size: 10px;"
-          >
-            DESLIZE: OFF
-          </button>
-        </div>
-
-        <div class="row-wrap">
-          <span id="liveNoteBadge" class="mono" style="font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 9999px; background: var(--glass-well); color: var(--accent);">
-            NOTA: —
-          </span>
-          <button type="button" class="mono panic-btn" data-panic-trigger="true" aria-label="PANIC">PANIC</button>
-        </div>
-      </div>
-
-      <div id="pianoVisualPanel" class="piano-visual-drawer" aria-label="Funções extras do teclado">
-        <div class="row-between">
-          <span class="mono" style="font-size: 10px; font-weight: 900; color: var(--accent);">
-            VISUAL • CONTROLES EXTRAS DO TECLADO
-          </span>
-</div>
-
-        <div class="piano-visual-grid">
-          <div class="piano-visual-box">
-            <span class="mono" style="font-size: 9px; font-weight: 900; color: var(--accent-2);">SENSIBILIDADE DO DESLIZE</span>
-            <div class="row-between">
-              <div class="mono step-pill">
-                <span style="color: var(--text-mid);">SENSIBILIDADE</span>
-                <button id="visSensMinusBtn" type="button" aria-label="Diminuir sensibilidade">-</button>
-                <span id="visSensValLabel" style="color: var(--accent); min-width: 16px; text-align: center;">3</span>
-                <button id="visSensPlusBtn" type="button" aria-label="Aumentar sensibilidade">+</button>
-              </div>
-</div>
-          </div>
-
-          <div class="piano-visual-box">
-            <span class="mono" style="font-size: 9px; font-weight: 900; color: var(--accent-2);">TECLADO DOIS &amp; NOTAS</span>
-            <div class="row-wrap">
-              <button id="visTecladoDoisBtn" type="button" class="mono btn-pill btn-accent" style="padding: 5px 10px; font-size: 10px;">
-                TECLADO DOIS
-              </button>
-              <button id="visSusBtn" type="button" class="mono btn-pill" style="padding: 5px 10px; font-size: 10px;">
-                SUS: OFF
-              </button>
-              <button id="visReleaseBtn" type="button" class="mono btn-pill btn-danger" style="padding: 5px 10px; font-size: 10px;">
-                SOLTAR
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="mainPianoViewport" class="piano-viewport">
-        <div id="mainPianoStrip" class="piano-strip"></div>
-      </div>
-
-      <div id="pianoMiniKnobsBar" class="piano-mini-knobs-bar"></div>
+    <!-- TELA CENA -->
+    <section id="screen-cena" class="tm-drawer-screen" aria-hidden="true">
+      <header class="tm-drawer-header">
+        <span class="tm-drawer-title">CENAS DO PALCO</span>
+        <button type="button" class="tm-back-btn" data-back>← PIANO</button>
+      </header>
+      <div id="cenaBody" class="tm-drawer-body"></div>
     </section>
 
-    <section id="slotsSection" class="glass-panel" style="padding: 12px; display: none; flex-direction: column; gap: 10px;">
-<div id="tmBackBar_slotsSection" class="tm-stage-topbar">
-  <span class="mono" style="font-size: 11px; font-weight: 800;">KNOBS E CANAIS</span>
-  <button type="button" class="mono btn-pill btn-accent tm-stage-back-btn" data-back-piano="1">← PIANO</button>
-</div>
-
-      <div class="row-between">
-        <span class="mono" style="font-size: 10px; font-weight: 800; letter-spacing: 0.04em; color: var(--text-mid);">
-          CAMADAS SIMULTÂNEAS &amp; KNOBS • TOQUE LONGO OU CC = MIDID LEE
-        </span>
-
-        <div class="row-wrap">
-          <button
-            id="importTimbreSlotsBtn"
-            type="button"
-            class="mono btn-pill btn-accent-2"
-            style="padding: 5px 10px; font-size: 10px;"
-          >
-            + IMPORTAR TIMBRE
-          </button>
-          <button
-            id="addSlotBtn"
-            type="button"
-            class="mono btn-pill btn-accent"
-            style="width: 28px; height: 28px; font-size: 14px; padding: 0;"
-            title="Adicionar nova camada"
-            aria-label="Adicionar nova camada"
-          >
-            +
-          </button>
-          <button type="button" class="mono panic-btn" data-panic-trigger="true" aria-label="PANIC">PANIC</button>
-        </div>
-      </div>
-
-      <div id="slotsGrid" class="layers-grid"></div>
+    <!-- TELA CONFIGURAÇÃO -->
+    <section id="screen-config" class="tm-drawer-screen" aria-hidden="true">
+      <header class="tm-drawer-header">
+        <span class="tm-drawer-title">CONFIGURAÇÃO — TEMAS, MIDI & AJUSTES</span>
+        <button type="button" class="tm-back-btn" data-back>← PIANO</button>
+      </header>
+      <div id="configBody" class="tm-drawer-body"></div>
     </section>
 
-    <section id="padSection" class="glass-panel" style="padding: 12px; display: none; flex-direction: column; gap: 10px;">
-<div id="tmBackBar_padSection" class="tm-stage-topbar">
-  <span class="mono" style="font-size: 11px; font-weight: 800;">PADS · INFINITO · DRUMS · LOOPS</span>
-  <button type="button" class="mono btn-pill btn-accent tm-stage-back-btn" data-back-piano="1">← PIANO</button>
-</div>
-
-      <div class="pad-subnav-bar">
-        <div class="pad-subnav-tabs" role="tablist" aria-label="Subtelas de PAD">
-          <button id="subtabInfiniteBtn" type="button" role="tab" aria-selected="true" class="mono pad-subtab-btn is-active" data-pad-subtab="infinite">
-            PAD INFINITO
-          </button>
-          <button id="subtabDrumBtn" type="button" role="tab" aria-selected="false" class="mono pad-subtab-btn" data-pad-subtab="drum">
-            DRUMS
-          </button>
-          <button id="subtabLoopBtn" type="button" role="tab" aria-selected="false" class="mono pad-subtab-btn" data-pad-subtab="loop">
-            LOOPS
-          </button>
-        </div>
-
-        <div class="row-wrap">
-          <button id="importPadSoundTopBtn" type="button" class="mono btn-pill btn-accent-2" style="padding: 5px 10px; font-size: 9px;">
-            + IMPORTAR SOM / TIMBRE
-          </button>
-          <button type="button" class="mono panic-btn" data-panic-trigger="true" aria-label="PANIC">PANIC</button>
-        </div>
-      </div>
-
-      <div id="padInfinitePanel" class="pad-subsection-card is-active-panel">
-        <div class="row-between">
-          <span class="mono" style="font-size: 10px; font-weight: 900; color: var(--accent-2);">
-            PAD INFINITO • 12 NOTAS CROMÁTICAS (DÓ A SI)
-          </span>
-          <div class="row-wrap">
-            <div class="mono step-pill">
-              <span style="color: var(--text-mid);">OITAVA</span>
-              <button id="infOctaveMinusBtn" type="button" aria-label="Diminuir oitava do pad infinito">-</button>
-              <span id="infOctaveLabel" style="color: var(--accent); min-width: 18px; text-align: center;">3</span>
-              <button id="infOctavePlusBtn" type="button" aria-label="Aumentar oitava do pad infinito">+</button>
-            </div>
-            <button id="importInfiniteSoundBtn" type="button" class="mono btn-pill btn-accent-2" style="padding: 4px 9px; font-size: 9px;">
-              + IMPORTAR PAD
-            </button>
-            <button id="stopInfinitePadsBtn" type="button" class="mono btn-pill" style="padding: 4px 9px; font-size: 9px; color: #fda4af; border-color: rgba(251, 113, 133, 0.45);">
-              PARAR TODOS ∞
-            </button>
+    <!-- TELA PIANO DOIS -->
+    <section id="screen-piano2" class="tm-drawer-screen" aria-hidden="true">
+      <header class="tm-drawer-header">
+        <span class="tm-drawer-title">PIANO DOIS</span>
+        <button type="button" class="tm-back-btn" data-back>← PIANO</button>
+      </header>
+      <div class="tm-drawer-body">
+        <div class="tm-card">
+          <div class="tm-quick-group">
+            <span class="tm-sub">TIMBRE PIANO DOIS:</span>
+            <select id="piano2WaveSelect" class="tm-select">
+              <option value="triangle">Stage Grand (Triângulo)</option>
+              <option value="sine">Warm Pad (Seno)</option>
+              <option value="sawtooth">Bright Synth (Serra)</option>
+              <option value="square">Retro Lead (Pulso)</option>
+            </select>
+            <button type="button" id="piano2PanicBtn" class="tm-panic-btn">PANIC</button>
           </div>
         </div>
-        <div id="infinitePadsGrid" class="mk4-pads-grid"></div>
-      </div>
-
-      <div id="padDrumPanel" class="pad-subsection-card">
-        <div class="row-between">
-          <span class="mono" style="font-size: 10px; font-weight: 900; color: var(--accent);">
-            DRUMS • DISPARO PERCUSSIVO / ONE-SHOT
-          </span>
-          <button id="importDrumSoundBtn" type="button" class="mono btn-pill btn-accent-2" style="padding: 4px 9px; font-size: 9px;">
-            + IMPORTAR DRUM
-          </button>
+        <div class="tm-piano-frame" style="max-height:none;flex:1;">
+          <div id="secondKeyboard" class="tm-keyboard"></div>
         </div>
-        <div id="drumPadsGrid" class="mk4-pads-grid"></div>
-      </div>
-
-      <div id="padLoopPanel" class="pad-subsection-card">
-        <div class="row-between">
-          <span class="mono" style="font-size: 10px; font-weight: 900; color: var(--accent);">
-            LOOPS • REPRODUÇÃO CONTÍNUA
-          </span>
-          <div class="row-wrap">
-            <div class="mono step-pill">
-              <span style="color: var(--text-mid);">BPM</span>
-              <button id="bpmMinusBtn" type="button" aria-label="Diminuir BPM">-</button>
-              <span id="loopBpmLabel" style="color: var(--accent); min-width: 26px; text-align: center;">118</span>
-              <button id="bpmPlusBtn" type="button" aria-label="Aumentar BPM">+</button>
-            </div>
-            <button id="importLoopSoundBtn" type="button" class="mono btn-pill btn-accent-2" style="padding: 4px 9px; font-size: 9px;">
-              + IMPORTAR LOOP
-            </button>
-            <button id="stopAllLoopsBtn" type="button" class="mono btn-pill" style="padding: 4px 9px; font-size: 9px; color: #fda4af; border-color: rgba(251, 113, 133, 0.45);">
-              PARAR LOOPS
-            </button>
-          </div>
-        </div>
-        <div id="loopsPadsGrid" class="mk4-pads-grid"></div>
       </div>
     </section>
-  </div>
-
-  <div id="tecladoDoisBackdrop" class="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Teclado Dois">
-<div id="tmBackBar_tecladoDoisBackdrop" class="tm-stage-topbar">
-  <span class="mono" style="font-size: 11px; font-weight: 800;">PIANO DOIS</span>
-  <button type="button" class="mono btn-pill btn-accent tm-stage-back-btn" data-back-piano="1">← PIANO</button>
-</div>
-
-    <div class="glass-panel overlay-card">
-      <div class="row-between">
-        <div class="row-wrap">
-          <span class="mono btn-pill btn-accent-2" style="padding: 5px 10px; font-size: 10px;">TECLADO DOIS • ISOLADO</span>
-          <button id="tdSlideBtn" type="button" class="mono btn-pill" style="padding: 5px 10px; font-size: 10px; border-color: var(--accent); color: var(--accent);">
-            DESLIZE: ON
-          </button>
-          <button id="tdSusBtn" type="button" class="mono btn-pill" style="padding: 5px 10px; font-size: 10px;">
-            SUS: OFF
-          </button>
-        </div>
-
-        <div class="row-wrap">
-          <div class="mono step-pill">
-            <span style="color: var(--text-mid);">TECLAS</span>
-            <button id="tdCountMinusBtn" type="button" aria-label="Diminuir teclas">-</button>
-            <span id="tdCountVal" style="color: var(--accent); min-width: 18px; text-align: center;">18</span>
-            <button id="tdCountPlusBtn" type="button" aria-label="Aumentar teclas">+</button>
-          </div>
-          <div class="mono step-pill">
-            <span style="color: var(--text-mid);">TAM</span>
-            <button id="tdSizeMinusBtn" type="button" aria-label="Diminuir tamanho">-</button>
-            <span id="tdSizeVal" style="color: var(--accent-2); min-width: 34px; text-align: center;">100%</span>
-            <button id="tdSizePlusBtn" type="button" aria-label="Aumentar tamanho">+</button>
-          </div>
-          <button id="closeTecladoDoisBtn" type="button" class="mono btn-pill btn-danger" style="padding: 5px 12px; font-size: 11px;">
-            FECHAR ✕
-          </button>
-        </div>
-      </div>
-
-      <div class="td-controls-bar">
-        <div class="row-wrap" style="flex: 1; min-width: 220px;">
-          <div id="tdVolKnobBox" class="td-knob-box" title="Arraste para cima/baixo para ajustar o volume do Teclado Dois">
-            <div id="tdVolDial" class="td-mini-dial">
-              <div id="tdVolPtr" class="td-mini-ptr"></div>
-            </div>
-            <div class="mono" style="display:flex;flex-direction:column;line-height:1.15;">
-              <span style="font-size:8px;color:var(--text-mid);">KNOB VOL</span>
-              <span id="tdVolLabel" style="font-size:10px;font-weight:900;color:var(--accent);">80%</span>
-            </div>
-          </div>
-
-          <select
-            id="tdTimbreSelect"
-            class="mono"
-            aria-label="Escolher timbre do Teclado Dois"
-            style="flex: 1; min-width: 145px; padding: 6px 10px; border-radius: 9999px; background: var(--glass-slot); color: var(--accent-2); border: 1px solid var(--border-rim); font-size: 10px; font-weight: 900; cursor: pointer;"
-          ></select>
-
-          <button
-            id="tdAddTimbreBtn"
-            type="button"
-            class="mono btn-pill btn-accent-2"
-            style="padding: 6px 11px; font-size: 10px;"
-            title="Adicionar novo timbre (.SF2 / áudio) para o Teclado Dois"
-          >
-            + ADICIONAR TIMBRE
-          </button>
-        </div>
-
-        <span id="tdActiveTimbreBadge" class="mono" style="font-size: 9px; font-weight: 800; color: var(--text-mid);">
-          TIMBRE: Warm Crystal Pad
-        </span>
-      </div>
-
-      <div id="tdPianoViewport" class="piano-viewport is-sliding">
-        <div id="tdPianoStrip" class="piano-strip"></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="midiLearnModal" class="top-modal-backdrop" role="dialog" aria-modal="true" aria-label="Midid Lee">
-    <div class="glass-panel modal-box">
-      <div class="row-between">
-        <div>
-          <div class="mono" style="font-size: 12px; font-weight: 900; color: var(--accent);">MIDID LEE • CONTROLE MIDI</div>
-          <div id="midiModalSubtitle" class="mono" style="font-size: 11px; color: var(--text-mid);">CAMADA</div>
-        </div>
-        <button id="closeMidiModalBtn" type="button" class="mono btn-pill" style="padding: 5px 11px; font-size: 11px;">FECHAR ✕</button>
-      </div>
-
-      <div style="padding: 10px; border-radius: 14px; background: var(--glass-well); border: 1px solid var(--border-rim);">
-        <div class="row-between" style="margin-bottom: 6px;">
-          <span class="mono" style="font-size: 10px; font-weight: 800; color: var(--text-mid);">NÍVEL / VOLUME</span>
-          <span id="midiModalVolVal" class="mono" style="font-size: 12px; font-weight: 900; color: var(--accent);">80%</span>
-        </div>
-        <input id="midiModalVolSlider" type="range" min="0" max="100" value="80" style="width: 100%;" />
-      </div>
-
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <div style="padding: 10px; border-radius: 14px; background: var(--glass-well); border: 1px solid var(--border-rim);">
-          <label for="midiCcInput" class="mono" style="display: block; font-size: 10px; font-weight: 800; color: var(--text-mid); margin-bottom: 4px;">CC / NOTA MIDI</label>
-          <input id="midiCcInput" type="number" min="0" max="127" value="7" class="mono" style="width: 100%; padding: 6px 8px; border-radius: 10px; background: var(--glass-slot); color: var(--text-hi); border: 1px solid var(--border-rim);" />
-        </div>
-        <div style="padding: 10px; border-radius: 14px; background: var(--glass-well); border: 1px solid var(--border-rim);">
-          <label for="midiChanSelect" class="mono" style="display: block; font-size: 10px; font-weight: 800; color: var(--text-mid); margin-bottom: 4px;">CANAL MIDI</label>
-          <select id="midiChanSelect" class="mono" style="width: 100%; padding: 6px 8px; border-radius: 10px; background: var(--glass-slot); color: var(--text-hi); border: 1px solid var(--border-rim);">
-            <option value="ALL">TODOS (1–16)</option>
-            <option value="1">CANAL 1</option>
-            <option value="2">CANAL 2</option>
-            <option value="3">CANAL 3</option>
-            <option value="4">CANAL 4</option>
-            <option value="5">CANAL 5</option>
-            <option value="6">CANAL 6</option>
-            <option value="7">CANAL 7</option>
-            <option value="8">CANAL 8</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="row-wrap">
-        <button id="learnMidiBtn" type="button" class="mono btn-pill btn-accent" style="flex: 1; padding: 8px 12px; font-size: 10px;">
-          APRENDER NO TECLADO
-        </button>
-        <button id="clearMidiBindBtn" type="button" class="mono btn-pill" style="padding: 8px 12px; font-size: 10px;">
-          LIMPAR CC
-        </button>
-      </div>
-
-      <div id="midiLearnFeedback" class="mono" style="font-size: 10px; color: var(--accent-2); min-height: 16px;">
-        Toque em APRENDER NO TECLADO ou ajuste CC/Canal.
-      </div>
-    </div>
-  </div>
-
-  <div id="timbrePickerModal" class="top-modal-backdrop" role="dialog" aria-modal="true" aria-label="Timbres e Importação">
-    <div class="glass-panel modal-box">
-      <div class="row-between">
-        <div>
-          <div class="mono" style="font-size: 12px; font-weight: 900; color: var(--accent);">TIMBRES &amp; ARQUIVOS .SF2</div>
-          <div id="timbreModalSubtitle" class="mono" style="font-size: 10px; color: var(--text-mid);">CAMADA ATIVA</div>
-        </div>
-        <button id="closeTimbreModalBtn" type="button" class="mono btn-pill" style="padding: 5px 11px; font-size: 11px;">FECHAR ✕</button>
-      </div>
-
-      <button id="modalImportTimbreBtn" type="button" class="mono btn-pill btn-accent-2" style="width: 100%; padding: 9px 12px; font-size: 10px;">
-        + IMPORTAR NOVO TIMBRE (.SF2 / ÁUDIO)
-      </button>
-
-      <div id="importedTimbresList" style="display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto;"></div>
-    </div>
   </div>
 
   <script>
-    const STAGE_THEMES = [
-      { id: "stage-dark", badge: "STAGE DARK", name: "Stage Dark", desc: "Grafite escuro de palco com ciano elétrico e âmbar", c1: "#060a14", c2: "#22d3ee", c3: "#fbbf24" },
-      { id: "steven-gem", badge: "STEVEN CRYSTAL GEM", name: "Steven Crystal Gem", desc: "Quartzo rosa, azul celeste, dourado estelar e brilhos cristalinos", c1: "#210b36", c2: "#f472b6", c3: "#38bdf8" },
-      { id: "neon-synth", badge: "NEON SYNTHWAVE", name: "Neon Synthwave", desc: "Roxo profundo noturno com magenta neon e azul elétrico", c1: "#120629", c2: "#e879f9", c3: "#60a5fa" },
-      { id: "analog-warm", badge: "ANALOG WARM WOOD", name: "Analog Warm Wood", desc: "Madeira nogueira quente, creme analógico e cobre/âmbar", c1: "#22150c", c2: "#f59e0b", c3: "#fb923c" },
-      { id: "arctic-pro", badge: "ARCTIC STUDIO PRO", name: "Arctic Studio Pro", desc: "Cinza claro limpo de estúdio, azul cobalto e branco nítido", c1: "#f1f5f9", c2: "#2563eb", c3: "#0284c7" },
-      { id: "volcanic-magma", badge: "VOLCANIC MAGMA", name: "Volcanic Magma", desc: "Carvão vulcânico com laranja incandescente e vermelho brasa", c1: "#1f0a06", c2: "#f97316", c3: "#ef4444" },
-      { id: "emerald-forest", badge: "EMERALD STAGE", name: "Emerald Stage", desc: "Verde floresta profundo com esmeralda vivo e dourado suave", c1: "#071f17", c2: "#10b981", c3: "#eab308" },
-      { id: "cyber-gold", badge: "ROYAL CYBER GOLD", name: "Royal Cyber Gold", desc: "Preto obsidiana com ouro real e champagne", c1: "#120f06", c2: "#eab308", c3: "#fde047" },
-      { id: "ocean-deep", badge: "DEEP OCEAN SONAR", name: "Deep Ocean Sonar", desc: "Azul abissal com turquesa bioluminescente e aqua", c1: "#051b2c", c2: "#2dd4bf", c3: "#22d3ee" },
-      { id: "sunset-tape", badge: "SUNSET CASSETTE 88", name: "Sunset Cassette 88", desc: "Pôr do sol retrô com coral/tangerina, violeta crepuscular e pêssego", c1: "#250c26", c2: "#fb7185", c3: "#fb923c" }
-    ];
-
-    const THEME_STORAGE_KEY = "keys_hbt_selected_theme_v1";
-
-    function getThemeById(themeId) {
-      return STAGE_THEMES.find((t) => t.id === themeId) || STAGE_THEMES[0];
-    }
-
-    function loadSavedThemeId() {
-      try {
-        const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-        if (saved && STAGE_THEMES.some((t) => t.id === saved)) return saved;
-      } catch (_) {}
-      return "stage-dark";
-    }
-
-    function saveThemeId(themeId) {
-      try { window.localStorage.setItem(THEME_STORAGE_KEY, themeId); } catch (_) {}
-    }
-
-    const IMPORT_OPTION_VALUE = "__IMPORT_TIMBRE__";
-
-    const TIMBRE_PRESETS = [
-      { id: "grand-piano", name: "Grand Piano SF2", wave: "triangle", detune: 0, cutoff: 3400, attack: 0.01, release: 0.45, imported: false },
-      { id: "warm-pad", name: "Warm Crystal Pad", wave: "sine", detune: 8, cutoff: 1650, attack: 0.14, release: 0.95, imported: false },
-      { id: "stage-strings", name: "Stage Strings", wave: "sawtooth", detune: 6, cutoff: 2100, attack: 0.09, release: 0.72, imported: false },
-      { id: "drawbar-organ", name: "Drawbar Organ", wave: "square", detune: 2, cutoff: 2600, attack: 0.01, release: 0.25, imported: false },
-      { id: "led-synth", name: "LED Pulse Synth", wave: "sawtooth", detune: -5, cutoff: 3900, attack: 0.008, release: 0.35, imported: false }
-    ];
-
-    const DRUM_LIBRARY = [
-      { id: "kick-808", label: "Kick 808 Sub", kind: "kick", freq: 138, decay: 0.28, imported: false },
-      { id: "snare-tight", label: "Snare Estalo", kind: "snare", freq: 1650, decay: 0.17, imported: false },
-      { id: "clap-studio", label: "Clap Studio", kind: "clap", freq: 1350, decay: 0.19, imported: false },
-      { id: "hat-closed", label: "Closed Hat", kind: "hatClosed", freq: 7600, decay: 0.06, imported: false },
-      { id: "hat-open", label: "Open Hat", kind: "hatOpen", freq: 6400, decay: 0.24, imported: false },
-      { id: "rim-wood", label: "Rimshot Wood", kind: "rim", freq: 980, decay: 0.09, imported: false },
-      { id: "tom-warm", label: "Tom Warm", kind: "tom", freq: 185, decay: 0.24, imported: false },
-      { id: "crash-stage", label: "Crash Stage", kind: "crash", freq: 5200, decay: 0.55, imported: false }
-    ];
-
-    const INFINITE_LIBRARY = [
-      { id: "warm-analog", label: "Warm Analog Pad", intervals: [0, 7, 12, 16], wave: "triangle", cutoff: 1450, imported: false },
-      { id: "crystal-shimmer", label: "Crystal Shimmer", intervals: [0, 7, 14, 19], wave: "sine", cutoff: 2600, imported: false },
-      { id: "deep-sub-drone", label: "Deep Sub Drone", intervals: [-12, 0, 7], wave: "sine", cutoff: 780, imported: false },
-      { id: "ethereal-choir", label: "Ethereal Choir", intervals: [0, 4, 7, 11], wave: "sine", cutoff: 1950, imported: false },
-      { id: "lush-synth-wash", label: "Lush Synth Wash", intervals: [0, 3, 7, 10], wave: "sawtooth", cutoff: 1320, imported: false },
-      { id: "cosmic-fifth", label: "Cosmic Fifth", intervals: [0, 7, 12, 19], wave: "triangle", cutoff: 1820, imported: false }
-    ];
-
-    const CHROMATIC_PAD_SPECS = [
-      { code: "C", ptName: "Dó", semitone: 0, cc: 50 },
-      { code: "C#", ptName: "Dó#", semitone: 1, cc: 51 },
-      { code: "D", ptName: "Ré", semitone: 2, cc: 52 },
-      { code: "D#", ptName: "Ré#", semitone: 3, cc: 53 },
-      { code: "E", ptName: "Mi", semitone: 4, cc: 54 },
-      { code: "F", ptName: "Fá", semitone: 5, cc: 55 },
-      { code: "F#", ptName: "Fá#", semitone: 6, cc: 56 },
-      { code: "G", ptName: "Sol", semitone: 7, cc: 57 },
-      { code: "G#", ptName: "Sol#", semitone: 8, cc: 58 },
-      { code: "A", ptName: "Lá", semitone: 9, cc: 59 },
-      { code: "A#", ptName: "Lá#", semitone: 10, cc: 66 },
-      { code: "B", ptName: "Si", semitone: 11, cc: 67 }
-    ];
-
-    const LOOP_LIBRARY = [
-      { id: "groove-perc", label: "Groove Percussivo", style: "perc", baseMidi: 48, imported: false },
-      { id: "baixo-pulsante", label: "Baixo Pulsante", style: "bass", baseMidi: 36, imported: false },
-      { id: "levada-harmonica", label: "Levada Harmônica", style: "chord", baseMidi: 60, imported: false },
-      { id: "atmosfera-lofi", label: "Atmosfera Lo-Fi", style: "lofi", baseMidi: 57, imported: false },
-      { id: "arpejo-synth", label: "Arpejo Synth", style: "arp", baseMidi: 60, imported: false },
-      { id: "batida-live", label: "Batida Live", style: "beat", baseMidi: 43, imported: false }
+    const THEMES = [
+      { id: "midnight-stage", name: "Mesa Digital Midnight", bg0: "#070b14", bg1: "#0e1626", bg2: "#162238", accent: "#38bdf8", accent2: "#f472b6" },
+      { id: "yamaha-ql", name: "Console CL/QL Azul", bg0: "#050d18", bg1: "#0b1b2e", bg2: "#122c4a", accent: "#22d3ee", accent2: "#60a5fa" },
+      { id: "midas-pro", name: "Console Âmbar Pro", bg0: "#110b05", bg1: "#1f1409", bg2: "#33200c", accent: "#fbbf24", accent2: "#fb923c" },
+      { id: "allen-heath", name: "Console SQ Grafite", bg0: "#0b0c10", bg1: "#151821", bg2: "#222736", accent: "#a78bfa", accent2: "#34d399" },
+      { id: "steven-quartz", name: "Steven — Rose Quartz", bg0: "#170b14", bg1: "#291224", bg2: "#3d1b35", accent: "#f472b6", accent2: "#fbcfe8" },
+      { id: "steven-garnet", name: "Steven — Garnet Carmesim", bg0: "#16070c", bg1: "#290d16", bg2: "#3d1422", accent: "#fb7185", accent2: "#c084fc" },
+      { id: "steven-amethyst", name: "Steven — Ametista Lilás", bg0: "#11091c", bg1: "#1e1030", bg2: "#2e1849", accent: "#c084fc", accent2: "#f472b6" },
+      { id: "steven-pearl", name: "Steven — Pérola Celeste", bg0: "#07111b", bg1: "#0d2033", bg2: "#15324f", accent: "#7dd3fc", accent2: "#fde047" },
+      { id: "steven-lapis", name: "Steven — Lápis Lazúli", bg0: "#050d1f", bg1: "#0a1938", bg2: "#102859", accent: "#38bdf8", accent2: "#818cf8" },
+      { id: "steven-peridot", name: "Steven — Peridot Esmeralda", bg0: "#08140c", bg1: "#0f2617", bg2: "#173b23", accent: "#4ade80", accent2: "#a3e635" }
     ];
 
     const state = {
-      themeId: loadSavedThemeId(),
-      titleDrawerOpen: false,
-      pianoVisualOpen: false,
-      viewMode: "piano",
-      padSubtab: "infinite",
-      tecladoDoisOpen: false,
-      sustainOn: false,
-      tdSustainOn: false,
-      slideEnabled: false,
-      tdSlideEnabled: true,
-      tdVol: 80,
-      tdTimbre: "Warm Crystal Pad",
-      tdImportTarget: false,
-      slideSensitivity: 3,
-      tdKeyCount: 18,
-      tdKeyScale: 100,
-      loopBpm: 118,
-      infiniteOctave: 3,
-      markedSlotId: 1,
-      engagedSlotId: null,
-      pendingImportSlotId: null,
-      pendingImportPadCategory: "infinite",
-      pendingImportPadId: null,
-      slots: [
-        { id: 1, name: "PIANO", timbre: "Grand Piano SF2", vol: 85, active: true, midiCc: 7, midiChannel: "ALL", peak: 0 },
-        { id: 2, name: "PAD", timbre: "Warm Crystal Pad", vol: 72, active: true, midiCc: 74, midiChannel: "ALL", peak: 0 },
-        { id: 3, name: "STRING", timbre: "Stage Strings", vol: 68, active: true, midiCc: 71, midiChannel: "ALL", peak: 0 },
-        { id: 4, name: "ORGAO", timbre: "Drawbar Organ", vol: 76, active: true, midiCc: 73, midiChannel: "ALL", peak: 0 },
-        { id: 5, name: "LED", timbre: "LED Pulse Synth", vol: 80, active: true, midiCc: 75, midiChannel: "ALL", peak: 0 }
+      themeId: "midnight-stage",
+      octave: 4,
+      sustain: false,
+      glide: false,
+      masterGain: 0.85,
+      maxPolyphony: 24,
+      loopTranspose: 0,
+      activePadTab: "infinito",
+      piano2Wave: "triangle",
+      channels: [
+        { id: 0, name: "Camada 1 — Piano", wave: "triangle", gain: 0.85, enabled: true },
+        { id: 1, name: "Camada 2 — Pad", wave: "sine", gain: 0.45, enabled: true },
+        { id: 2, name: "Camada 3 — Lead", wave: "sawtooth", gain: 0.30, enabled: false },
+        { id: 3, name: "Camada 4 — Sub", wave: "sine", gain: 0.55, enabled: false }
       ],
-      nextSlotId: 6,
-      drumPads: [
-        { id: 101, padTitle: "DRUM 1", soundId: "kick-808", soundName: "Kick 808 Sub", vol: 88, midiCc: 36, midiChannel: "ALL", audioBuffer: null },
-        { id: 102, padTitle: "DRUM 2", soundId: "snare-tight", soundName: "Snare Estalo", vol: 82, midiCc: 38, midiChannel: "ALL", audioBuffer: null },
-        { id: 103, padTitle: "DRUM 3", soundId: "clap-studio", soundName: "Clap Studio", vol: 78, midiCc: 39, midiChannel: "ALL", audioBuffer: null },
-        { id: 104, padTitle: "DRUM 4", soundId: "hat-closed", soundName: "Closed Hat", vol: 72, midiCc: 42, midiChannel: "ALL", audioBuffer: null },
-        { id: 105, padTitle: "DRUM 5", soundId: "hat-open", soundName: "Open Hat", vol: 74, midiCc: 46, midiChannel: "ALL", audioBuffer: null },
-        { id: 106, padTitle: "DRUM 6", soundId: "rim-wood", soundName: "Rimshot Wood", vol: 76, midiCc: 44, midiChannel: "ALL", audioBuffer: null },
-        { id: 107, padTitle: "DRUM 7", soundId: "tom-warm", soundName: "Tom Warm", vol: 80, midiCc: 45, midiChannel: "ALL", audioBuffer: null },
-        { id: 108, padTitle: "DRUM 8", soundId: "crash-stage", soundName: "Crash Stage", vol: 75, midiCc: 49, midiChannel: "ALL", audioBuffer: null }
-      ],
-      infinitePads: CHROMATIC_PAD_SPECS.map((spec, idx) => ({
-        id: 201 + idx,
-        padTitle: `${spec.ptName.toUpperCase()} (${spec.code})`,
-        noteCode: spec.code,
-        ptName: spec.ptName,
-        semitone: spec.semitone,
-        soundId: "warm-analog",
-        soundName: "Warm Analog Pad",
-        vol: 78,
-        midiCc: spec.cc,
-        midiChannel: "ALL",
-        audioBuffer: null,
-        latched: false
-      })),
-      loopPads: [
-        { id: 301, padTitle: "LOOP 1", soundId: "groove-perc", soundName: "Groove Percussivo", vol: 80, midiCc: 60, midiChannel: "ALL", audioBuffer: null, playing: false },
-        { id: 302, padTitle: "LOOP 2", soundId: "baixo-pulsante", soundName: "Baixo Pulsante", vol: 82, midiCc: 61, midiChannel: "ALL", audioBuffer: null, playing: false },
-        { id: 303, padTitle: "LOOP 3", soundId: "levada-harmonica", soundName: "Levada Harmônica", vol: 74, midiCc: 62, midiChannel: "ALL", audioBuffer: null, playing: false },
-        { id: 304, padTitle: "LOOP 4", soundId: "atmosfera-lofi", soundName: "Atmosfera Lo-Fi", vol: 72, midiCc: 63, midiChannel: "ALL", audioBuffer: null, playing: false },
-        { id: 305, padTitle: "LOOP 5", soundId: "arpejo-synth", soundName: "Arpejo Synth", vol: 76, midiCc: 64, midiChannel: "ALL", audioBuffer: null, playing: false },
-        { id: 306, padTitle: "LOOP 6", soundId: "batida-live", soundName: "Batida Live", vol: 84, midiCc: 65, midiChannel: "ALL", audioBuffer: null, playing: false }
-      ],
-      midiAccess: null,
-      midiLearnActive: false,
-      midiLearnTarget: null
+      scenes: [
+        { name: "Culto / Base Suave", themeId: "steven-pearl", octave: 4, chGain: [0.85, 0.50, 0.0, 0.35] },
+        { name: "Show / Synth Vivo", themeId: "yamaha-ql", octave: 4, chGain: [0.90, 0.40, 0.45, 0.40] },
+        { name: "Balada / Rose Quartz", themeId: "steven-quartz", octave: 3, chGain: [0.75, 0.65, 0.15, 0.30] }
+      ]
     };
 
-    const pointerTracker = new Map();
+    const audio = {
+      ctx: null,
+      master: null,
+      limiter: null,
+      voices: new Map(),
+      sustainedNotes: new Set(),
+      padNodes: new Map(),
+      loopTimer: null
+    };
 
-    function getAllPadsFlat() {
-      return [...state.drumPads, ...state.infinitePads, ...state.loopPads];
-    }
-
-    function setActivity(msg) {
-      const el = document.getElementById("activityBadge");
-      if (el) el.textContent = msg;
-    }
-
-    function getMarkedSlot() {
-      return state.slots.find((s) => s.id === state.markedSlotId) || state.slots[0] || null;
-    }
-
-    function syncMidiBadgeText(text, color) {
-      const badge = document.getElementById("midiStatusBadge");
-      if (badge) {
-        badge.textContent = text;
-        if (color) badge.style.color = color;
+    function ensureAudio() {
+      if (!audio.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audio.ctx = new AudioCtx();
+        audio.master = audio.ctx.createGain();
+        audio.limiter = audio.ctx.createDynamicsCompressor();
+        audio.limiter.threshold.value = -9;
+        audio.limiter.knee.value = 18;
+        audio.limiter.ratio.value = 8;
+        audio.limiter.attack.value = 0.003;
+        audio.limiter.release.value = 0.14;
+        audio.master.gain.value = state.masterGain;
+        audio.master.connect(audio.limiter);
+        audio.limiter.connect(audio.ctx.destination);
+      }
+      if (audio.ctx.state === "suspended") {
+        audio.ctx.resume().catch(() => {});
       }
     }
 
-    function renderThemeSelectorUI() {
-      const activeTheme = getThemeById(state.themeId);
-      document.body.setAttribute("data-theme", activeTheme.id);
-
-      const sel = document.getElementById("drawerThemeSelect");
-      if (sel) {
-        sel.innerHTML = "";
-        STAGE_THEMES.forEach((t, index) => {
-          const opt = document.createElement("option");
-          opt.value = t.id;
-          opt.textContent = `${index + 1}. ${t.name}`;
-          if (t.id === activeTheme.id) opt.selected = true;
-          sel.appendChild(opt);
-        });
-      }
-
-      const grid = document.getElementById("themeSwatchesGrid");
-      if (grid) {
-        grid.innerHTML = "";
-        STAGE_THEMES.forEach((t) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `mono theme-swatch-btn ${t.id === activeTheme.id ? "is-selected" : ""}`;
-          btn.title = `${t.name} — ${t.desc}`;
-          btn.innerHTML = `
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.name}</span>
-            <span class="theme-dots">
-              <span class="theme-dot" style="background:${t.c1};"></span>
-              <span class="theme-dot" style="background:${t.c2};"></span>
-              <span class="theme-dot" style="background:${t.c3};"></span>
-            </span>
-          `;
-          btn.addEventListener("click", () => applyThemeById(t.id));
-          grid.appendChild(btn);
-        });
-      }
-
-      const headerBadge = document.getElementById("headerThemeBadge");
-      if (headerBadge) headerBadge.textContent = activeTheme.badge;
-
-      const bannerTxt = document.getElementById("themeLoadedBannerText");
-      if (bannerTxt) bannerTxt.textContent = `TEMA CARREGADO: ${activeTheme.name.toUpperCase()} — ${activeTheme.desc}`;
-
-      const bannerTag = document.getElementById("themeLoadedTag");
-      if (bannerTag) bannerTag.textContent = activeTheme.badge;
+    function applyRealtimeVolume(gainNode, targetValue, timeConstant = 0.015) {
+      if (!audio.ctx || !gainNode) return;
+      const now = audio.ctx.currentTime;
+      gainNode.gain.setTargetAtTime(Math.max(0, Math.min(1.5, targetValue)), now, timeConstant);
     }
 
-    function applyThemeById(themeId) {
-      const theme = getThemeById(themeId);
-      state.themeId = theme.id;
-      saveThemeId(theme.id);
-      renderThemeSelectorUI();
-      setActivity(`Tema carregado: ${theme.name}`);
-    }
-
-    function callNativeBridge(fnName, arg) {
-      try {
-        const b = window.AndroidBridge;
-        if (b && typeof b[fnName] === "function") {
-          if (typeof arg === "undefined") b[fnName]();
-          else b[fnName](arg);
-        }
-      } catch (_) {}
-    }
-
-    class StageAudioEngine {
-      constructor() {
-        this.ctx = null;
-        this.masterGain = null;
-        this.activeVoices = new Map();
-        this.sustainedKeys = new Set();
-        this.infinitePadNodes = new Map();
-        this.loopTimers = new Map();
-        this.loopBufferNodes = new Map();
-      }
-
-      ensureContext() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return null;
-          this.ctx = new AudioCtx();
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = 0.65;
-          this.masterGain.connect(this.ctx.destination);
-        }
-        if (this.ctx.state === "suspended") {
-          this.ctx.resume().then(() => updateAudioEngineStatus()).catch(() => {});
-        }
-        updateAudioEngineStatus();
-        return this.ctx;
-      }
-
-      async resetAudioEngine() {
-        this.panicAll();
-        try {
-          if (this.ctx) await this.ctx.close();
-        } catch (_) {}
-        this.ctx = null;
-        this.masterGain = null;
-        this.ensureContext();
-        updateAudioEngineStatus();
-      }
-
-      midiToFreq(midiNote) {
-        return 440 * Math.pow(2, (midiNote - 69) / 12);
-      }
-
-      getPresetByTimbreName(name) {
-        const lower = (name || "").toLowerCase();
-        const direct = TIMBRE_PRESETS.find((p) => p.name === name);
-        if (direct) return direct;
-        if (lower.includes("pad") || lower.includes("crystal")) return TIMBRE_PRESETS[1];
-        if (lower.includes("string")) return TIMBRE_PRESETS[2];
-        if (lower.includes("org")) return TIMBRE_PRESETS[3];
-        if (lower.includes("led") || lower.includes("synth")) return TIMBRE_PRESETS[4];
-        return TIMBRE_PRESETS[0];
-      }
-
-      noteOn(sourceTag, slotId, midiNote, velocity = 0.85, timbreOverride = null, volScaleOverride = null) {
-        const ctx = this.ensureContext();
-        if (!ctx) return;
-
-        const key = `${sourceTag}-${slotId}-${midiNote}`;
-        this.stopVoice(key, true);
-
-        const slot = state.slots.find((s) => s.id === slotId);
-        const timbreName = timbreOverride || (slot ? slot.timbre : TIMBRE_PRESETS[0].name);
-        const preset = this.getPresetByTimbreName(timbreName);
-        const slotVol = volScaleOverride !== null ? volScaleOverride : (slot ? slot.vol / 100 : 0.8);
-
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-
-        osc.type = preset.wave;
-        osc.frequency.setValueAtTime(this.midiToFreq(midiNote), now);
-        osc.detune.setValueAtTime(preset.detune, now);
-
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(preset.cutoff, now);
-
-        const peakGain = Math.max(0.01, Math.min(0.42, slotVol * velocity * 0.24));
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(peakGain, now + preset.attack);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        if (!this._stageLimiter && ctx.createDynamicsCompressor) {
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.setValueAtTime(-10, ctx.currentTime);
-  comp.knee.setValueAtTime(18, ctx.currentTime);
-  comp.ratio.setValueAtTime(6, ctx.currentTime);
-  comp.attack.setValueAtTime(0.004, ctx.currentTime);
-  comp.release.setValueAtTime(0.14, ctx.currentTime);
-  this.masterGain.disconnect();
-  this.masterGain.connect(comp);
-  comp.connect(ctx.destination);
-  this._stageLimiter = comp;
-}
-gain.connect(this.masterGain);
-
-        osc.start(now);
-
-        if (slot) slot.peak = Math.min(1, Math.max(slot.peak, slotVol * velocity));
-
-        enforceLivePolyphonyCap(this, 24);
-      const stopFn = (immediate = false) => {
-          try {
-            const t = ctx.currentTime;
-            gain.gain.cancelScheduledValues(t);
-            const cur = Math.max(0.0001, gain.gain.value);
-            gain.gain.setValueAtTime(cur, t);
-            if (immediate) {
-              gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.015);
-              osc.stop(t + 0.02);
-            } else {
-              gain.gain.exponentialRampToValueAtTime(0.0001, t + preset.release);
-              osc.stop(t + preset.release + 0.03);
-            }
-            setTimeout(() => {
-              try {
-                osc.disconnect();
-                filter.disconnect();
-                gain.disconnect();
-              } catch (_) {}
-            }, immediate ? 40 : Math.ceil((preset.release + 0.08) * 1000));
-          } catch (_) {}
-        };
-
-        this.activeVoices.set(key, { stopFn });
-        updateAudioEngineStatus();
-      }
-
-      noteOff(sourceTag, slotId, midiNote, sustainActive = false) {
-        const key = `${sourceTag}-${slotId}-${midiNote}`;
-        if (sustainActive) {
-          this.sustainedKeys.add(key);
-          return;
-        }
-        this.stopVoice(key, false);
-      }
-
-      stopVoice(key, immediate = false) {
-        const v = this.activeVoices.get(key);
-        if (v) {
-          v.stopFn(immediate);
-          this.activeVoices.delete(key);
-          updateAudioEngineStatus();
-        }
-      }
-
-      releaseSustainedForPrefix(prefix = null) {
-        Array.from(this.sustainedKeys).forEach((key) => {
-          if (!prefix || key.startsWith(prefix)) {
-            this.stopVoice(key, false);
-            this.sustainedKeys.delete(key);
-          }
-        });
-      }
-
-      playDrumPad(pad) {
-        const ctx = this.ensureContext();
-        if (!ctx) return;
-        const vol = Math.max(0, Math.min(1, pad.vol / 100));
-        if (vol <= 0) return;
-
-        if (pad.audioBuffer) {
-          const src = ctx.createBufferSource();
-          src.buffer = pad.audioBuffer;
-          const gain = ctx.createGain();
-          gain.gain.value = vol * 0.9;
-          src.connect(gain);
-          gain.connect(this.masterGain);
-          src.start();
-          return;
-        }
-
-        const def = DRUM_LIBRARY.find((d) => d.id === pad.soundId) || DRUM_LIBRARY[0];
-        const now = ctx.currentTime;
-
-        if (def.kind === "kick") {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(def.freq || 138, now);
-          osc.frequency.exponentialRampToValueAtTime(36, now + (def.decay || 0.28));
-          gain.gain.setValueAtTime(vol * 0.82, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + (def.decay || 0.28));
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          osc.start(now);
-          osc.stop(now + (def.decay || 0.28) + 0.03);
-        } else if (def.kind === "snare" || def.kind === "clap" || def.kind === "hatClosed" || def.kind === "hatOpen" || def.kind === "crash") {
-          const dur = def.decay || 0.16;
-          const len = Math.max(64, Math.floor(ctx.sampleRate * dur));
-          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-          const noise = ctx.createBufferSource();
-          noise.buffer = buf;
-
-          const filter = ctx.createBiquadFilter();
-          const isHigh = def.kind.startsWith("hat") || def.kind === "crash";
-          filter.type = isHigh ? "highpass" : "bandpass";
-          filter.frequency.setValueAtTime(def.freq || 1600, now);
-          if (!isHigh) filter.Q.setValueAtTime(1.6, now);
-
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(vol * (isHigh ? 0.42 : 0.62), now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-          noise.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.masterGain);
-          noise.start(now);
-        } else {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = def.kind === "rim" ? "square" : "triangle";
-          osc.frequency.setValueAtTime(def.freq || 220, now);
-          osc.frequency.exponentialRampToValueAtTime(def.kind === "rim" ? 420 : 88, now + (def.decay || 0.2));
-          gain.gain.setValueAtTime(vol * 0.55, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + (def.decay || 0.2));
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          osc.start(now);
-          osc.stop(now + (def.decay || 0.2) + 0.03);
-        }
-      }
-
-      startInfinitePad(pad) {
-        this.stopInfinitePad(pad.id);
-        const ctx = this.ensureContext();
-        if (!ctx) return;
-        const vol = Math.max(0.01, Math.min(1, pad.vol / 100));
-        const now = ctx.currentTime;
-
-        if (pad.audioBuffer) {
-          const src = ctx.createBufferSource();
-          src.buffer = pad.audioBuffer;
-          src.loop = true;
-          const gain = ctx.createGain();
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(vol * 0.75, now + 0.28);
-          src.connect(gain);
-          gain.connect(this.masterGain);
-          src.start(now);
-          this.infinitePadNodes.set(pad.id, {
-            stopFn: () => {
-              try {
-                const t = ctx.currentTime;
-                gain.gain.cancelScheduledValues(t);
-                gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
-                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-                src.stop(t + 0.28);
-                setTimeout(() => { try { src.disconnect(); gain.disconnect(); } catch (_) {} }, 320);
-              } catch (_) {}
-            }
-          });
-          updateAudioEngineStatus();
-          return;
-        }
-
-        const preset = INFINITE_LIBRARY.find((p) => p.id === pad.soundId) || INFINITE_LIBRARY[0];
-        const rootMidi = 12 * (state.infiniteOctave + 1) + (pad.semitone ?? 0);
-        const intervals = preset.intervals || [0, 7, 12];
-        const notes = intervals.map((iv) => rootMidi + iv);
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(preset.cutoff || 1500, now);
-
-        const masterPadGain = ctx.createGain();
-        masterPadGain.gain.setValueAtTime(0.0001, now);
-        masterPadGain.gain.linearRampToValueAtTime(vol * 0.34, now + 0.35);
-
-        filter.connect(masterPadGain);
-        masterPadGain.connect(this.masterGain);
-
-        const oscs = notes.map((m, i) => {
-          const osc = ctx.createOscillator();
-          osc.type = preset.wave || "sine";
-          osc.frequency.setValueAtTime(this.midiToFreq(m), now);
-          osc.detune.setValueAtTime((i - 1) * 6, now);
-          osc.connect(filter);
-          osc.start(now);
-          return osc;
-        });
-
-        this.infinitePadNodes.set(pad.id, {
-          stopFn: () => {
-            try {
-              const t = ctx.currentTime;
-              masterPadGain.gain.cancelScheduledValues(t);
-              masterPadGain.gain.setValueAtTime(Math.max(0.0001, masterPadGain.gain.value), t);
-              masterPadGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-              oscs.forEach((o) => o.stop(t + 0.28));
-              setTimeout(() => {
-                try {
-                  oscs.forEach((o) => o.disconnect());
-                  filter.disconnect();
-                  masterPadGain.disconnect();
-                } catch (_) {}
-              }, 320);
-            } catch (_) {}
-          }
-        });
-        updateAudioEngineStatus();
-      }
-
-      stopInfinitePad(padId) {
-        const entry = this.infinitePadNodes.get(padId);
-        if (entry) {
-          entry.stopFn();
-          this.infinitePadNodes.delete(padId);
-          updateAudioEngineStatus();
-        }
-      }
-
-      stopAllInfinitePads() {
-        Array.from(this.infinitePadNodes.keys()).forEach((id) => this.stopInfinitePad(id));
-        state.infinitePads.forEach((p) => { p.latched = false; });
-        updateAudioEngineStatus();
-      }
-
-      startLoopPad(pad) {
-        this.stopLoopPad(pad.id);
-        const ctx = this.ensureContext();
-        if (!ctx) return;
-        const vol = Math.max(0.01, Math.min(1, pad.vol / 100));
-
-        if (pad.audioBuffer) {
-          const src = ctx.createBufferSource();
-          src.buffer = pad.audioBuffer;
-          src.loop = true;
-          const gain = ctx.createGain();
-          gain.gain.value = vol * 0.85;
-          src.connect(gain);
-          gain.connect(this.masterGain);
-          src.start();
-          this.loopBufferNodes.set(pad.id, { src, gain });
-          updateAudioEngineStatus();
-          return;
-        }
-
-        const def = LOOP_LIBRARY.find((l) => l.id === pad.soundId) || LOOP_LIBRARY[0];
-        const stepMs = Math.max(90, Math.round((60 / state.loopBpm / 2) * 1000));
-        let step = 0;
-
-        const tick = () => {
-          if (!pad.playing) return;
-          const now = ctx.currentTime;
-          const base = def.baseMidi || 48;
-          const seq = def.style === "bass" ? [0, 0, 7, 5, 0, 3, 7, 10]
-            : def.style === "arp" ? [0, 4, 7, 12, 7, 4, 2, 7]
-            : [0, 3, 7, 10, 5, 8, 12, 7];
-          const note = base + seq[step % seq.length];
-
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = def.style === "bass" ? "triangle" : "sine";
-          osc.frequency.setValueAtTime(this.midiToFreq(note), now);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(vol * 0.22, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.28, (stepMs / 1000) * 0.85));
-          osc.connect(gain);
-          gain.connect(this.masterGain);
-          osc.start(now);
-          osc.stop(now + Math.min(0.3, (stepMs / 1000) * 0.9));
-          step++;
-        };
-
-        tick();
-        const timer = setInterval(tick, stepMs);
-        this.loopTimers.set(pad.id, timer);
-        updateAudioEngineStatus();
-      }
-
-      stopLoopPad(padId) {
-        const timer = this.loopTimers.get(padId);
-        if (timer) {
-          clearInterval(timer);
-          this.loopTimers.delete(padId);
-        }
-        const bufEntry = this.loopBufferNodes.get(padId);
-        if (bufEntry) {
-          try {
-            bufEntry.src.stop();
-            bufEntry.src.disconnect();
-            bufEntry.gain.disconnect();
-          } catch (_) {}
-          this.loopBufferNodes.delete(padId);
-        }
-        updateAudioEngineStatus();
-      }
-
-      stopAllLoops() {
-        Array.from(this.loopTimers.keys()).forEach((id) => this.stopLoopPad(id));
-        Array.from(this.loopBufferNodes.keys()).forEach((id) => this.stopLoopPad(id));
-        state.loopPads.forEach((p) => { p.playing = false; });
-        updateAudioEngineStatus();
-      }
-
-      restartActiveLoopsWithBpm() {
-        state.loopPads.forEach((p) => {
-          if (p.playing) this.startLoopPad(p);
-        });
-      }
-
-      panicAll() {
-        this.sustainedKeys.clear();
-        this.activeVoices.forEach((v) => v.stopFn(true));
-        this.activeVoices.clear();
-        this.stopAllInfinitePads();
-        this.stopAllLoops();
-        updateAudioEngineStatus();
-      }
-    }
-
-    const synthAudio = new StageAudioEngine();
-
-    function updateAudioEngineStatus() {
-      const badge = document.getElementById("audioEngineBadge");
-      const specs = document.getElementById("audioSpecsSummary");
-      const ctx = synthAudio.ctx;
-      const sr = ctx ? `${Math.round((ctx.sampleRate / 1000) * 10) / 10}kHz` : "48kHz";
-      const stateTxt = ctx ? ctx.state.toUpperCase() : "STANDBY";
-      const activeCount =
-        synthAudio.activeVoices.size +
-        synthAudio.infinitePadNodes.size +
-        synthAudio.loopTimers.size +
-        synthAudio.loopBufferNodes.size;
-      if (badge) badge.textContent = `ÁUDIO: ${stateTxt} (${activeCount})`;
-      if (specs) specs.textContent = `Placa/Motor: Web Audio • ${sr} • Vozes/Pads: ${activeCount}`;
-    }
-
-    function executeEmergencyPanic() {
-      Array.from(pointerTracker.keys()).forEach((pid) => releasePointerById(pid));
-      synthAudio.panicAll();
-      callNativeBridge("panic");
-      renderMk4Pads();
-      updateAudioEngineStatus();
-      const badge = document.getElementById("liveNoteBadge");
-      if (badge) badge.textContent = "NOTA: —";
-      setActivity("PANIC: TODO ÁUDIO CORTADO");
-    }
-
-    function toggleSustain() {
-      state.sustainOn = !state.sustainOn;
-      if (!state.sustainOn) synthAudio.releaseSustainedForPrefix("main-");
-      callNativeBridge("setSustain", state.sustainOn);
-      applyViewState();
-      setActivity(state.sustainOn ? "Sustain ON" : "Sustain OFF");
-    }
-
-    function releaseAllNotesAndPads() {
-      Array.from(pointerTracker.keys()).forEach((pid) => releasePointerById(pid));
-      synthAudio.releaseSustainedForPrefix("main-");
-      synthAudio.activeVoices.forEach((v) => v.stopFn(false));
-      synthAudio.activeVoices.clear();
-      updateAudioEngineStatus();
-      setActivity("Notas liberadas");
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
     }
 
     const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    function midiToLabel(midi) {
+    function midiToName(midi) {
       return `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
     }
 
-    const MAIN_49_NOTES = [];
-    for (let m = 36; m <= 84; m++) {
-      MAIN_49_NOTES.push({
-        midi: m,
-        label: midiToLabel(m),
-        isBlack: [1, 3, 6, 8, 10].includes(m % 12)
+    function enforcePolyphonyCap() {
+      while (audio.voices.size >= state.maxPolyphony) {
+        const oldestKey = audio.voices.keys().next().value;
+        if (oldestKey === undefined) break;
+        stopVoice(oldestKey, true);
+      }
+    }
+
+    function startVoice(keyId, midi, waveOverride = null, gainScale = 1) {
+      ensureAudio();
+      if (audio.voices.has(keyId)) {
+        stopVoice(keyId, true);
+      }
+      enforcePolyphonyCap();
+
+      const now = audio.ctx.currentTime;
+      const freq = midiToFreq(midi);
+      const activeChannels = waveOverride
+        ? [{ wave: waveOverride, gain: 0.7 }]
+        : state.channels.filter(c => c.enabled && c.gain > 0.001);
+
+      const groupGain = audio.ctx.createGain();
+      groupGain.gain.setValueAtTime(0.0001, now);
+      groupGain.gain.linearRampToValueAtTime(Math.min(0.85, 0.35 * gainScale), now + 0.012);
+      groupGain.connect(audio.master);
+
+      const oscs = activeChannels.map(ch => {
+        const osc = audio.ctx.createOscillator();
+        const chGain = audio.ctx.createGain();
+        osc.type = ch.wave;
+        osc.frequency.setValueAtTime(freq, now);
+        chGain.gain.setValueAtTime(ch.gain * 0.45, now);
+        osc.connect(chGain);
+        chGain.connect(groupGain);
+        osc.start(now);
+        return osc;
       });
+
+      audio.voices.set(keyId, { oscs, groupGain, midi, released: false });
+      const readout = document.getElementById("noteReadout");
+      if (readout) readout.textContent = `NOTA: ${midiToName(midi)}`;
     }
 
-    function getAudibleSimultaneousSlots() {
-      return state.slots.filter((s) => s.active && s.vol > 0);
-    }
-
-    function findNoteElementAtPoint(stripEl, clientX, clientY) {
-      const els = document.elementsFromPoint(clientX, clientY);
-      for (const el of els) {
-        if (el && el.dataset && el.dataset.midi && el.dataset.isBlack === "true" && stripEl.contains(el)) {
-          return el;
-        }
-      }
-      for (const el of els) {
-        if (el && el.dataset && el.dataset.midi && stripEl.contains(el)) {
-          return el;
-        }
-      }
-      return null;
-    }
-
-    function setKeyVisualPressed(midi, isTd, pressed) {
-      const sel = isTd ? `#tdPianoStrip [data-midi="${midi}"]` : `#mainPianoStrip [data-midi="${midi}"]`;
-      document.querySelectorAll(sel).forEach((el) => el.classList.toggle("is-pressed", pressed));
-    }
-
-    function triggerNoteOnForSource(midi, isTd) {
-      const badge = document.getElementById("liveNoteBadge");
-      if (badge) badge.textContent = `NOTA: ${midiToLabel(midi)}`;
-
-      if (isTd) {
-        synthAudio.noteOn("td", 0, midi, 0.85, state.tdTimbre, state.tdVol / 100);
-        setKeyVisualPressed(midi, true, true);
+    function stopVoice(keyId, immediate = false) {
+      const voice = audio.voices.get(keyId);
+      if (!voice || !audio.ctx) return;
+      if (!immediate && state.sustain) {
+        voice.released = true;
+        audio.sustainedNotes.add(keyId);
         return;
       }
-
-      getAudibleSimultaneousSlots().forEach((slot) => {
-        synthAudio.noteOn("main", slot.id, midi, 0.85, slot.timbre, slot.vol / 100);
-      });
-      setKeyVisualPressed(midi, false, true);
-    }
-
-    function triggerNoteOffForSource(midi, isTd) {
-      if (isTd) {
-        synthAudio.noteOff("td", 0, midi, state.tdSustainOn);
-        setKeyVisualPressed(midi, true, false);
-        return;
-      }
-
-      state.slots.forEach((slot) => {
-        const card = document.createElement("div");
-        card.className = `glass-slot layer-card ${slot.id === state.markedSlotId ? "is-marked" : ""}`;
-
-        const topWrap = document.createElement("div");
-        topWrap.className = "tm-ch-top";
-
-        const metaRow = document.createElement("div");
-        metaRow.className = "tm-ch-meta";
-
-        const markBtn = document.createElement("button");
-        markBtn.type = "button";
-        markBtn.className = "mono btn-pill";
-        markBtn.dataset.markSlotBtn = "true";
-        markBtn.style.cssText = "padding:3px 7px;font-size:9px;";
-        markBtn.textContent = `${slot.id === state.markedSlotId ? "★ " : ""}${slot.name}`;
-        markBtn.addEventListener("click", () => {
-          state.markedSlotId = slot.id;
-          renderAllSections();
-        });
-
-        const midiBtn = document.createElement("button");
-        midiBtn.type = "button";
-        midiBtn.className = "mono btn-pill";
-        midiBtn.style.cssText = "padding:3px 7px;font-size:9px;color:var(--accent-2);";
-        midiBtn.textContent = `CC${slot.midiCc}`;
-        midiBtn.addEventListener("click", () => openMidiLearnModal("slot", slot.id));
-
-        metaRow.appendChild(markBtn);
-        metaRow.appendChild(midiBtn);
-
-        const muteBtn = document.createElement("button");
-        muteBtn.type = "button";
-        muteBtn.className = "mono btn-pill tm-ch-power-btn";
-        muteBtn.textContent = slot.active ? "ON" : "MUTE";
-        muteBtn.addEventListener("click", () => {
-          slot.active = !slot.active;
-          renderAllSections();
-        });
-
-        topWrap.appendChild(metaRow);
-        topWrap.appendChild(muteBtn);
-
-        const stripBox = document.createElement("div");
-        stripBox.className = "tm-ch-strip";
-
-        const volLbl = document.createElement("span");
-        volLbl.className = "mono tm-ch-pct";
-        volLbl.dataset.slotVolLbl = "true";
-        volLbl.textContent = `${slot.vol}%`;
-
-        const faderArea = document.createElement("div");
-        faderArea.className = "tm-ch-fader-area";
-
-        const ledRow = document.createElement("div");
-        ledRow.className = "tm-v-meter";
-        for (let i = 0; i < 8; i++) {
-          const pip = document.createElement("div");
-          const lit = slot.active && slot.vol > (i * 12);
-          pip.className = `led-pip ${lit ? "is-lit" : ""} ${i >= 6 ? "is-hot" : ""}`;
-          ledRow.appendChild(pip);
-        }
-
-        const barTrack = document.createElement("div");
-        barTrack.className = "tm-v-fader-track";
-
-        const barFill = document.createElement("div");
-        barFill.className = "tm-v-fader-fill";
-        barFill.style.height = `${slot.vol}%`;
-        barTrack.appendChild(barFill);
-
-        faderArea.appendChild(ledRow);
-        faderArea.appendChild(barTrack);
-
-        stripBox.appendChild(volLbl);
-        stripBox.appendChild(faderArea);
-
-        const bottomWrap = document.createElement("div");
-        bottomWrap.className = "tm-ch-bottom";
-
-        const knobRow = document.createElement("div");
-        knobRow.className = "layer-knob-row";
-
-        const dial = document.createElement("div");
-        dial.className = "layer-knob-dial";
-        const pointer = document.createElement("div");
-        pointer.className = "layer-knob-pointer";
-        pointer.style.transform = `rotate(${-135 + (slot.vol / 100) * 270}deg)`;
-        dial.appendChild(pointer);
-
-        attachVerticalKnobDrag(
-          stripBox,
-          () => slot.vol,
-          (v) => {
-            slot.vol = v;
-            volLbl.textContent = `${v}%`;
-            applyRealtimeVolume(slot.id);
-            barFill.style.height = `${v}%`;
-            pointer.style.transform = `rotate(${-135 + (v / 100) * 270}deg)`;
-            updateMarkedBadge();
-          },
-          (engaged) => {
-            card.classList.toggle("is-volume-expanding", engaged);
-            state.engagedSlotId = engaged ? slot.id : null;
-            card.classList.toggle("is-knob-engaged", engaged);
-          }
-        );
-
-        knobRow.appendChild(dial);
-
-        const sel = document.createElement("select");
-        sel.className = "mono slot-timbre-select";
-        TIMBRE_PRESETS.forEach((p) => {
-          const opt = document.createElement("option");
-          opt.value = p.name;
-          opt.textContent = p.name;
-          if (p.name === slot.timbre) opt.selected = true;
-          sel.appendChild(opt);
-        });
-        const impOpt = document.createElement("option");
-        impOpt.value = IMPORT_OPTION_VALUE;
-        impOpt.textContent = "+ Importar .SF2 / Áudio...";
-        sel.appendChild(impOpt);
-
-        sel.addEventListener("change", () => {
-          if (sel.value === IMPORT_OPTION_VALUE) {
-            state.pendingImportSlotId = slot.id;
-            state.tdImportTarget = false;
-            document.getElementById("timbreFileInput").click();
-            sel.value = slot.timbre;
-            return;
-          }
-          slot.timbre = sel.value;
-          renderAllSections();
-        });
-
-        bottomWrap.appendChild(knobRow);
-        bottomWrap.appendChild(sel);
-
-        card.appendChild(topWrap);
-        card.appendChild(stripBox);
-        card.appendChild(bottomWrap);
-
-        grid.appendChild(card);
-      });
-    }
-
-    function renderMk4Pads() {
-      const infGrid = document.getElementById("infinitePadsGrid");
-      if (infGrid) {
-        infGrid.innerHTML = "";
-        state.infinitePads.forEach((pad) => {
-          const card = document.createElement("div");
-          card.className = `mk4-pad-card ${pad.latched ? "is-latched is-triggered" : ""}`;
-
-          const trigBtn = document.createElement("button");
-          trigBtn.type = "button";
-          trigBtn.className = "mk4-pad-trigger-btn";
-          trigBtn.innerHTML = `
-            <span class="mono" style="font-size:11px;font-weight:900;">${pad.padTitle} • OCT ${state.infiniteOctave}</span>
-            <span class="mono" style="font-size:9px;opacity:0.85;">${pad.latched ? "∞ TOCANDO" : pad.soundName} • ${pad.vol}%</span>
-          `;
-          trigBtn.addEventListener("click", () => {
-            pad.latched = !pad.latched;
-            if (pad.latched) {
-              synthAudio.startInfinitePad(pad);
-              setActivity(`Pad Infinito ${pad.padTitle} ON`);
-            } else {
-              synthAudio.stopInfinitePad(pad.id);
-              setActivity(`Pad Infinito ${pad.padTitle} OFF`);
-            }
-            renderMk4Pads();
-          });
-
-          const sel = document.createElement("select");
-          sel.className = "mono pad-sound-select";
-          INFINITE_LIBRARY.forEach((item) => {
-            const opt = document.createElement("option");
-            opt.value = item.id;
-            opt.textContent = item.label;
-            if (item.id === pad.soundId) opt.selected = true;
-            sel.appendChild(opt);
-          });
-          const impOpt = document.createElement("option");
-          impOpt.value = IMPORT_OPTION_VALUE;
-          impOpt.textContent = "+ Importar Pad...";
-          sel.appendChild(impOpt);
-
-          sel.addEventListener("change", () => {
-            if (sel.value === IMPORT_OPTION_VALUE) {
-              state.pendingImportPadCategory = "infinite";
-              state.pendingImportPadId = pad.id;
-              document.getElementById("padSoundFileInput").click();
-              sel.value = pad.soundId;
-              return;
-            }
-            const found = INFINITE_LIBRARY.find((x) => x.id === sel.value);
-            if (found) {
-              pad.soundId = found.id;
-              pad.soundName = found.label;
-              pad.audioBuffer = null;
-              if (pad.latched) synthAudio.startInfinitePad(pad);
-              renderMk4Pads();
-            }
-          });
-
-          card.appendChild(trigBtn);
-          card.appendChild(sel);
-          infGrid.appendChild(card);
-        });
-      }
-
-      const drumGrid = document.getElementById("drumPadsGrid");
-      if (drumGrid) {
-        drumGrid.innerHTML = "";
-        state.drumPads.forEach((pad) => {
-          const card = document.createElement("div");
-          card.className = "mk4-pad-card";
-
-          const trigBtn = document.createElement("button");
-          trigBtn.type = "button";
-          trigBtn.className = "mk4-pad-trigger-btn";
-          trigBtn.innerHTML = `
-            <span class="mono" style="font-size:11px;font-weight:900;">${pad.padTitle}</span>
-            <span class="mono" style="font-size:9px;opacity:0.85;">${pad.soundName} • ${pad.vol}%</span>
-          `;
-          trigBtn.addEventListener("pointerdown", (e) => {
-            e.preventDefault();
-            card.classList.add("is-triggered");
-            synthAudio.playDrumPad(pad);
-            setActivity(`Drum: ${pad.soundName}`);
-          });
-          const clearTrig = () => card.classList.remove("is-triggered");
-          trigBtn.addEventListener("pointerup", clearTrig);
-          trigBtn.addEventListener("pointerleave", clearTrig);
-          trigBtn.addEventListener("pointercancel", clearTrig);
-
-          const sel = document.createElement("select");
-          sel.className = "mono pad-sound-select";
-          DRUM_LIBRARY.forEach((item) => {
-            const opt = document.createElement("option");
-            opt.value = item.id;
-            opt.textContent = item.label;
-            if (item.id === pad.soundId) opt.selected = true;
-            sel.appendChild(opt);
-          });
-          const impOpt = document.createElement("option");
-          impOpt.value = IMPORT_OPTION_VALUE;
-          impOpt.textContent = "+ Importar Drum...";
-          sel.appendChild(impOpt);
-
-          sel.addEventListener("change", () => {
-            if (sel.value === IMPORT_OPTION_VALUE) {
-              state.pendingImportPadCategory = "drum";
-              state.pendingImportPadId = pad.id;
-              document.getElementById("padSoundFileInput").click();
-              sel.value = pad.soundId;
-              return;
-            }
-            const found = DRUM_LIBRARY.find((x) => x.id === sel.value);
-            if (found) {
-              pad.soundId = found.id;
-              pad.soundName = found.label;
-              pad.audioBuffer = null;
-              renderMk4Pads();
-            }
-          });
-
-          card.appendChild(trigBtn);
-          card.appendChild(sel);
-          drumGrid.appendChild(card);
-        });
-      }
-
-      const loopGrid = document.getElementById("loopsPadsGrid");
-      if (loopGrid) {
-        loopGrid.innerHTML = "";
-        state.loopPads.forEach((pad) => {
-          const card = document.createElement("div");
-          card.className = `mk4-pad-card ${pad.playing ? "is-latched is-triggered" : ""}`;
-
-          const trigBtn = document.createElement("button");
-          trigBtn.type = "button";
-          trigBtn.className = "mk4-pad-trigger-btn";
-          trigBtn.innerHTML = `
-            <span class="mono" style="font-size:11px;font-weight:900;">${pad.padTitle}</span>
-            <span class="mono" style="font-size:9px;opacity:0.85;">${pad.playing ? "▶ EM LOOP" : pad.soundName} • ${state.loopBpm} BPM</span>
-          `;
-          trigBtn.addEventListener("click", () => {
-            pad.playing = !pad.playing;
-            if (pad.playing) {
-              synthAudio.startLoopPad(pad);
-              setActivity(`Loop ${pad.padTitle} ativo (${state.loopBpm} BPM)`);
-            } else {
-              synthAudio.stopLoopPad(pad.id);
-              setActivity(`Loop ${pad.padTitle} parado`);
-            }
-            renderMk4Pads();
-          });
-
-          const sel = document.createElement("select");
-          sel.className = "mono pad-sound-select";
-          LOOP_LIBRARY.forEach((item) => {
-            const opt = document.createElement("option");
-            opt.value = item.id;
-            opt.textContent = item.label;
-            if (item.id === pad.soundId) opt.selected = true;
-            sel.appendChild(opt);
-          });
-          const impOpt = document.createElement("option");
-          impOpt.value = IMPORT_OPTION_VALUE;
-          impOpt.textContent = "+ Importar Loop...";
-          sel.appendChild(impOpt);
-
-          sel.addEventListener("change", () => {
-            if (sel.value === IMPORT_OPTION_VALUE) {
-              state.pendingImportPadCategory = "loop";
-              state.pendingImportPadId = pad.id;
-              document.getElementById("padSoundFileInput").click();
-              sel.value = pad.soundId;
-              return;
-            }
-            const found = LOOP_LIBRARY.find((x) => x.id === sel.value);
-            if (found) {
-              pad.soundId = found.id;
-              pad.soundName = found.label;
-              pad.audioBuffer = null;
-              if (pad.playing) synthAudio.startLoopPad(pad);
-              renderMk4Pads();
-            }
-          });
-
-          card.appendChild(trigBtn);
-          card.appendChild(sel);
-          loopGrid.appendChild(card);
-        });
-      }
-
-      const infOctLbl = document.getElementById("infOctaveLabel");
-      if (infOctLbl) infOctLbl.textContent = `${state.infiniteOctave}`;
-      const bpmLbl = document.getElementById("loopBpmLabel");
-      if (bpmLbl) bpmLbl.textContent = `${state.loopBpm}`;
-    }
-
-    function updateMarkedBadge() {
-      const marked = getMarkedSlot();
-      const badge = document.getElementById("markedLayerSummaryBadge");
-      if (badge && marked) {
-        badge.textContent = `★ MARCADO: ${marked.name} (${marked.vol}%)`;
-      }
-      const activeCount = state.slots.filter((s) => s.active).length;
-      const sumEl = document.getElementById("pianoVisualLayersSummary");
-      if (sumEl) sumEl.textContent = `CAMADAS ATIVAS: ${activeCount}`;
-      const chipsEl = document.getElementById("visActiveLayersChips");
-      if (chipsEl) {
-        const activeNames = state.slots.filter((s) => s.active).map((s) => s.name);
-        chipsEl.textContent = activeNames.length ? activeNames.join(" • ") : "NENHUMA ATIVA";
-      }
-    }
-
-    function openStageSection(mode) {
-  if (!mode || mode === "piano" || mode === "keys-hbt") {
-    state.viewMode = "piano";
-    state.titleDrawerOpen = false;
-  } else {
-    state.viewMode = mode;
-    if (mode === "config") state.titleDrawerOpen = true;
-  }
-  applyViewState();
-  if (typeof renderAllSections === "function") renderAllSections();
-  if (typeof renderMainKeyboard === "function") renderMainKeyboard();
-  if (state.tecladoDoisOpen && typeof renderTecladoDoisKeyboard === "function") renderTecladoDoisKeyboard();
-}
-
-
-
-function enforceLivePolyphonyCap(audioObj, maxVoices = 24) {
-  try {
-    if (!audioObj || !audioObj.activeVoices) return;
-    const entries = audioObj.activeVoices instanceof Map
-      ? Array.from(audioObj.activeVoices.entries())
-      : Object.entries(audioObj.activeVoices);
-    if (entries.length <= maxVoices) return;
-    const overflow = entries.length - maxVoices;
-    for (let i = 0; i < overflow; i++) {
-      const [k, v] = entries[i];
-      if (String(k).includes("pad") || String(k).includes("loop")) continue;
-      if (v && typeof v.stop === "function") v.stop(true);
-      else if (typeof audioObj.stopVoice === "function") audioObj.stopVoice(k, true);
-    }
-  } catch (_) {}
-}
-
-function applyRealtimeVolume(slotId) {
-  try {
-    if (typeof state === "undefined" || !Array.isArray(state.slots)) return;
-    const slot = state.slots.find((s) => s.id === slotId);
-    if (!slot) return;
-    const targetGain = Math.max(0.0001, Math.min(1, (Number(slot.vol ?? 80) / 100) * 0.85));
-    const ctx = typeof synthAudio !== "undefined" && synthAudio.ctx ? synthAudio.ctx : null;
-    if (ctx && synthAudio.masterGain) {
-      synthAudio.masterGain.gain.setTargetAtTime(
-        Math.max(0.15, Math.min(1, (state.masterVol ?? 90) / 100)),
-        ctx.currentTime,
-        0.015
-      );
-    }
-    if (typeof slot._liveGainNode !== "undefined" && slot._liveGainNode && ctx) {
-      slot._liveGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.015);
-    }
-  } catch (_) {}
-}
-
-function applyViewState() {
-      document.querySelectorAll(".nav-mode-btn").forEach((btn) => {
-        btn.classList.toggle("is-active", btn.dataset.viewMode === state.viewMode);
-      });
-
-      const drawer = document.getElementById("appTitleDrawer");
-      if (drawer) drawer.classList.toggle("is-open", state.titleDrawerOpen);
-
-      const mainKb = document.getElementById("mainKeyboardSection");
-      const slotsSec = document.getElementById("slotsSection");
-      const padSec = document.getElementById("padSection");
-
-      if (mainKb) mainKb.style.display = state.viewMode === "piano" ? "flex" : "none";
-      if (slotsSec) slotsSec.style.display = state.viewMode === "knob" ? "flex" : "none";
-      if (padSec) padSec.style.display = state.viewMode === "pad" ? "flex" : "none";
-
-      const visBtn = document.getElementById("pianoVisualToggleBtn");
-      const visPanel = document.getElementById("pianoVisualPanel");
-      if (visBtn) {
-        visBtn.classList.toggle("is-active", state.pianoVisualOpen);
-        visBtn.setAttribute("aria-expanded", String(state.pianoVisualOpen));
-      }
-      if (visPanel) visPanel.classList.toggle("is-open", state.pianoVisualOpen);
-
-      const slideBtn = document.getElementById("slideToggleBtn");
-      if (slideBtn) {
-        slideBtn.textContent = `DESLIZE: ${state.slideEnabled ? "ON" : "OFF"}`;
-        slideBtn.classList.toggle("btn-accent", state.slideEnabled);
-      }
-
-      const susText = `SUS: ${state.sustainOn ? "ON" : "OFF"}`;
-      ["drawerSusBtn", "visSusBtn"].forEach((id) => {
-        const b = document.getElementById(id);
-        if (b) {
-          b.textContent = susText;
-          b.classList.toggle("btn-accent", state.sustainOn);
-        }
-      });
-
-      document.querySelectorAll(".pad-subtab-btn").forEach((btn) => {
-        const active = btn.dataset.padSubtab === state.padSubtab;
-        btn.classList.toggle("is-active", active);
-        btn.setAttribute("aria-selected", String(active));
-      });
-      const pInf = document.getElementById("padInfinitePanel");
-      const pDrum = document.getElementById("padDrumPanel");
-      const pLoop = document.getElementById("padLoopPanel");
-      if (pInf) pInf.classList.toggle("is-active-panel", state.padSubtab === "infinite");
-      if (pDrum) pDrum.classList.toggle("is-active-panel", state.padSubtab === "drum");
-      if (pLoop) pLoop.classList.toggle("is-active-panel", state.padSubtab === "loop");
-
-      updateMarkedBadge();
-    }
-
-    function renderAllSections() {
-      renderThemeSelectorUI();
-      applyViewState();
-      renderMainKeyboard();
-      renderPianoMiniKnobs();
-      renderSlotsGrid();
-      renderMk4Pads();
-      if (state.tecladoDoisOpen) renderTecladoDoisKeyboard();
-      updateAudioEngineStatus();
-    }
-
-    function openMidiLearnModal(kind, id) {
-      const modal = document.getElementById("midiLearnModal");
-      if (!modal) return;
-      state.midiLearnTarget = { kind, id };
-      state.midiLearnActive = false;
-      const learnBtn = document.getElementById("learnMidiBtn");
-      if (learnBtn) learnBtn.textContent = "APRENDER NO TECLADO";
-
-      if (kind === "slot") {
-        const slot = state.slots.find((s) => s.id === id);
-        if (!slot) return;
-        document.getElementById("midiModalSubtitle").textContent = `CAMADA: ${slot.name}`;
-        document.getElementById("midiModalVolSlider").value = String(slot.vol);
-        document.getElementById("midiModalVolVal").textContent = `${slot.vol}%`;
-        document.getElementById("midiCcInput").value = String(slot.midiCc ?? 7);
-        document.getElementById("midiChanSelect").value = String(slot.midiChannel || "ALL");
-      } else {
-        const pad = getAllPadsFlat().find((p) => p.id === id);
-        if (!pad) return;
-        document.getElementById("midiModalSubtitle").textContent = `PAD: ${pad.padTitle}`;
-        document.getElementById("midiModalVolSlider").value = String(pad.vol);
-        document.getElementById("midiModalVolVal").textContent = `${pad.vol}%`;
-        document.getElementById("midiCcInput").value = String(pad.midiCc ?? 36);
-        document.getElementById("midiChanSelect").value = String(pad.midiChannel || "ALL");
-      }
-
-      document.getElementById("midiLearnFeedback").textContent = "Toque em APRENDER NO TECLADO ou ajuste CC/Canal.";
-      modal.classList.add("is-open");
-    }
-
-    function closeMidiLearnModal() {
-      state.midiLearnActive = false;
-      state.midiLearnTarget = null;
-      const modal = document.getElementById("midiLearnModal");
-      if (modal) modal.classList.remove("is-open");
-    }
-
-    function openTimbrePickerModal(slotId) {
-      const slot = state.slots.find((s) => s.id === slotId) || getMarkedSlot();
-      if (!slot) return;
-      state.pendingImportSlotId = slot.id;
-      const modal = document.getElementById("timbrePickerModal");
-      const sub = document.getElementById("timbreModalSubtitle");
-      const list = document.getElementById("importedTimbresList");
-      if (!modal || !list) return;
-
-      if (sub) sub.textContent = `CAMADA ATIVA: ${slot.name} (${slot.timbre})`;
-      list.innerHTML = "";
-
-      TIMBRE_PRESETS.forEach((p) => {
-        const row = document.createElement("button");
-        row.type = "button";
-        row.className = "mono btn-pill";
-        row.style.cssText = `justify-content:space-between;padding:8px 12px;font-size:10px;${slot.timbre === p.name ? "border-color:var(--accent);color:var(--accent);" : ""}`;
-        row.innerHTML = `<span>${p.name}</span><span>${p.imported ? ".SF2/ÁUDIO" : "NATIVO"}</span>`;
-        row.addEventListener("click", () => {
-          slot.timbre = p.name;
-          closeTimbrePickerModal();
-          renderAllSections();
-          setActivity(`${slot.name}: ${p.name}`);
-        });
-        list.appendChild(row);
-      });
-
-      modal.classList.add("is-open");
-    }
-
-    function closeTimbrePickerModal() {
-      const modal = document.getElementById("timbrePickerModal");
-      if (modal) modal.classList.remove("is-open");
-    }
-
-    async function handleWebMidiConnect() {
-      if (!navigator.requestMIDIAccess) {
-        syncMidiBadgeText("MIDI: WEB MIDI INDISPONÍVEL", "var(--accent-2)");
-        setActivity("Web MIDI não disponível neste ambiente");
-        return;
-      }
+      const now = audio.ctx.currentTime;
       try {
-        const access = await navigator.requestMIDIAccess({ sysex: false });
-        state.midiAccess = access;
-        const inputs = Array.from(access.inputs.values());
-        const names = inputs.map((i) => i.name || "MIDI In");
-        const sumEl = document.getElementById("midiDevicesSummary");
-        if (sumEl) {
-          sumEl.textContent = names.length ? `Controladores: ${names.join(", ")}` : "Controladores: nenhuma porta ativa";
-        }
-        syncMidiBadgeText(names.length ? `MIDI: ${names[0].slice(0, 18)}` : "MIDI: PRONTO", "var(--accent)");
-
-        inputs.forEach((port) => {
-          port.onmidimessage = (msg) => {
-            const [status, d1, d2] = msg.data || [];
-            if (!status) return;
-            const cmd = status & 0xf0;
-            const ch = (status & 0x0f) + 1;
-            const globalCh = document.getElementById("drawerMidiChannelSelect")?.value || "ALL";
-            if (globalCh !== "ALL" && String(ch) !== String(globalCh)) return;
-
-            if (state.midiLearnActive && state.midiLearnTarget && d1 !== undefined) {
-              document.getElementById("midiCcInput").value = String(d1);
-              document.getElementById("midiLearnFeedback").textContent = `Aprendido CC/Nota ${d1} no Canal ${ch}!`;
-              state.midiLearnActive = false;
-              document.getElementById("learnMidiBtn").textContent = "APRENDER NO TECLADO";
-              return;
-            }
-
-            if (cmd === 0x90 && d2 > 0) {
-              triggerNoteOnForSource(d1, false);
-            } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
-              triggerNoteOffForSource(d1, false);
-            } else if (cmd === 0xb0 && d1 === 64) {
-              state.sustainOn = (d2 >= 64);
-              if (!state.sustainOn) synthAudio.releaseSustainedForPrefix("main-");
-              applyViewState();
-            }
-          };
+        voice.groupGain.gain.cancelScheduledValues(now);
+        voice.groupGain.gain.setTargetAtTime(0.0001, now, immediate ? 0.005 : 0.035);
+      } catch (_) {}
+      setTimeout(() => {
+        voice.oscs.forEach(o => {
+          try { o.stop(); o.disconnect(); } catch (_) {}
         });
-        setActivity("Web MIDI conectado");
-      } catch (_) {
-        syncMidiBadgeText("MIDI: NEGADO / ERRO", "var(--accent-2)");
+        try { voice.groupGain.disconnect(); } catch (_) {}
+      }, immediate ? 20 : 120);
+      audio.voices.delete(keyId);
+      audio.sustainedNotes.delete(keyId);
+    }
+
+    function releaseSustainedVoices() {
+      const keys = Array.from(audio.sustainedNotes);
+      audio.sustainedNotes.clear();
+      keys.forEach(k => stopVoice(k, true));
+    }
+
+    function panicAllAudio() {
+      Array.from(audio.voices.keys()).forEach(k => stopVoice(k, true));
+      stopAllPads();
+      const readout = document.getElementById("noteReadout");
+      if (readout) readout.textContent = "NOTA: -";
+    }
+
+    function applyTheme(themeId) {
+      const t = THEMES.find(x => x.id === themeId) || THEMES[0];
+      state.themeId = t.id;
+      const root = document.documentElement.style;
+      root.setProperty("--bg-0", t.bg0);
+      root.setProperty("--bg-1", t.bg1);
+      root.setProperty("--bg-2", t.bg2);
+      root.setProperty("--accent", t.accent);
+      root.setProperty("--accent-2", t.accent2);
+    }
+
+    function buildKeyboard(containerId, prefix, startMidi, count) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = "";
+
+      const whiteMidis = [];
+      const blackSpecs = [];
+      for (let m = startMidi; m < startMidi + count; m++) {
+        const semitone = m % 12;
+        if ([1, 3, 6, 8, 10].includes(semitone)) {
+          blackSpecs.push({ midi: m, whiteIndexBefore: whiteMidis.length });
+        } else {
+          whiteMidis.push(m);
+        }
+      }
+
+      const totalWhite = whiteMidis.length || 1;
+      whiteMidis.forEach(midi => {
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = "tm-white-key";
+        key.dataset.midi = String(midi);
+        key.textContent = midiToName(midi);
+
+        const id = `${prefix}-${midi}`;
+        key.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          key.classList.add("is-active");
+          startVoice(id, midi, prefix === "p2" ? state.piano2Wave : null);
+        });
+        const endPress = () => {
+          key.classList.remove("is-active");
+          stopVoice(id, false);
+        };
+        key.addEventListener("pointerup", endPress);
+        key.addEventListener("pointercancel", endPress);
+        key.addEventListener("pointerleave", e => {
+          if (e.buttons === 0) endPress();
+        });
+        box.appendChild(key);
+      });
+
+      blackSpecs.forEach(b => {
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = "tm-black-key";
+        key.dataset.midi = String(b.midi);
+        const wPercent = 100 / totalWhite;
+        const leftPercent = b.whiteIndexBefore * wPercent - wPercent * 0.32;
+        key.style.left = `${leftPercent}%`;
+        key.style.width = `${wPercent * 0.64}%`;
+        key.textContent = midiToName(b.midi);
+
+        const id = `${prefix}-${b.midi}`;
+        key.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          e.stopPropagation();
+          key.classList.add("is-active");
+          startVoice(id, b.midi, prefix === "p2" ? state.piano2Wave : null);
+        });
+        const endPress = () => {
+          key.classList.remove("is-active");
+          stopVoice(id, false);
+        };
+        key.addEventListener("pointerup", endPress);
+        key.addEventListener("pointercancel", endPress);
+        key.addEventListener("pointerleave", e => {
+          if (e.buttons === 0) endPress();
+        });
+        box.appendChild(key);
+      });
+    }
+
+    function refreshKeyboards() {
+      const baseMidi = (state.octave + 1) * 12;
+      buildKeyboard("mainKeyboard", "p1", baseMidi, 24);
+      buildKeyboard("secondKeyboard", "p2", baseMidi, 17);
+      const octLbl = document.getElementById("octLabel");
+      if (octLbl) octLbl.textContent = `OIT ${state.octave}`;
+    }
+
+    function openScreen(name) {
+      document.querySelectorAll(".tm-nav-btn").forEach(btn => {
+        btn.classList.toggle("is-active", btn.dataset.open === name);
+      });
+      document.querySelectorAll(".tm-drawer-screen").forEach(sec => {
+        const show = sec.id === `screen-${name}`;
+        sec.classList.toggle("is-open", show);
+        sec.setAttribute("aria-hidden", show ? "false" : "true");
+      });
+      if (name === "knobs") renderKnobsScreen();
+      if (name === "pad") renderPadGrid();
+      if (name === "cena") renderCenaScreen();
+      if (name === "config") renderConfigScreen();
+      if (name === "piano2") refreshKeyboards();
+    }
+
+    function renderKnobsScreen() {
+      const body = document.getElementById("knobsBody");
+      if (!body) return;
+      body.innerHTML = "";
+      state.channels.forEach(ch => {
+        const card = document.createElement("div");
+        card.className = "tm-card";
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <strong>${ch.name}</strong>
+            <button type="button" class="tm-chip-btn ${ch.enabled ? "is-on" : ""}" data-toggle-ch="${ch.id}">
+              ${ch.enabled ? "ATIVO" : "MUTADO"}
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span class="tm-sub">ONDA:</span>
+            <select class="tm-select" data-wave-ch="${ch.id}">
+              <option value="sine" ${ch.wave === "sine" ? "selected" : ""}>Seno (Pad/Sub)</option>
+              <option value="triangle" ${ch.wave === "triangle" ? "selected" : ""}>Triângulo (Piano)</option>
+              <option value="sawtooth" ${ch.wave === "sawtooth" ? "selected" : ""}>Serra (Synth)</option>
+              <option value="square" ${ch.wave === "square" ? "selected" : ""}>Pulso (Lead)</option>
+            </select>
+            <span class="tm-sub" style="min-width:44px;text-align:right;">${Math.round(ch.gain * 100)}%</span>
+          </div>
+          <input type="range" min="0" max="100" value="${Math.round(ch.gain * 100)}" data-gain-ch="${ch.id}" />
+        `;
+        body.appendChild(card);
+      });
+
+      body.querySelectorAll("[data-toggle-ch]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ch = state.channels.find(c => c.id === Number(btn.dataset.toggleCh));
+          if (!ch) return;
+          ch.enabled = !ch.enabled;
+          renderKnobsScreen();
+        });
+      });
+
+      body.querySelectorAll("[data-wave-ch]").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const ch = state.channels.find(c => c.id === Number(sel.dataset.waveCh));
+          if (ch) ch.wave = sel.value;
+        });
+      });
+
+      body.querySelectorAll("[data-gain-ch]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const ch = state.channels.find(c => c.id === Number(inp.dataset.gainCh));
+          if (!ch) return;
+          ch.gain = Number(inp.value) / 100;
+          const lbl = inp.parentElement.querySelectorAll(".tm-sub")[1];
+          if (lbl) lbl.textContent = `${inp.value}%`;
+        });
+      });
+    }
+
+    function stopPadKey(key) {
+      const entry = audio.padNodes.get(key);
+      if (entry) {
+        try {
+          entry.gain.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.02);
+          setTimeout(() => {
+            entry.oscs.forEach(o => { try { o.stop(); o.disconnect(); } catch (_) {} });
+            try { entry.gain.disconnect(); } catch (_) {}
+          }, 90);
+        } catch (_) {}
+        audio.padNodes.delete(key);
       }
     }
 
-    function initEvents() {
-      document.querySelectorAll(".nav-mode-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const mode = btn.dataset.viewMode;
-          if (mode === "keys-hbt") {
-            state.titleDrawerOpen = !state.titleDrawerOpen;
-            if (state.titleDrawerOpen) state.viewMode = "keys-hbt";
-            else if (state.viewMode === "keys-hbt") state.viewMode = "piano";
-          } else {
-            state.viewMode = mode;
-            if (mode !== "keys-hbt") state.titleDrawerOpen = false;
-          }
-          applyViewState();
-        });
-      });
-
-      document.querySelectorAll('[data-panic-trigger="true"]').forEach((btn) => {
-        btn.addEventListener("click", executeEmergencyPanic);
-      });
-
-      document.getElementById("drawerThemeSelect")?.addEventListener("change", (e) => {
-        applyThemeById(e.target.value);
-      });
-
-      document.getElementById("drawerImportBtn")?.addEventListener("click", () => {
-        const marked = getMarkedSlot();
-        state.pendingImportSlotId = marked ? marked.id : 1;
-        state.tdImportTarget = false;
-        document.getElementById("timbreFileInput")?.click();
-      });
-
-      document.getElementById("importTimbreSlotsBtn")?.addEventListener("click", () => {
-        const marked = getMarkedSlot();
-        openTimbrePickerModal(marked ? marked.id : 1);
-      });
-
-      document.getElementById("modalImportTimbreBtn")?.addEventListener("click", () => {
-        document.getElementById("timbreFileInput")?.click();
-      });
-
-      document.getElementById("closeTimbreModalBtn")?.addEventListener("click", closeTimbrePickerModal);
-
-      document.getElementById("addSlotBtn")?.addEventListener("click", () => {
-        const id = state.nextSlotId++;
-        state.slots.push({
-          id,
-          name: `CAMADA ${id}`,
-          timbre: TIMBRE_PRESETS[(id - 1) % TIMBRE_PRESETS.length].name,
-          vol: 75,
-          active: true,
-          midiCc: 70 + id,
-          midiChannel: "ALL",
-          peak: 0
-        });
-        state.markedSlotId = id;
-        renderPianoMiniKnobs();
-        renderSlotsGrid();
-        updateMarkedBadge();
-        setActivity(`Camada ${id} adicionada`);
-      });
-
-      document.getElementById("drawerMidiBtn")?.addEventListener("click", handleWebMidiConnect);
-      document.getElementById("drawerMididLeeBtn")?.addEventListener("click", () => {
-        const marked = getMarkedSlot();
-        if (marked) openMidiLearnModal("slot", marked.id);
-      });
-
-      document.getElementById("drawerAudioResetBtn")?.addEventListener("click", async () => {
-        await synthAudio.resetAudioEngine();
-        setActivity("Motor Web Audio reiniciado");
-      });
-
-      ["drawerSusBtn", "visSusBtn"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("click", toggleSustain);
-      });
-
-      ["drawerReleaseBtn", "visReleaseBtn"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("click", releaseAllNotesAndPads);
-      });
-
-      document.getElementById("pianoVisualToggleBtn")?.addEventListener("click", () => {
-        state.pianoVisualOpen = !state.pianoVisualOpen;
-        applyViewState();
-      });
-
-      document.getElementById("slideToggleBtn")?.addEventListener("click", () => {
-        state.slideEnabled = !state.slideEnabled;
-        applyViewState();
-        renderMainKeyboard();
-        setActivity(`Deslize teclado: ${state.slideEnabled ? "ON" : "OFF"}`);
-      });
-
-      document.getElementById("visSensMinusBtn")?.addEventListener("click", () => {
-        state.slideSensitivity = Math.max(1, state.slideSensitivity - 1);
-        renderMainKeyboard();
-      });
-
-      document.getElementById("visSensPlusBtn")?.addEventListener("click", () => {
-        state.slideSensitivity = Math.min(6, state.slideSensitivity + 1);
-        renderMainKeyboard();
-      });
-
-      document.getElementById("visTecladoDoisBtn")?.addEventListener("click", openTecladoDois);
-      document.getElementById("closeTecladoDoisBtn")?.addEventListener("click", closeTecladoDois);
-
-      document.getElementById("tdSlideBtn")?.addEventListener("click", () => {
-        state.tdSlideEnabled = !state.tdSlideEnabled;
-        renderTecladoDoisKeyboard();
-      });
-
-      document.getElementById("tdSusBtn")?.addEventListener("click", () => {
-        state.tdSustainOn = !state.tdSustainOn;
-        if (!state.tdSustainOn) synthAudio.releaseSustainedForPrefix("td-");
-        renderTecladoDoisKeyboard();
-      });
-
-      document.getElementById("tdCountMinusBtn")?.addEventListener("click", () => {
-        state.tdKeyCount = Math.max(7, state.tdKeyCount - 1);
-        renderTecladoDoisKeyboard();
-      });
-
-      document.getElementById("tdCountPlusBtn")?.addEventListener("click", () => {
-        state.tdKeyCount = Math.min(36, state.tdKeyCount + 1);
-        renderTecladoDoisKeyboard();
-      });
-
-      document.getElementById("tdSizeMinusBtn")?.addEventListener("click", () => {
-        state.tdKeyScale = Math.max(75, state.tdKeyScale - 10);
-        renderTecladoDoisKeyboard();
-      });
-
-      document.getElementById("tdSizePlusBtn")?.addEventListener("click", () => {
-        state.tdKeyScale = Math.min(140, state.tdKeyScale + 10);
-        renderTecladoDoisKeyboard();
-      });
-
-      const tdKnobBox = document.getElementById("tdVolKnobBox");
-      if (tdKnobBox) {
-        attachVerticalKnobDrag(
-          tdKnobBox,
-          () => state.tdVol,
-          (v) => {
-            state.tdVol = v;
-            applyRealtimeVolume();
-            document.getElementById("tdVolLabel").textContent = `${v}%`;
-            const ptr = document.getElementById("tdVolPtr");
-            if (ptr) ptr.style.transform = `rotate(${-135 + (v / 100) * 270}deg)`;
-          }
-        );
+    function stopAllPads() {
+      if (audio.loopTimer) {
+        clearInterval(audio.loopTimer);
+        audio.loopTimer = null;
       }
+      Array.from(audio.padNodes.keys()).forEach(k => stopPadKey(k));
+      renderPadGrid();
+    }
 
-      document.getElementById("tdTimbreSelect")?.addEventListener("change", (e) => {
-        if (e.target.value === IMPORT_OPTION_VALUE) {
-          state.tdImportTarget = true;
-          document.getElementById("timbreFileInput")?.click();
-          e.target.value = state.tdTimbre;
+    function toggleInfinitePad(id, midi) {
+      ensureAudio();
+      const key = `inf-${id}`;
+      if (audio.padNodes.has(key)) {
+        stopPadKey(key);
+        renderPadGrid();
+        return;
+      }
+      const now = audio.ctx.currentTime;
+      const g = audio.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.setTargetAtTime(0.22, now, 0.08);
+      g.connect(audio.master);
+
+      const base = midiToFreq(midi);
+      const oscs = [1, 1.498].map(mult => {
+        const o = audio.ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(base * mult, now);
+        o.connect(g);
+        o.start(now);
+        return o;
+      });
+      audio.padNodes.set(key, { oscs, gain: g });
+      renderPadGrid();
+    }
+
+    function triggerDrumPad(kind) {
+      ensureAudio();
+      const now = audio.ctx.currentTime;
+      const osc = audio.ctx.createOscillator();
+      const g = audio.ctx.createGain();
+      g.connect(audio.master);
+
+      if (kind === "kick") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(135, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+        g.gain.setValueAtTime(0.75, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(g);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } else if (kind === "snare") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.11);
+        g.gain.setValueAtTime(0.42, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(g);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } else if (kind === "hat") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(920, now);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(g);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(340, now);
+        g.gain.setValueAtTime(0.32, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(g);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+    }
+
+    function toggleLoopPad(id, baseMidi) {
+      ensureAudio();
+      const key = `loop-${id}`;
+      if (audio.padNodes.has(key)) {
+        stopPadKey(key);
+        renderPadGrid();
+        return;
+      }
+      stopAllPads();
+      const g = audio.ctx.createGain();
+      g.gain.setValueAtTime(0.24, audio.ctx.currentTime);
+      g.connect(audio.master);
+
+      const pattern = [0, 3, 7, 10];
+      let step = 0;
+      const playStep = () => {
+        if (!audio.padNodes.has(key) || !audio.ctx) return;
+        const now = audio.ctx.currentTime;
+        const midi = baseMidi + state.loopTranspose + pattern[step % pattern.length];
+        const o = audio.ctx.createOscillator();
+        const eg = audio.ctx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(midiToFreq(midi), now);
+        eg.gain.setValueAtTime(0.001, now);
+        eg.gain.linearRampToValueAtTime(0.55, now + 0.015);
+        eg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        o.connect(eg);
+        eg.connect(g);
+        o.start(now);
+        o.stop(now + 0.23);
+        step++;
+      };
+
+      audio.padNodes.set(key, { oscs: [], gain: g });
+      playStep();
+      audio.loopTimer = setInterval(playStep, 260);
+      renderPadGrid();
+    }
+
+    function renderPadGrid() {
+      const grid = document.getElementById("padGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+
+      if (state.activePadTab === "infinito") {
+        const pads = [
+          { id: "c", label: "PAD C INFINITO", midi: 48 },
+          { id: "g", label: "PAD G INFINITO", midi: 55 },
+          { id: "am", label: "PAD Am INFINITO", midi: 57 },
+          { id: "f", label: "PAD F INFINITO", midi: 53 }
+        ];
+        pads.forEach(p => {
+          const isOn = audio.padNodes.has(`inf-${p.id}`);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `tm-pad-btn ${isOn ? "is-playing" : ""}`;
+          btn.innerHTML = `<span>${p.label}</span><span class="tm-sub">${isOn ? "TOCANDO (TOQUE PARA PARAR)" : "LATCH CONTÍNUO"}</span>`;
+          btn.addEventListener("click", () => toggleInfinitePad(p.id, p.midi));
+          grid.appendChild(btn);
+        });
+      } else if (state.activePadTab === "drums") {
+        const drums = [
+          { kind: "kick", label: "KICK / BUMBO", sub: "GRAVE" },
+          { kind: "snare", label: "SNARE / CAIXA", sub: "MÉDIO" },
+          { kind: "hat", label: "HI-HAT", sub: "AGUDO" },
+          { kind: "tom", label: "TOM / PERC", sub: "RÍTMICO" }
+        ];
+        drums.forEach(d => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tm-pad-btn";
+          btn.innerHTML = `<span>${d.label}</span><span class="tm-sub">${d.sub}</span>`;
+          btn.addEventListener("pointerdown", e => {
+            e.preventDefault();
+            btn.classList.add("is-playing");
+            triggerDrumPad(d.kind);
+            setTimeout(() => btn.classList.remove("is-playing"), 130);
+          });
+          grid.appendChild(btn);
+        });
+      } else {
+        const loops = [
+          { id: "l1", label: "LOOP ARP C", midi: 48 },
+          { id: "l2", label: "LOOP ARP G", midi: 55 },
+          { id: "l3", label: "LOOP ARP Am", midi: 57 },
+          { id: "l4", label: "LOOP ARP F", midi: 53 }
+        ];
+        loops.forEach(l => {
+          const isOn = audio.padNodes.has(`loop-${l.id}`);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `tm-pad-btn ${isOn ? "is-playing" : ""}`;
+          btn.innerHTML = `<span>${l.label}</span><span class="tm-sub">TOM ${state.loopTranspose >= 0 ? "+" : ""}${state.loopTranspose} st</span>`;
+          btn.addEventListener("click", () => toggleLoopPad(l.id, l.midi));
+          grid.appendChild(btn);
+        });
+      }
+    }
+
+    function renderCenaScreen() {
+      const body = document.getElementById("cenaBody");
+      if (!body) return;
+      body.innerHTML = "";
+      state.scenes.forEach((sc, idx) => {
+        const card = document.createElement("div");
+        card.className = "tm-card";
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <strong>${sc.name}</strong>
+              <div class="tm-sub">Oitava ${sc.octave} • Tema ${sc.themeId}</div>
+            </div>
+            <button type="button" class="tm-chip-btn is-on" data-load-scene="${idx}">CARREGAR</button>
+          </div>
+        `;
+        body.appendChild(card);
+      });
+
+      body.querySelectorAll("[data-load-scene]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const sc = state.scenes[Number(btn.dataset.loadScene)];
+          if (!sc) return;
+          applyTheme(sc.themeId);
+          state.octave = sc.octave;
+          sc.chGain.forEach((g, i) => {
+            if (state.channels[i]) {
+              state.channels[i].gain = g;
+              state.channels[i].enabled = g > 0.01;
+            }
+          });
+          refreshKeyboards();
+          openScreen("piano");
+        });
+      });
+    }
+
+    function renderConfigScreen() {
+      const body = document.getElementById("configBody");
+      if (!body) return;
+      body.innerHTML = "";
+
+      const themeCard = document.createElement("div");
+      themeCard.className = "tm-card";
+      themeCard.innerHTML = `<strong>TEMAS VISUAIS (10 OPÇÕES — MESAS DIGITAIS & STEVEN UNIVERSE)</strong><div id="themeGrid" class="tm-grid-2"></div>`;
+      body.appendChild(themeCard);
+
+      const themeGrid = themeCard.querySelector("#themeGrid");
+      THEMES.forEach(t => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tm-pad-btn ${state.themeId === t.id ? "is-playing" : ""}`;
+        btn.style.minHeight = "48px";
+        btn.innerHTML = `<span style="color:${t.accent}">${t.name}</span>`;
+        btn.addEventListener("click", () => {
+          applyTheme(t.id);
+          renderConfigScreen();
+        });
+        themeGrid.appendChild(btn);
+      });
+
+      const audioCard = document.createElement("div");
+      audioCard.className = "tm-card";
+      audioCard.innerHTML = `
+        <strong>ÁUDIO AO VIVO & POLIFONIA</strong>
+        <div style="display:flex;justify-content:space-between;">
+          <span class="tm-sub">GANHO MASTER</span>
+          <span id="masterGainVal" class="tm-sub">${Math.round(state.masterGain * 100)}%</span>
+        </div>
+        <input id="masterGainRange" type="range" min="10" max="120" value="${Math.round(state.masterGain * 100)}" />
+        <div style="display:flex;justify-content:space-between;">
+          <span class="tm-sub">LIMITE DE VOZES</span>
+          <span id="polyVal" class="tm-sub">${state.maxPolyphony} vozes</span>
+        </div>
+        <input id="polyRange" type="range" min="8" max="48" step="2" value="${state.maxPolyphony}" />
+        <div class="tm-quick-group">
+          <button type="button" id="midiStatusBtn" class="tm-chip-btn">CONECTAR MIDI (WEB MIDI)</button>
+          <span id="midiStatusTxt" class="tm-sub">Pronto para controlador</span>
+        </div>
+      `;
+      body.appendChild(audioCard);
+
+      audioCard.querySelector("#masterGainRange").addEventListener("input", e => {
+        state.masterGain = Number(e.target.value) / 100;
+        audioCard.querySelector("#masterGainVal").textContent = `${e.target.value}%`;
+        if (audio.master) applyRealtimeVolume(audio.master, state.masterGain, 0.015);
+      });
+
+      audioCard.querySelector("#polyRange").addEventListener("input", e => {
+        state.maxPolyphony = Number(e.target.value);
+        audioCard.querySelector("#polyVal").textContent = `${state.maxPolyphony} vozes`;
+      });
+
+      audioCard.querySelector("#midiStatusBtn").addEventListener("click", async () => {
+        const txt = audioCard.querySelector("#midiStatusTxt");
+        if (!navigator.requestMIDIAccess) {
+          txt.textContent = "Web MIDI não disponível neste WebView";
           return;
         }
-        state.tdTimbre = e.target.value;
-        const badge = document.getElementById("tdActiveTimbreBadge");
-        if (badge) badge.textContent = `TIMBRE: ${state.tdTimbre}`;
-      });
-
-      document.getElementById("tdAddTimbreBtn")?.addEventListener("click", () => {
-        state.tdImportTarget = true;
-        document.getElementById("timbreFileInput")?.click();
-      });
-
-      const TM_PRESETS_STORAGE_KEY = "tm_timbres_imported_presets_v1";
-      const TM_STATE_STORAGE_KEY = "tm_timbres_saved_state_v1";
-
-      function persistImportedTimbresAndState() {
         try {
-          const importedOnly = TIMBRE_PRESETS.filter((item) => item && item.imported);
-          localStorage.setItem(TM_PRESETS_STORAGE_KEY, JSON.stringify(importedOnly));
-          const snapshot = {
-            markedSlotId: state.markedSlotId,
-            tdTimbre: state.tdTimbre,
-            slots: (state.slots || []).map((s) => ({
-              id: s.id,
-              timbre: s.timbre,
-              vol: s.vol,
-              active: s.active
-            })),
-            padLabels: {
-              drum: (state.drumPads || []).map((x) => ({ id: x.id, soundName: x.soundName })),
-              loop: (state.loopPads || []).map((x) => ({ id: x.id, soundName: x.soundName })),
-              infinite: (state.infinitePads || []).map((x) => ({ id: x.id, soundName: x.soundName }))
-            }
-          };
-          localStorage.setItem(TM_STATE_STORAGE_KEY, JSON.stringify(snapshot));
-        } catch (_) {}
-      }
-
-      function restoreImportedTimbresAndState() {
-        try {
-          const rawPresets = localStorage.getItem(TM_PRESETS_STORAGE_KEY);
-          if (rawPresets) {
-            const parsed = JSON.parse(rawPresets);
-            if (Array.isArray(parsed)) {
-              parsed.forEach((pr) => {
-                if (pr && pr.name && !TIMBRE_PRESETS.some((existing) => existing.name === pr.name)) {
-                  TIMBRE_PRESETS.push({ ...pr, imported: true });
+          const access = await navigator.requestMIDIAccess();
+          const inputs = Array.from(access.inputs.values()).map(i => i.name).filter(Boolean);
+          txt.textContent = inputs.length ? `MIDI: ${inputs.join(", ")}` : "Web MIDI ativo (nenhum cabo detectado)";
+          access.inputs.forEach(input => {
+            input.onmidimessage = msg => {
+              const [status, d1, d2] = msg.data;
+              const cmd = status & 0xf0;
+              if (cmd === 0x90 && d2 > 0) {
+                startVoice(`midi-${d1}`, d1);
+              } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+                stopVoice(`midi-${d1}`, false);
+              } else if (cmd === 0xb0 && d1 === 64) {
+                state.sustain = d2 >= 64;
+                const sBtn = document.getElementById("sustainBtn");
+                if (sBtn) {
+                  sBtn.textContent = `SUSTAIN: ${state.sustain ? "ON" : "OFF"}`;
+                  sBtn.classList.toggle("is-on", state.sustain);
                 }
-              });
-            }
-          }
-          const rawState = localStorage.getItem(TM_STATE_STORAGE_KEY);
-          if (rawState) {
-            const snap = JSON.parse(rawState);
-            if (snap && Array.isArray(snap.slots)) {
-              snap.slots.forEach((savedSlot) => {
-                const found = (state.slots || []).find((s) => s.id === savedSlot.id);
-                if (found && savedSlot.timbre) found.timbre = savedSlot.timbre;
-              });
-            }
-            if (snap && snap.tdTimbre) state.tdTimbre = snap.tdTimbre;
-            if (snap && snap.padLabels) {
-              ["drum", "loop", "infinite"].forEach((catKey) => {
-                const arr = catKey === "drum" ? state.drumPads : catKey === "loop" ? state.loopPads : state.infinitePads;
-                const savedArr = snap.padLabels[catKey] || [];
-                savedArr.forEach((sp) => {
-                  const targetPad = (arr || []).find((item) => item.id === sp.id);
-                  if (targetPad && sp.soundName) targetPad.soundName = sp.soundName;
-                });
-              });
-            }
-          }
-        } catch (_) {}
-      }
-
-      restoreImportedTimbresAndState();
-
-      document.getElementById("timbreFileInput")?.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const cleanName = file.name.replace(/\.[^.]+$/, "").slice(0, 26) || "Custom SF2";
-        let preset = TIMBRE_PRESETS.find((item) => item.name === cleanName);
-        if (!preset) {
-          preset = {
-            id: `custom-${Date.now()}`,
-            name: cleanName,
-            wave: "triangle",
-            detune: 4,
-            cutoff: 2800,
-            attack: 0.02,
-            release: 0.5,
-            imported: true
-          };
-          TIMBRE_PRESETS.push(preset);
-        } else {
-          preset.imported = true;
-        }
-
-        if (state.tdImportTarget) {
-          state.tdTimbre = cleanName;
-          state.tdImportTarget = false;
-        } else {
-          const targetSlot = state.slots.find((s) => s.id === state.pendingImportSlotId) || getMarkedSlot();
-          if (targetSlot) targetSlot.timbre = cleanName;
-        }
-
-        persistImportedTimbresAndState();
-        e.target.value = "";
-        closeTimbrePickerModal();
-        renderAllSections();
-        setActivity(`Timbre salvo e carregado: ${cleanName}`);
-      });
-
-      document.getElementById("padSoundFileInput")?.addEventListener("change", async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const label = file.name.replace(/\.[^.]+$/, "").slice(0, 22) || "Custom Audio";
-        const ctx = synthAudio.ensureContext();
-        let decoded = null;
-        if (ctx) {
-          try {
-            const arrBuf = await file.arrayBuffer();
-            decoded = await ctx.decodeAudioData(arrBuf);
-          } catch (_) {}
-        }
-
-        const cat = state.pendingImportPadCategory;
-        const pid = state.pendingImportPadId;
-        if (cat === "drum") {
-          const p = state.drumPads.find((x) => x.id === pid) || state.drumPads[0];
-          if (p) { p.soundName = label; p.audioBuffer = decoded; }
-        } else if (cat === "loop") {
-          const p = state.loopPads.find((x) => x.id === pid) || state.loopPads[0];
-          if (p) { p.soundName = label; p.audioBuffer = decoded; if (p.playing) synthAudio.startLoopPad(p); }
-        } else {
-          const p = state.infinitePads.find((x) => x.id === pid) || state.infinitePads[0];
-          if (p) { p.soundName = label; p.audioBuffer = decoded; if (p.latched) synthAudio.startInfinitePad(p); }
-        }
-
-        persistImportedTimbresAndState();
-        e.target.value = "";
-        renderMk4Pads();
-        setActivity(`Som salvo e importado: ${label}`);
-      });
-
-      document.querySelectorAll("button").forEach((btn) => {
-        if (btn.dataset.tmImportBound) return;
-        const txt = (btn.textContent || "").trim().toLowerCase();
-        if (txt.includes("importar") && !btn.onclick) {
-          btn.dataset.tmImportBound = "1";
-          btn.addEventListener("click", () => {
-            const isPadContext = Boolean(btn.closest("[id*='pad' i], [class*='pad' i], [id*='drum' i], [id*='loop' i], [id*='infinite' i]"));
-            if (isPadContext) {
-              state.pendingImportPadCategory = state.padSubtab || "infinite";
-              state.pendingImportPadId = (state.infinitePads && state.infinitePads[0] && state.infinitePads[0].id) || null;
-              document.getElementById("padSoundFileInput")?.click();
-            } else {
-              const marked = typeof getMarkedSlot === "function" ? getMarkedSlot() : null;
-              state.pendingImportSlotId = state.pendingImportSlotId || (marked ? marked.id : 1);
-              state.tdImportTarget = false;
-              document.getElementById("timbreFileInput")?.click();
-            }
+                if (!state.sustain) releaseSustainedVoices();
+              }
+            };
           });
+        } catch (_) {
+          txt.textContent = "Acesso MIDI bloqueado ou indisponível";
         }
-      });
-
-      document.querySelectorAll(".pad-subtab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.padSubtab = btn.dataset.padSubtab;
-          applyViewState();
-        });
-      });
-
-      document.getElementById("importPadSoundTopBtn")?.addEventListener("click", () => {
-        state.pendingImportPadCategory = state.padSubtab;
-        state.pendingImportPadId = null;
-        document.getElementById("padSoundFileInput")?.click();
-      });
-
-      document.getElementById("importInfiniteSoundBtn")?.addEventListener("click", () => {
-        state.pendingImportPadCategory = "infinite";
-        state.pendingImportPadId = state.infinitePads[0]?.id || null;
-        document.getElementById("padSoundFileInput")?.click();
-      });
-
-      document.getElementById("importDrumSoundBtn")?.addEventListener("click", () => {
-        state.pendingImportPadCategory = "drum";
-        state.pendingImportPadId = state.drumPads[0]?.id || null;
-        document.getElementById("padSoundFileInput")?.click();
-      });
-
-      document.getElementById("importLoopSoundBtn")?.addEventListener("click", () => {
-        state.pendingImportPadCategory = "loop";
-        state.pendingImportPadId = state.loopPads[0]?.id || null;
-        document.getElementById("padSoundFileInput")?.click();
-      });
-
-      document.getElementById("infOctaveMinusBtn")?.addEventListener("click", () => {
-        state.infiniteOctave = Math.max(1, state.infiniteOctave - 1);
-        state.infinitePads.forEach((p) => { if (p.latched) synthAudio.startInfinitePad(p); });
-        renderMk4Pads();
-      });
-
-      document.getElementById("infOctavePlusBtn")?.addEventListener("click", () => {
-        state.infiniteOctave = Math.min(6, state.infiniteOctave + 1);
-        state.infinitePads.forEach((p) => { if (p.latched) synthAudio.startInfinitePad(p); });
-        renderMk4Pads();
-      });
-
-      document.getElementById("stopInfinitePadsBtn")?.addEventListener("click", () => {
-        synthAudio.stopAllInfinitePads();
-        renderMk4Pads();
-        setActivity("Todos os Pads Infinitos parados");
-      });
-
-      document.getElementById("bpmMinusBtn")?.addEventListener("click", () => {
-        state.loopBpm = Math.max(50, state.loopBpm - 2);
-        synthAudio.restartActiveLoopsWithBpm();
-        renderMk4Pads();
-      });
-
-      document.getElementById("bpmPlusBtn")?.addEventListener("click", () => {
-        state.loopBpm = Math.min(220, state.loopBpm + 2);
-        synthAudio.restartActiveLoopsWithBpm();
-        renderMk4Pads();
-      });
-
-      document.getElementById("stopAllLoopsBtn")?.addEventListener("click", () => {
-        synthAudio.stopAllLoops();
-        renderMk4Pads();
-        setActivity("Todos os loops parados");
-      });
-
-      document.getElementById("closeMidiModalBtn")?.addEventListener("click", closeMidiLearnModal);
-
-      document.getElementById("midiModalVolSlider")?.addEventListener("input", (e) => {
-        const v = parseInt(e.target.value, 10) || 0;
-        document.getElementById("midiModalVolVal").textContent = `${v}%`;
-        const tgt = state.midiLearnTarget;
-        if (!tgt) return;
-        if (tgt.kind === "slot") {
-          const s = state.slots.find((x) => x.id === tgt.id);
-          if (s) s.vol = v;
-        } else {
-          const p = getAllPadsFlat().find((x) => x.id === tgt.id);
-          if (p) p.vol = v;
-        }
-        renderPianoMiniKnobs();
-        renderSlotsGrid();
-        updateMarkedBadge();
-      });
-
-      document.getElementById("midiCcInput")?.addEventListener("change", (e) => {
-        const cc = Math.max(0, Math.min(127, parseInt(e.target.value, 10) || 0));
-        e.target.value = String(cc);
-        const tgt = state.midiLearnTarget;
-        if (!tgt) return;
-        if (tgt.kind === "slot") {
-          const s = state.slots.find((x) => x.id === tgt.id);
-          if (s) s.midiCc = cc;
-        } else {
-          const p = getAllPadsFlat().find((x) => x.id === tgt.id);
-          if (p) p.midiCc = cc;
-        }
-        renderSlotsGrid();
-      });
-
-      document.getElementById("midiChanSelect")?.addEventListener("change", (e) => {
-        const ch = e.target.value;
-        const tgt = state.midiLearnTarget;
-        if (!tgt) return;
-        if (tgt.kind === "slot") {
-          const s = state.slots.find((x) => x.id === tgt.id);
-          if (s) s.midiChannel = ch;
-        } else {
-          const p = getAllPadsFlat().find((x) => x.id === tgt.id);
-          if (p) p.midiChannel = ch;
-        }
-      });
-
-      document.getElementById("learnMidiBtn")?.addEventListener("click", () => {
-        state.midiLearnActive = !state.midiLearnActive;
-        document.getElementById("learnMidiBtn").textContent = state.midiLearnActive ? "AGUARDANDO MIDI..." : "APRENDER NO TECLADO";
-        document.getElementById("midiLearnFeedback").textContent = state.midiLearnActive
-          ? "Mova um knob, pad ou tecla no controlador MIDI..."
-          : "Aprendizado pausado.";
-      });
-
-      document.getElementById("clearMidiBindBtn")?.addEventListener("click", () => {
-        document.getElementById("midiCcInput").value = "0";
-        const tgt = state.midiLearnTarget;
-        if (tgt && tgt.kind === "slot") {
-          const s = state.slots.find((x) => x.id === tgt.id);
-          if (s) s.midiCc = 0;
-        }
-        document.getElementById("midiLearnFeedback").textContent = "CC limpo (0).";
-        renderSlotsGrid();
-      });
-
-      const mainVp = document.getElementById("mainPianoViewport");
-      const mainStrip = document.getElementById("mainPianoStrip");
-      if (mainVp && mainStrip) attachKeyboardPointerHandlers(mainVp, mainStrip, false);
-
-      const tdVp = document.getElementById("tdPianoViewport");
-      const tdStrip = document.getElementById("tdPianoStrip");
-      if (tdVp && tdStrip) attachKeyboardPointerHandlers(tdVp, tdStrip, true);
-
-      window.addEventListener("pointerup", (e) => releasePointerById(e.pointerId));
-      window.addEventListener("pointercancel", (e) => releasePointerById(e.pointerId));
-      window.addEventListener("resize", () => {
-        renderMainKeyboard();
-        if (state.tecladoDoisOpen) renderTecladoDoisKeyboard();
       });
     }
 
-    initEvents();
-    renderAllSections();
+    document.querySelectorAll("[data-open]").forEach(btn => {
+      btn.addEventListener("click", () => openScreen(btn.dataset.open));
+    });
+
+    document.querySelectorAll("[data-back]").forEach(btn => {
+      btn.addEventListener("click", () => openScreen("piano"));
+    });
+
+    document.getElementById("octDownBtn").addEventListener("click", () => {
+      state.octave = Math.max(1, state.octave - 1);
+      refreshKeyboards();
+    });
+
+    document.getElementById("octUpBtn").addEventListener("click", () => {
+      state.octave = Math.min(7, state.octave + 1);
+      refreshKeyboards();
+    });
+
+    document.getElementById("sustainBtn").addEventListener("click", e => {
+      state.sustain = !state.sustain;
+      e.currentTarget.textContent = `SUSTAIN: ${state.sustain ? "ON" : "OFF"}`;
+      e.currentTarget.classList.toggle("is-on", state.sustain);
+      if (!state.sustain) releaseSustainedVoices();
+    });
+
+    document.getElementById("glideBtn").addEventListener("click", e => {
+      state.glide = !state.glide;
+      e.currentTarget.textContent = `DESLIZE: ${state.glide ? "ON" : "OFF"}`;
+      e.currentTarget.classList.toggle("is-on", state.glide);
+    });
+
+    document.getElementById("panicBtn").addEventListener("click", panicAllAudio);
+    document.getElementById("piano2PanicBtn").addEventListener("click", panicAllAudio);
+    document.getElementById("stopAllPadsBtn").addEventListener("click", stopAllPads);
+
+    document.getElementById("piano2WaveSelect").addEventListener("change", e => {
+      state.piano2Wave = e.target.value;
+    });
+
+    document.getElementById("loopTransposeSelect").addEventListener("change", e => {
+      state.loopTranspose = Number(e.target.value);
+      renderPadGrid();
+    });
+
+    document.querySelectorAll("[data-pad-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activePadTab = btn.dataset.padTab;
+        document.querySelectorAll("[data-pad-tab]").forEach(b => b.classList.toggle("is-on", b === btn));
+        renderPadGrid();
+      });
+    });
+
+    applyTheme(state.themeId);
+    refreshKeyboards();
+    renderPadGrid();
   </script>
-
-<style id="tm-piano-dois-stage-v1">
-  html, body {
-    height: 100%;
-    max-height: 100dvh;
-    overflow: hidden;
-  }
-  body.tm-stage-locked {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    overflow: hidden;
-  }
-  #mainKeyboardSection.tm-home-piano-stage {
-    flex: 1 1 auto;
-    min-height: 0;
-    display: flex !important;
-    flex-direction: column;
-    justify-content: space-between;
-    overflow: hidden;
-  }
-  .tm-stage-modal {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 65 !important;
-    display: none !important;
-    flex-direction: column;
-    margin: 0 !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    overflow-y: auto;
-    border-radius: 0 !important;
-  }
-  .tm-stage-modal.is-stage-open {
-    display: flex !important;
-  }
-  .tm-stage-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    backdrop-filter: blur(10px);
-  }
-  .tm-stage-back-btn {
-    cursor: pointer;
-    font-weight: 800;
-  }
-  @media (orientation: landscape) and (max-height: 520px) {
-    .piano-viewport {
-      min-height: 118px !important;
-      height: clamp(118px, 38dvh, 210px) !important;
-    }
-    .piano-mini-knobs-bar {
-      padding: 4px 8px !important;
-      gap: 6px !important;
-    }
-  }
-  @media (orientation: portrait) {
-    .piano-viewport {
-      min-height: 145px !important;
-      height: clamp(145px, 28dvh, 250px) !important;
-    }
-  }
-</style>
-
 </body>
 </html>
