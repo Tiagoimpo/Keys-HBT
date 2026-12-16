@@ -449,6 +449,46 @@ body, .tm-app, main {
   color: #94a3b8;
 }
 
+
+/* TM TIMBRES - Sequencer ao vivo na tela PAD */
+.tm-seq-panel {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.tm-seq-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tm-seq-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.tm-seq-step {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tm-seq-step.is-active {
+  background: rgba(2, 132, 199, 0.35);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+.tm-seq-step.is-playhead {
+  outline: 2px solid #facc15;
+}
+
 </style>
 </head>
 <body>
@@ -505,6 +545,7 @@ body, .tm-app, main {
             <button type="button" class="tm-chip-btn is-on" data-pad-tab="infinito">INFINITO</button>
             <button type="button" class="tm-chip-btn" data-pad-tab="drums">DRUMS</button>
             <button type="button" class="tm-chip-btn" data-pad-tab="loops">LOOPS</button>
+          <button type="button" class="tm-chip-btn" data-pad-tab="sequencer">SEQUENCER</button>
             <span class="tm-sub" style="margin-left:auto;">TOM LOOP:</span>
             <select id="loopTransposeSelect" class="tm-select">
               <option value="-6">-6 st</option>
@@ -526,7 +567,23 @@ body, .tm-app, main {
         </div>
         <div id="padGrid" class="tm-grid-2"></div>
       </div>
-    </section>
+    
+        <div id="tmSeqPanel" class="tm-seq-panel" data-pad-panel="sequencer" style="display:none;">
+          <div class="tm-seq-toolbar">
+            <button type="button" id="seqPlayBtn" class="tm-chip-btn">PLAY SEQ</button>
+            <span class="tm-sub">BPM</span>
+            <input type="number" id="seqBpmInput" min="50" max="220" value="110" style="width:62px;padding:4px 6px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-size:12px;">
+            <select id="seqPatternSelect" class="tm-select">
+              <option value="arpeggio">Arpejo Base</option>
+              <option value="padpulse">Pulso Pad</option>
+              <option value="groove">Groove Ao Vivo</option>
+            </select>
+            <span id="seqStatusLabel" class="tm-live-hint">Pronto para tocar ao vivo</span>
+          </div>
+          <div id="tmSeqGrid" class="tm-seq-grid"></div>
+        </div>
+
+      </section>
 
     <!-- TELA CENA -->
     <section id="screen-cena" class="tm-drawer-screen" aria-hidden="true">
@@ -1287,6 +1344,104 @@ body, .tm-app, main {
     btn.textContent = expanded ? "REDUZIR PIANO" : "EXPANDIR PIANO";
     window.dispatchEvent(new Event("resize"));
   });
+})();
+</script>
+
+
+<script>
+(() => {
+  const panel = document.getElementById("tmSeqPanel");
+  const grid = document.getElementById("tmSeqGrid");
+  const playBtn = document.getElementById("seqPlayBtn");
+  const bpmInput = document.getElementById("seqBpmInput");
+  const patSelect = document.getElementById("seqPatternSelect");
+  const statusEl = document.getElementById("seqStatusLabel");
+  if (!panel || !grid || !playBtn) return;
+
+  const patterns = {
+    arpeggio: [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,1,0,1],
+    padpulse: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+    groove:   [1,0,1,1, 0,1,1,0, 1,0,1,1, 0,1,0,1]
+  };
+
+  let steps = [...patterns.arpeggio];
+  let isPlaying = false;
+  let currentStep = 0;
+  let timerId = null;
+
+  function renderGrid() {
+    grid.innerHTML = "";
+    steps.forEach((on, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tm-seq-step" + (on ? " is-active" : "") + (isPlaying && currentStep === idx ? " is-playhead" : "");
+      btn.textContent = String(idx + 1);
+      btn.addEventListener("click", () => {
+        steps[idx] = steps[idx] ? 0 : 1;
+        renderGrid();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function stopSeq() {
+    isPlaying = false;
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+    }
+    playBtn.classList.remove("is-on");
+    playBtn.textContent = "PLAY SEQ";
+    currentStep = 0;
+    renderGrid();
+    if (statusEl) statusEl.textContent = "Parado";
+  }
+
+  function startSeq() {
+    const bpm = Math.max(50, Math.min(220, parseInt(bpmInput && bpmInput.value || "110", 10) || 110));
+    const stepMs = Math.round((60000 / bpm) / 4);
+    isPlaying = true;
+    playBtn.classList.add("is-on");
+    playBtn.textContent = "STOP SEQ";
+    if (statusEl) statusEl.textContent = "A rodar a " + bpm + " BPM";
+    if (timerId) clearInterval(timerId);
+    renderGrid();
+    timerId = setInterval(() => {
+      currentStep = (currentStep + 1) % steps.length;
+      renderGrid();
+    }, stepMs);
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (isPlaying) stopSeq(); else startSeq();
+  });
+
+  if (patSelect) {
+    patSelect.addEventListener("change", () => {
+      const chosen = patterns[patSelect.value] || patterns.arpeggio;
+      steps = [...chosen];
+      currentStep = 0;
+      renderGrid();
+      if (isPlaying) startSeq();
+    });
+  }
+
+  if (bpmInput) {
+    bpmInput.addEventListener("change", () => {
+      if (isPlaying) startSeq();
+    });
+  }
+
+  document.querySelectorAll("[data-pad-tab]").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      const isSeq = tabBtn.getAttribute("data-pad-tab") === "sequencer";
+      document.querySelectorAll("[data-pad-tab]").forEach((b) => b.classList.remove("is-on"));
+      tabBtn.classList.add("is-on");
+      panel.style.display = isSeq ? "block" : "none";
+    });
+  });
+
+  renderGrid();
 })();
 </script>
 
