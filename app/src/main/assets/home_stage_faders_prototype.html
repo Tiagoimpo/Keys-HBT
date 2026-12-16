@@ -4177,5 +4177,183 @@ window.onNativeSf2Imported = function(slotIdx, fileName) {
 })();
 </script>
 
+
+<script>
+(function(){
+  const TD_SAVED_KEY = "tm_td_imported_timbres_v1";
+
+  function loadTdSaved() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(TD_SAVED_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveTdTimbreName(name) {
+    if (!name) return [];
+    const clean = String(name).trim();
+    if (!clean) return loadTdSaved();
+    const cur = loadTdSaved().filter((x) => x !== clean);
+    cur.unshift(clean);
+    try { localStorage.setItem(TD_SAVED_KEY, JSON.stringify(cur)); } catch (e) {}
+    if (typeof TIMBRE_PRESETS !== "undefined" && Array.isArray(TIMBRE_PRESETS)) {
+      if (!TIMBRE_PRESETS.some((x) => x && x.name === clean)) {
+        TIMBRE_PRESETS.unshift({ name: clean, category: "SF2", imported: true });
+      }
+    }
+    return cur;
+  }
+
+  function injectTdSavedIntoSelect() {
+    const sel = document.getElementById("tdTimbreSelect");
+    if (!sel) return;
+    const saved = loadTdSaved();
+    saved.forEach((name) => {
+      if (!Array.from(sel.options).some((o) => o.value === name)) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.insertBefore(opt, sel.firstChild ? sel.firstChild.nextSibling : null);
+      }
+    });
+    if (typeof state !== "undefined" && state && state.tdTimbre && Array.from(sel.options).some((o) => o.value === state.tdTimbre)) {
+      sel.value = state.tdTimbre;
+    }
+  }
+
+  function triggerTdImport() {
+    if (typeof state !== "undefined" && state) {
+      state.tdImportTarget = true;
+      state.pendingImportSlotId = null;
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.openSf2Picker === "function") {
+      try {
+        window.AndroidBridge.openSf2Picker("td");
+        return;
+      } catch (e) {}
+    }
+    const inp = document.getElementById("timbreFileInput");
+    if (inp) inp.click();
+  }
+
+  function pinImportButtonAtTop() {
+    const tdSel = document.getElementById("tdTimbreSelect");
+    const container =
+      (tdSel && (tdSel.closest(".modal, .drawer, .picker, .sheet, [id*='td'], [class*='td']"))) ||
+      Array.from(document.querySelectorAll("div, section")).find((el) =>
+        el.contains(tdSel) && el.scrollHeight > 120
+      );
+
+    let stickyBar = document.getElementById("tmTdStickyImportBar");
+    if (!stickyBar) {
+      stickyBar = document.createElement("div");
+      stickyBar.id = "tmTdStickyImportBar";
+      stickyBar.style.cssText =
+        "position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;margin-bottom:6px;border-radius:8px;background:rgba(15,15,25,0.92);border:1px solid var(--border-rim,#444);";
+      const lbl = document.createElement("span");
+      lbl.className = "mono";
+      lbl.style.cssText = "font-size:9px;font-weight:800;";
+      lbl.textContent = "TECLADO DOIS • TIMBRES";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "tmTdTopImportBtn";
+      btn.className = "mono btn-pill";
+      btn.style.cssText = "padding:4px 10px;font-size:9px;font-weight:800;cursor:pointer;";
+      btn.textContent = "IMPORTAR TIMBRES";
+      btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        triggerTdImport();
+      });
+
+      stickyBar.appendChild(lbl);
+      stickyBar.appendChild(btn);
+    }
+
+    if (container && stickyBar.parentElement !== container) {
+      container.insertBefore(stickyBar, container.firstChild);
+    } else if (tdSel && tdSel.parentElement && stickyBar.parentElement !== tdSel.parentElement) {
+      tdSel.parentElement.insertBefore(stickyBar, tdSel);
+    }
+  }
+
+  const origNativeSf2 = window.onNativeSf2Imported;
+  window.onNativeSf2Imported = function(slotIdx, fileName) {
+    if (fileName) {
+      saveTdTimbreName(fileName);
+      if (typeof state !== "undefined" && state && state.tdImportTarget) {
+        state.tdTimbre = fileName;
+        const sel = document.getElementById("tdTimbreSelect");
+        if (sel) {
+          injectTdSavedIntoSelect();
+          sel.value = fileName;
+        }
+      }
+    }
+    if (typeof origNativeSf2 === "function") {
+      try { origNativeSf2(slotIdx, fileName); } catch (e) {}
+    }
+    injectTdSavedIntoSelect();
+  };
+
+  document.addEventListener("change", (ev) => {
+    const target = ev.target;
+    if (target && target.id === "timbreFileInput" && target.files && target.files[0]) {
+      const fname = target.files[0].name;
+      const isTd = typeof state !== "undefined" && state && state.tdImportTarget;
+      if (isTd && fname) {
+        saveTdTimbreName(fname);
+        state.tdTimbre = fname;
+        setTimeout(() => {
+          injectTdSavedIntoSelect();
+          const sel = document.getElementById("tdTimbreSelect");
+          if (sel) sel.value = fname;
+        }, 80);
+      }
+    }
+  }, true);
+
+  function releaseStuckTdNotes() {
+    if (typeof stopAllNotes === "function") {
+      try { stopAllNotes(); } catch (e) {}
+    }
+    if (typeof panicAllNotes === "function") {
+      try { panicAllNotes(); } catch (e) {}
+    }
+    document.querySelectorAll("[data-midi].active, [data-midi].pressed, [data-midi].is-active").forEach((el) => {
+      if (typeof triggerNoteOffForSource === "function" && el.dataset.midi) {
+        const midiNum = parseInt(el.dataset.midi, 10);
+        if (!Number.isNaN(midiNum)) {
+          try { triggerNoteOffForSource(midiNum, true); } catch (e) {}
+          try { triggerNoteOffForSource(midiNum, false); } catch (e) {}
+        }
+      }
+      el.classList.remove("active", "pressed", "is-active");
+    });
+  }
+
+  document.addEventListener("pointerup", releaseStuckTdNotes, true);
+  document.addEventListener("pointercancel", releaseStuckTdNotes, true);
+  document.addEventListener("touchend", releaseStuckTdNotes, true);
+  document.addEventListener("touchcancel", releaseStuckTdNotes, true);
+
+  function bootTdFixes() {
+    pinImportButtonAtTop();
+    injectTdSavedIntoSelect();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      bootTdFixes();
+      setTimeout(bootTdFixes, 300);
+    });
+  } else {
+    bootTdFixes();
+    setTimeout(bootTdFixes, 300);
+  }
+})();
+</script>
+
 </body>
 </html>
