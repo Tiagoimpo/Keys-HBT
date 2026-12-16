@@ -121,4 +121,57 @@ object MidiAutoMapManager {
     }
 
     fun currentBindings(): Map<String, MidiCcBinding> = bindings.toMap()
+private var armedTargetKey: String? = null
+    private var armedOrderedKeys: List<String> = emptyList()
+    private var armedAutoIncrementSteps: Int = MAX_AUTO_STEPS
+
+    fun armLearn(
+        targetKey: String,
+        orderedTargetKeys: List<String>,
+        autoIncrementSteps: Int = MAX_AUTO_STEPS
+    ) {
+        armedTargetKey = targetKey
+        armedOrderedKeys = orderedTargetKeys
+        armedAutoIncrementSteps = autoIncrementSteps.coerceIn(0, MAX_AUTO_STEPS)
+    }
+
+    fun disarmLearn() {
+        armedTargetKey = null
+        armedOrderedKeys = emptyList()
+    }
+
+    fun isLearning(): Boolean = armedTargetKey != null
+
+    /**
+     * Processa um Control Change recebido do teclado MIDI:
+     * - Se estiver armado para Learn, aprende o CC inicial e auto-preenche os proximos (+1 ate +9).
+     * - Caso contrario, retorna o alvo mapeado e o valor normalizado (0.0..1.0).
+     */
+    fun handleIncomingCc(
+        context: Context,
+        ccNumber: Int,
+        channel: Int,
+        rawValue: Int,
+        onLearned: ((List<MidiCcBinding>) -> Unit)? = null
+    ): Pair<MidiCcBinding, Float>? {
+        val cc = ccNumber.coerceIn(0, 127)
+        val valNorm = (rawValue.coerceIn(0, 127)) / 127f
+        val startKey = armedTargetKey
+        if (startKey != null) {
+            val ordered = if (armedOrderedKeys.isNotEmpty()) armedOrderedKeys else listOf(startKey)
+            val steps = armedAutoIncrementSteps
+            disarmLearn()
+            val learned = applySequentialLearn(
+                context = context,
+                startTargetKey = startKey,
+                startCc = cc,
+                channel = channel,
+                orderedTargetKeys = ordered,
+                autoIncrementCount = steps
+            )
+            onLearned?.invoke(learned)
+        }
+        val binding = resolveTargetForCc(cc) ?: return null
+        return binding to valNorm
+    }
 }
