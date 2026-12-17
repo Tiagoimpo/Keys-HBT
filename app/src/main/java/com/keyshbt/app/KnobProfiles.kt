@@ -1,24 +1,27 @@
 package com.keyshbt.app
-import android.content.Context
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
-import com.keyshbt.app.data.SavedSlotMedia
-import com.keyshbt.app.data.TmTimbresLibraryStore
-import org.json.JSONObject
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.keyshbt.app.data.SavedSlotMedia
+import com.keyshbt.app.data.TmTimbresLibraryStore
+import org.json.JSONObject
 import kotlin.math.pow
 
 data class KnobSpec(
@@ -123,11 +126,25 @@ fun KnobOptionsSection(
     val activePresetKey = layerPresets[selectedLayerIndex] ?: TmKnobPresets.all.first().key
     val activePreset = TmKnobPresets.byKey(activePresetKey)
 
+    val neonCyan = Color(0xFF00E5FF)
+    val neonAmber = Color(0xFFFFB020)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0B1220), RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF0E182B), Color(0xFF090F1C))
+                )
+            )
+            .border(
+                1.dp,
+                Brush.horizontalGradient(
+                    listOf(neonCyan.copy(alpha = 0.65f), Color(0xFF1E293B), neonAmber.copy(alpha = 0.5f))
+                ),
+                RoundedCornerShape(16.dp)
+            )
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -137,42 +154,74 @@ fun KnobOptionsSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = activeLayerName,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(neonCyan)
+                    )
+                    Text(
+                        text = activeLayerName,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(neonCyan.copy(alpha = 0.14f))
+                            .border(1.dp, neonCyan.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "Perfil: ${activePreset.name}",
-                            color = Color(0xFF38BDF8),
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            text = "• Resetar",
-                            color = Color(0xFF94A3B8),
+                            text = activePreset.name,
+                            color = neonCyan,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable {
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Text(
+                        text = "• Resetar",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable {
                                 activePreset.knobs.forEach { k ->
                                     onChangeKnobValue(selectedLayerIndex, k, k.defaultValue)
                                 }
                             }
-                        )
-                    }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
             Button(
                 onClick = { menuOpen = !menuOpen },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
-                shape = RoundedCornerShape(10.dp)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (menuOpen) Color(0xFF1E293B) else neonCyan
+                ),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = if (menuOpen) "Fechar Opções" else "Opções de Knob",
-                    color = Color.White,
+                    text = if (menuOpen) "Fechar" else "Perfis & Camadas",
+                    color = if (menuOpen) Color.White else Color.Black,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -183,16 +232,17 @@ fun KnobOptionsSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111C33), RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF101B30))
+                    .border(1.dp, neonCyan.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Escolha a camada:",
-                    color = Color(0xFFCBD5E1),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = "CAMADA ATIVA",
+                    color = neonCyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -203,44 +253,51 @@ fun KnobOptionsSection(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
-                                    if (isSelected) Color(0xFF0284C7) else Color(0xFF0B1220),
+                                    if (isSelected) neonCyan else Color(0xFF090F1C)
+                                )
+                                .border(
+                                    1.dp,
+                                    if (isSelected) neonCyan else Color(0xFF334155),
                                     RoundedCornerShape(8.dp)
                                 )
-                                .border(1.dp, Color(0xFF475569), RoundedCornerShape(8.dp))
                                 .clickable { onSelectLayerIndex(idx) }
                                 .padding(vertical = 8.dp, horizontal = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = name.substringAfter("— ").ifBlank { name },
-                                color = Color.White,
+                                color = if (isSelected) Color.Black else Color.White,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
 
+                Spacer(modifier = Modifier.height(2.dp))
+
                 Text(
-                    text = "Escolha o estilo de knobs:",
-                    color = Color(0xFFCBD5E1),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
+                    text = "ESTILO DE KNOBS",
+                    color = neonAmber,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
                 )
                 TmKnobPresets.all.forEach { preset ->
                     val chosen = preset.key == activePreset.key
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
                             .background(
-                                if (chosen) Color(0xFF172554) else Color(0xFF0B1220),
-                                RoundedCornerShape(10.dp)
+                                if (chosen) Color(0xFF152844) else Color(0xFF090F1C)
                             )
                             .border(
                                 1.dp,
-                                if (chosen) Color(0xFF38BDF8) else Color(0xFF334155),
+                                if (chosen) neonCyan else Color(0xFF263349),
                                 RoundedCornerShape(10.dp)
                             )
                             .clickable {
@@ -250,7 +307,7 @@ fun KnobOptionsSection(
                     ) {
                         Text(
                             text = preset.name,
-                            color = Color(0xFF7DD3FC),
+                            color = if (chosen) neonCyan else Color(0xFFE2E8F0),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         )
@@ -273,9 +330,10 @@ fun KnobOptionsSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF111827), RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
-                    .padding(10.dp),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF0D1524))
+                    .border(1.dp, Color(0xFF1E2D46), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
@@ -285,13 +343,13 @@ fun KnobOptionsSection(
                 ) {
                     Text(
                         text = knob.title,
-                        color = Color(0xFFE2E8F0),
+                        color = Color(0xFFF1F5F9),
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     )
                     Text(
-                        text = "${currentVal.toInt()}$unitSuffix ($expPct% exp)",
-                        color = Color(0xFF38BDF8),
+                        text = "${currentVal.toInt()}$unitSuffix • $expPct% exp",
+                        color = neonCyan,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     )
@@ -301,8 +359,8 @@ fun KnobOptionsSection(
                     onValueChange = { onChangeKnobValue(selectedLayerIndex, knob, it) },
                     valueRange = knob.min..knob.max,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFF38BDF8),
-                        activeTrackColor = Color(0xFF0284C7),
+                        thumbColor = neonCyan,
+                        activeTrackColor = neonCyan,
                         inactiveTrackColor = Color(0xFF1E293B)
                     )
                 )
