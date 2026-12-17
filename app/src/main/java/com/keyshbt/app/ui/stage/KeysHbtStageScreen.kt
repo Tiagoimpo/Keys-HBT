@@ -130,10 +130,6 @@ fun KeysHbtStageScreen(
             TmTimbresStagePersistence.saveLayersState(context, snapshot)
         }
     }
-        withContext(Dispatchers.IO) {
-            TmTimbresStagePersistence.saveLayersState(context, snapshot)
-        }
-    }
 
     LaunchedEffect(showLivrariaDialogForId, showSystemSettingsDialog) {
         libraryItems = SoundFontRepository.loadLibraryItems(context)
