@@ -1,6 +1,7 @@
 package com.keyshbt.app
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -34,7 +35,6 @@ import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.data.MidiRule
 import com.keyshbt.app.data.SoundFontRepository
 import com.keyshbt.app.data.StageSlotState
-import com.keyshbt.app.data.TmTimbresStagePersistence
 import com.keyshbt.app.data.createDefaultScenes
 import com.keyshbt.app.data.createDefaultSlots
 import com.keyshbt.app.data.defaultLaunchkeyMk4Rules
@@ -45,6 +45,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +54,49 @@ class MainActivity : ComponentActivity() {
     private var midiManager: MidiControllerManager? = null
     private var prototypeWebView: WebView? = null
     private val uiHandler = Handler(Looper.getMainLooper())
+
+    private fun loadSavedMidiRules(context: Context): List<MidiRule> {
+        val prefs = context.getSharedPreferences("tm_timbres_midi_prefs", Context.MODE_PRIVATE)
+        val raw = prefs.getString("midi_rules_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            val result = mutableListOf<MidiRule>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                result += MidiRule(
+                    id = obj.optString("id", "rule_$i"),
+                    controlType = obj.optString("controlType", "CC"),
+                    controlNumber = obj.optInt("controlNumber", 0),
+                    channel = obj.optInt("channel", 0),
+                    action = obj.optString("action", "SLOT_VOL"),
+                    targetSlot = obj.optInt("targetSlot", 0),
+                    targetScene = obj.optInt("targetScene", 0)
+                )
+            }
+            result
+        }.getOrElse { emptyList() }
+    }
+
+    private fun saveMidiRulesLocal(context: Context, rules: List<MidiRule>) {
+        val arr = JSONArray()
+        rules.forEach { rule ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", rule.id)
+                    put("controlType", rule.controlType)
+                    put("controlNumber", rule.controlNumber)
+                    put("channel", rule.channel)
+                    put("action", rule.action)
+                    put("targetSlot", rule.targetSlot)
+                    put("targetScene", rule.targetScene)
+                }
+            )
+        }
+        context.getSharedPreferences("tm_timbres_midi_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("midi_rules_json", arr.toString())
+            .apply()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,7 +158,6 @@ class MainActivity : ComponentActivity() {
                 var masterEqHigh by remember { mutableFloatStateOf(0f) }
                 var sustainDown by remember { mutableStateOf(false) }
 
-                // Inicia no prototipo HTML luminoso; pode alternar para o palco Compose nativo
                 var showWebPrototype by remember { mutableStateOf(true) }
                 var rulesLoaded by remember { mutableStateOf(false) }
 
@@ -258,7 +302,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(Unit) {
-                    val savedRules = TmTimbresStagePersistence.loadMidiRules(this@MainActivity)
+                    val savedRules = loadSavedMidiRules(this@MainActivity)
                     if (savedRules.isNotEmpty()) {
                         midiRules.clear()
                         midiRules.addAll(savedRules)
@@ -352,7 +396,7 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(midiRules.toList(), rulesLoaded) {
                     if (rulesLoaded) {
-                        TmTimbresStagePersistence.saveMidiRules(this@MainActivity, midiRules.toList())
+                        saveMidiRulesLocal(this@MainActivity, midiRules.toList())
                     }
                 }
 
