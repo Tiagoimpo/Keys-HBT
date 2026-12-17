@@ -458,7 +458,7 @@ fun KeysHbtStageScreen(
                     val updatedName = libraryItems.find { it.id == item.id }?.displayName ?: newName.trim()
                     layers = layers.map { l -> if (l.name == oldName) l.copy(name = updatedName) else l }
                 },
-                onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else l } },
+                onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else it } },
                 onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
                 onDismiss = { showLivrariaDialogForId = null }
             )
