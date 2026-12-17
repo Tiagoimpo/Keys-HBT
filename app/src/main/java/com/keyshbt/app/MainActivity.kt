@@ -14,11 +14,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,14 +27,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.data.MidiRule
 import com.keyshbt.app.data.SoundFontRepository
 import com.keyshbt.app.data.StageSlotState
+import com.keyshbt.app.data.TmTimbresStagePersistence
 import com.keyshbt.app.data.createDefaultScenes
 import com.keyshbt.app.data.createDefaultSlots
 import com.keyshbt.app.data.defaultLaunchkeyMk4Rules
@@ -89,16 +87,22 @@ class MainActivity : ComponentActivity() {
                 var midiLearnArmed by remember { mutableStateOf(false) }
                 var midiLearnAction by remember { mutableStateOf("SLOT_VOL") }
                 var midiLearnSlot by remember { mutableIntStateOf(0) }
-                val midiRules = remember { mutableStateListOf<MidiRule>().apply { addAll(defaultLaunchkeyMk4Rules()) } }
+                val midiRules = remember {
+                    mutableStateListOf<MidiRule>().apply { addAll(defaultLaunchkeyMk4Rules()) }
+                }
 
                 val scenes = remember { createDefaultScenes() }
                 var activeSceneIndex by remember { mutableIntStateOf(0) }
 
-                val slots = remember { mutableStateListOf<StageSlotState>().apply { addAll(createDefaultSlots()) } }
+                val slots = remember {
+                    mutableStateListOf<StageSlotState>().apply { addAll(createDefaultSlots()) }
+                }
                 var selectedSlotIndex by remember { mutableIntStateOf(0) }
 
                 val installedSoundFonts = remember {
-                    mutableStateListOf<File>().apply { addAll(SoundFontRepository.listInstalledSoundFonts(this@MainActivity)) }
+                    mutableStateListOf<File>().apply {
+                        addAll(SoundFontRepository.listInstalledSoundFonts(this@MainActivity))
+                    }
                 }
 
                 var masterVolume by remember { mutableFloatStateOf(0.85f) }
@@ -109,8 +113,9 @@ class MainActivity : ComponentActivity() {
                 var masterEqHigh by remember { mutableFloatStateOf(0f) }
                 var sustainDown by remember { mutableStateOf(false) }
 
-                // Comeca no prototipo HTML; alterna facilmente para o Compose nativo se precisar
+                // Inicia no prototipo HTML luminoso; pode alternar para o palco Compose nativo
                 var showWebPrototype by remember { mutableStateOf(true) }
+                var rulesLoaded by remember { mutableStateOf(false) }
 
                 fun pushSlotToNative(slot: StageSlotState) {
                     NativeAudioEngine.safeCall {
@@ -253,6 +258,13 @@ class MainActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(Unit) {
+                    val savedRules = TmTimbresStagePersistence.loadMidiRules(this@MainActivity)
+                    if (savedRules.isNotEmpty()) {
+                        midiRules.clear()
+                        midiRules.addAll(savedRules)
+                    }
+                    rulesLoaded = true
+
                     slots.forEach { pushSlotToNative(it) }
                     NativeAudioEngine.safeCall {
                         NativeAudioEngine.nativeSetMasterVolume(masterVolume)
@@ -338,6 +350,12 @@ class MainActivity : ComponentActivity() {
                     mgr.start()
                 }
 
+                LaunchedEffect(midiRules.toList(), rulesLoaded) {
+                    if (rulesLoaded) {
+                        TmTimbresStagePersistence.saveMidiRules(this@MainActivity, midiRules.toList())
+                    }
+                }
+
                 LaunchedEffect(Unit) {
                     while (true) {
                         delay(120L)
@@ -351,7 +369,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF060B14))
+                ) {
                     if (showWebPrototype) {
                         PrototypeWebView(
                             modifier = Modifier.fillMaxSize(),
@@ -389,16 +411,17 @@ class MainActivity : ComponentActivity() {
                                 selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
                                 sf2Picker.launch(arrayOf("*/*"))
                             },
-                            onNavigate = { _ -> }
+                            onNavigate = { route ->
+                                if (route == "PAD" || route == "SEQUENCER") {
+                                    showWebPrototype = true
+                                }
+                            }
                         )
                     }
-
-                    // Botao flutuante removido para manter a interface HTML limpa
                 }
             }
         }
     }
-
 
     private fun notifyWebViewSf2Imported(slotIdx: Int, fileName: String) {
         val safeName = fileName
