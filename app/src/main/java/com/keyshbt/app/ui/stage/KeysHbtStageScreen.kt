@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,40 +85,53 @@ fun KeysHbtStageScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activePalette = StageThemes.resolve(currentThemeKey)
     var hasLoadedSavedLayers by remember { mutableStateOf(false) }
-
+    var skipNextSave by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val savedList: List<PersistedLayerSnapshot> = TmTimbresStagePersistence.loadLayersState(context)
+        val savedList: List<PersistedLayerSnapshot> = withContext(Dispatchers.IO) {
+            TmTimbresStagePersistence.loadLayersState(context)
+        }
         if (savedList.isNotEmpty()) {
             layers = savedList.mapIndexed { idx: Int, snap: PersistedLayerSnapshot ->
                 TimbreLayer(
                     id = if (snap.layerId > 0) snap.layerId else (idx + 1),
                     name = snap.slotName.ifBlank { "SLOT ${idx + 1}" },
                     effectType = layers.getOrNull(idx)?.effectType ?: "REVERB",
-                    volume = snap.volume
+                    volume = snap.volume,
+                    isMuted = snap.muted,
+                    isSolo = snap.solo,
+                    octave = snap.octave
                 )
             }
             nextId = (layers.maxOfOrNull { it.id } ?: layers.size) + 1
+            skipNextSave = true
         }
         hasLoadedSavedLayers = true
     }
 
     LaunchedEffect(layers, hasLoadedSavedLayers) {
-        if (hasLoadedSavedLayers) {
-            TmTimbresStagePersistence.saveLayersState(
-                context = context,
-                layers = layers.map { layer: TimbreLayer ->
-                    PersistedLayerSnapshot(
-                        layerId = layer.id,
-                        slotName = layer.name,
-                        volume = layer.volume,
-                        octave = 0,
-                        muted = false,
-                        solo = false,
-                        soundFontId = null,
-                        soundFontName = layer.name
-                    )
-                }
+        if (!hasLoadedSavedLayers) return@LaunchedEffect
+        if (skipNextSave) {
+            skipNextSave = false
+            return@LaunchedEffect
+        }
+        val snapshot = layers.map { layer ->
+            PersistedLayerSnapshot(
+                layerId = layer.id,
+                slotName = layer.name,
+                volume = layer.volume,
+                octave = layer.octave,
+                muted = layer.isMuted,
+                solo = layer.isSolo,
+                soundFontId = null,
+                soundFontName = layer.name
             )
+        }
+        withContext(Dispatchers.IO) {
+            TmTimbresStagePersistence.saveLayersState(context, snapshot)
+        }
+    }
+        withContext(Dispatchers.IO) {
+            TmTimbresStagePersistence.saveLayersState(context, snapshot)
         }
     }
 
