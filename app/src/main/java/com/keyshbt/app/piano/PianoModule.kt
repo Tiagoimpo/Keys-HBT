@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.keyshbt.app.KeysHbtSyncHub
 import com.keyshbt.app.soundlibrary.SoundLibraryStore
 import java.io.File
 
@@ -53,8 +54,9 @@ fun PianoModule(
     var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
     var customName by remember { mutableStateOf("") }
     var litNotes by remember { mutableStateOf(setOf<Int>()) }
-    var keyboardTheme by remember { mutableStateOf(ComponentThemePrefs.loadKeyboardTheme(ctx)) }
-    var knobTheme by remember { mutableStateOf(ComponentThemePrefs.loadKnobTheme(ctx)) }
+    val syncSnap by KeysHbtSyncHub.state.collectAsState()
+    val keyboardTheme = syncSnap.keyboardTheme
+    val knobTheme = syncSnap.knobTheme
     var showKbThemeDrawer by remember { mutableStateOf(false) }
 
     val engine = remember {
@@ -109,8 +111,7 @@ fun PianoModule(
                     FilterChip(
                         selected = keyboardTheme == kbStyle,
                         onClick = {
-                            keyboardTheme = kbStyle
-                            ComponentThemePrefs.saveKeyboardTheme(ctx, kbStyle)
+                            KeysHbtSyncHub.setKeyboardTheme(ctx, kbStyle)
                         },
                         label = { Text(kbStyle.label, maxLines = 1) },
                         border = BorderStroke(1.5.dp, Color(kbStyle.glow))
@@ -125,9 +126,8 @@ fun PianoModule(
             activeSlotId = activeSlotId,
             faderKnobState = faderKnobState,
             knobTheme = knobTheme,
-            onKnobThemeChange = {
-                knobTheme = it
-                ComponentThemePrefs.saveKnobTheme(ctx, it)
+            onKnobThemeChange = { style ->
+                KeysHbtSyncHub.setKnobTheme(ctx, style)
             },
             onSelectSlot = { id ->
                 activeSlotId = id

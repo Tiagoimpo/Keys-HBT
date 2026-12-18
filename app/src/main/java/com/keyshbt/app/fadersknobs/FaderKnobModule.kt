@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.keyshbt.app.piano.PianoSlotStore
 import com.keyshbt.app.piano.ComponentThemePrefs
 import com.keyshbt.app.piano.KnobThemeStyle
+import com.keyshbt.app.KeysHbtSyncHub
 import com.keyshbt.app.piano.PianoTimbreSlot
 import androidx.compose.animation.AnimatedVisibility
 import kotlin.math.PI
@@ -45,7 +46,8 @@ fun FaderKnobModule(
     var style by remember { mutableStateOf(FaderKnobPrefs.loadStyle(ctx)) }
     var slots by remember { mutableStateOf(PianoSlotStore.loadSlots(ctx)) }
     var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
-    var knobTheme by remember { mutableStateOf(ComponentThemePrefs.loadKnobTheme(ctx)) }
+    val syncSnap by KeysHbtSyncHub.state.collectAsState()
+    val knobTheme = syncSnap.knobTheme
     var showKnobThemeDrawer by remember { mutableStateOf(false) }
     var editName by remember { mutableStateOf("") }
 
