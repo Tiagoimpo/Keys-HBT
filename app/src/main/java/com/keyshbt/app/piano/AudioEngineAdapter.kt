@@ -131,6 +131,33 @@ object AudioEngineAdapter {
         }
     }
 
+
+    fun setLimiterEnabled(enabled: Boolean) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetLimiterEnabled(enabled) }
+        }
+    }
+
+    fun setReverbAmount(amount: Float) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetReverbAmount(amount.coerceIn(0f, 1f)) }
+        }
+    }
+
+    fun setChorusAmount(amount: Float) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetChorusAmount(amount.coerceIn(0f, 1f)) }
+        }
+    }
+
+    fun setMasterEq(lowDb: Float, highDb: Float) {
+        if (nativeReady) {
+            runCatching {
+                engine.nativeSetMasterEq(lowDb.coerceIn(-12f, 12f), highDb.coerceIn(-12f, 12f))
+            }
+        }
+    }
+
     fun estimatedLatencyMs(): Float =
         if (nativeReady) runCatching { engine.nativeGetEstimatedLatencyMs() }.getOrDefault(0f) else 0f
 

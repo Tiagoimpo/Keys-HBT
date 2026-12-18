@@ -76,6 +76,8 @@ fun PianoModule(
 
     DisposableEffect(Unit) {
         AudioEngineAdapter.startEngine()
+            AudioEngineAdapter.setLimiterEnabled(true)
+            AudioEngineAdapter.setMasterEq(-1.5f, 1.5f)
             audioPlayer.start()
         onDispose {
             engine.allNotesOff()
