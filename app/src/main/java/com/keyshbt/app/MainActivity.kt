@@ -161,6 +161,11 @@ class MainActivity : ComponentActivity() {
                 var showWebPrototype by remember { mutableStateOf(true) }
                 var rulesLoaded by remember { mutableStateOf(false) }
 
+                fun safeSlotIndex(idx: Int): Int {
+                    if (slots.isEmpty()) return 0
+                    return idx.coerceIn(0, slots.lastIndex)
+                }
+
                 fun pushSlotToNative(slot: StageSlotState) {
                     NativeAudioEngine.safeCall {
                         NativeAudioEngine.nativeSetSlotEnabled(slot.index, slot.isEnabled)
@@ -185,7 +190,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 fun assignSoundFont(slotIdx: Int, file: File) {
-                    val safeIdx = slotIdx.coerceIn(0, slots.lastIndex)
+                    if (slots.isEmpty()) return
+                    val safeIdx = safeSlotIndex(slotIdx)
                     scope.launch {
                         val loaded = withContext(Dispatchers.IO) {
                             NativeAudioEngine.safeBool(false) {
@@ -237,8 +243,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 fun applyRuleValue(rule: MidiRule, isNoteOn: Boolean, value0To127: Int) {
+                    if (slots.isEmpty()) return
                     val norm = (value0To127 / 127f).coerceIn(0f, 1f)
-                    val sIdx = rule.targetSlot.coerceIn(0, slots.lastIndex)
+                    val sIdx = safeSlotIndex(rule.targetSlot)
                     when (rule.action) {
                         "SLOT_VOL" -> {
                             val updated = slots[sIdx].copy(volume = norm * 1.15f)
@@ -293,7 +300,7 @@ class MainActivity : ComponentActivity() {
                             if (imported != null) {
                                 installedSoundFonts.clear()
                                 installedSoundFonts.addAll(SoundFontRepository.listInstalledSoundFonts(this@MainActivity))
-                                val targetSlot = selectedSlotIndex
+                                val targetSlot = safeSlotIndex(selectedSlotIndex)
                                 assignSoundFont(targetSlot, imported)
                                 notifyWebViewSf2Imported(targetSlot, imported.name)
                             }
@@ -387,7 +394,9 @@ class MainActivity : ComponentActivity() {
                             NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetPitchBend(norm) }
                         },
                         onProgramChange = { program, _ ->
-                            applyScene(program % scenes.size)
+                            if (scenes.isNotEmpty()) {
+                                applyScene(program % scenes.size)
+                            }
                         }
                     )
                     midiManager = mgr
@@ -400,9 +409,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(Unit) {
+                LaunchedEffect(showWebPrototype) {
+                    if (showWebPrototype) return@LaunchedEffect
                     while (true) {
-                        delay(120L)
+                        delay(180L)
                         sampleRate = NativeAudioEngine.safeInt(sampleRate) { NativeAudioEngine.nativeGetSampleRate() }
                         bufferFrames = NativeAudioEngine.safeInt(bufferFrames) { NativeAudioEngine.nativeGetBufferFrames() }
                         latencyMs = NativeAudioEngine.safeFloat(latencyMs) { NativeAudioEngine.nativeGetEstimatedLatencyMs() }
@@ -431,9 +441,7 @@ class MainActivity : ComponentActivity() {
                                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
                             },
                             onOpenSf2Picker = { slotIdx ->
-                                if (slots.isNotEmpty()) {
-                                    selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
-                                }
+                                selectedSlotIndex = safeSlotIndex(slotIdx)
                                 sf2Picker.launch(arrayOf("*/*"))
                             },
                             onWebViewReady = { wv -> prototypeWebView = wv }
@@ -452,7 +460,7 @@ class MainActivity : ComponentActivity() {
                                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
                             },
                             onOpenSoundfontPicker = { slotIdx ->
-                                selectedSlotIndex = slotIdx.coerceIn(0, slots.lastIndex)
+                                selectedSlotIndex = safeSlotIndex(slotIdx)
                                 sf2Picker.launch(arrayOf("*/*"))
                             },
                             onNavigate = { route ->
