@@ -1586,5 +1586,5 @@ body, .tm-app, main {
 })();
 </script>
 
-</body>
+<style id="piano-only-patch">.top-tabs,.nav-tabs,.toolbar,.controls-bar,.octave-bar,.piano-controls,header,nav,[class*="tab-bar"],[class*="control-bar"]{display:none!important}.key-label,.note-label,.key span,.key small,.white-key span,.black-key span{display:none!important}html,body,#app,.stage-wrap,.piano-wrap,.keyboard-wrap{width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important}</style><script id="piano-only-script">addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("header,nav,.header,.topbar,.top-bar,.tabs,.controls,.piano-header,.status-bar").forEach(e=>{if(!e.querySelector("canvas,svg,[data-key],.key"))e.style.display="none"});document.querySelectorAll("*").forEach(e=>{if(!e.children.length&&/^[A-G]#?[0-8]$/.test((e.textContent||"").trim()))e.textContent=""})})</script></body>
 </html>
