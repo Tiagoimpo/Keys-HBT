@@ -101,9 +101,10 @@ object MidiMappingStore {
 object MidiDeviceHub {
     fun listDevices(context: Context): List<MidiEndpointItem> {
         val manager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return emptyList()
+        @Suppress("UNCHECKED_CAST")
         val infos: Set<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
-        } else {
+            (manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM) as? Set<MidiDeviceInfo>).orEmpty()
+        } else { else {
             @Suppress("DEPRECATION")
             manager.devices
         }
