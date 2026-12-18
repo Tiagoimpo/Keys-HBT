@@ -134,7 +134,7 @@ fun SoundLibraryModule(
                     }
                 }
                 Text(
-                    text = activeItem?.name ?: "Nenhum timbre carregado",
+                    text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado",
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
@@ -237,7 +237,7 @@ private fun WorkstationOledView(
                         fontWeight = FontWeight.Bold
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        StylishTimbreLabel(name = item.name, accent = color, badgeSize = 32.dp)
                         Text("${item.format} • ${item.fileName}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
@@ -280,7 +280,7 @@ private fun SynthMatrixView(
                         Text("P${idx + 1}", color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                         Text(item.format, color = Color.White.copy(0.75f), style = MaterialTheme.typography.labelSmall)
                     }
-                    Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    StylishTimbreLabel(name = item.name, accent = color, badgeSize = 28.dp)
                 }
             }
         }
@@ -326,7 +326,7 @@ private fun MixerOledView(
                                 .background(color.copy(alpha = if (isActive) 0.9f else 0.4f))
                         )
                     }
-                    Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { TimbreIconBadge(name = item.name, accent = color, size = 30.dp); Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium) }
                 }
             }
         }

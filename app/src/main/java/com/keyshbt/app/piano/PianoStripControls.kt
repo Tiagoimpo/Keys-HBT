@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.keyshbt.app.fadersknobs.FaderKnobState
+import com.keyshbt.app.soundlibrary.TimbreIconBadge
 import com.keyshbt.app.fadersknobs.KnobStyle
 import kotlin.math.PI
 import kotlin.math.cos
@@ -130,6 +131,7 @@ fun PianoStripControls(
                             }
                         )
                         Column(modifier = Modifier.weight(1f)) {
+                            TimbreIconBadge(name = slot.label, accent = accent, size = 20.dp)
                             Text(
                                 text = slot.label,
                                 maxLines = 1,

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.keyshbt.app.KeysHbtSyncHub
 import com.keyshbt.app.soundlibrary.SoundLibraryStore
+import com.keyshbt.app.soundlibrary.TimbreIconBadge
 import java.io.File
 
 private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
@@ -206,12 +207,7 @@ fun PianoModule(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(slotColor)
-                        )
+                        TimbreIconBadge(name = slot.label, accent = slotColor, size = 24.dp)
                         Text(
                             text = "${idx + 1}. ${slot.label}",
                             maxLines = 1,
