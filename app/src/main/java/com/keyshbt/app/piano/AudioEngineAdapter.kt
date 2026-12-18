@@ -5,7 +5,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 object AudioEngineAdapter {
-    private val engine: NativeAudioEngine by lazy { NativeAudioEngine() }
+    private val engine: NativeAudioEngine = NativeAudioEngine
     private val loadedSf2BySlot = ConcurrentHashMap<Int, String>()
 
     @Volatile var nativeReady: Boolean = false

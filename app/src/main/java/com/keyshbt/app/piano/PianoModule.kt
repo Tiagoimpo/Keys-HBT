@@ -118,7 +118,7 @@ fun PianoModule(
         val knobOn = fk.knobEnabled.getOrElse(activeSlotIdx) { true }
         val knobVal = if (knobOn) fk.knobs.getOrElse(activeSlotIdx) { 0.5f } else 0.25f
         val sf2Path = activeSlot?.localPath
-        val presetIdx = activeSlot?.presetIndex ?: 0
+        val presetIdx = 0
         AudioEngineAdapter.syncSlotSoundFont(activeSlotIdx, sf2Path, presetIdx, audioPlayer)
         audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
         AudioEngineAdapter.setSlotVolume(activeSlotIdx, faderVal, audioPlayer, isActiveSlot = true)
@@ -308,6 +308,7 @@ fun PianoModule(
     }
 }
 
+@Composable
 private fun PianoKeyboardSurface(
     baseOctave: Int,
     litNotes: Set<Int>,
