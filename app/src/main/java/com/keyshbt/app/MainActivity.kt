@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
                                 slots = updated
                                 PianoSlotStore.saveSlots(ctx, updated)
                             },
+                            faderKnobState = faderKnobState,
+                            onFaderKnobStateChange = { faderKnobState = it },
                             modifier = mod
                         )
                         AppTab.FADERS -> FaderKnobModule(

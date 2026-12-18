@@ -40,6 +40,8 @@ fun PianoModule(
     sharedActiveSlotId: String = "",
     onSharedActiveSlotChange: (String) -> Unit = {},
     onSharedSlotsChange: (List<PianoTimbreSlot>) -> Unit = {},
+    faderKnobState: com.keyshbt.app.fadersknobs.FaderKnobState = com.keyshbt.app.fadersknobs.FaderKnobState(),
+    onFaderKnobStateChange: (com.keyshbt.app.fadersknobs.FaderKnobState) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -97,6 +99,19 @@ fun PianoModule(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // Faders e knobs sincronizados logo acima do nome do instrumento
+        PianoStripControls(
+            slots = slots,
+            activeSlotId = activeSlotId,
+            faderKnobState = faderKnobState,
+            onSelectSlot = { id ->
+                activeSlotId = id
+                PianoSlotStore.saveActiveId(ctx, id)
+                onSharedActiveSlotChange(id)
+            },
+            onStateChange = onFaderKnobStateChange
+        )
+
         // Barra superior compacta: oitava, sustain, pânico e adicionar slot
         Row(
             modifier = Modifier.fillMaxWidth(),
