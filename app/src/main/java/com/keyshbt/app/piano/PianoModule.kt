@@ -65,11 +65,11 @@ fun PianoModule(
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                audioPlayer.noteOn(note, vel)
+                AudioEngineAdapter.noteOn(note, vel, audioPlayer)
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                audioPlayer.noteOff(note)
+                AudioEngineAdapter.noteOff(note, audioPlayer)
             }
         )
     }
@@ -115,9 +115,9 @@ fun PianoModule(
         val knobOn = fk.knobEnabled.getOrElse(activeSlotIdx) { true }
         val knobVal = if (knobOn) fk.knobs.getOrElse(activeSlotIdx) { 0.5f } else 0.25f
         audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
-        audioPlayer.masterGain = faderVal
+        AudioEngineAdapter.setSlotVolume(activeSlotIdx, faderVal, audioPlayer, isActiveSlot = true)
         audioPlayer.brightness = knobVal
-        audioPlayer.sustainEnabled = config.sustainEnabled
+        AudioEngineAdapter.setSustain(config.sustainEnabled, audioPlayer)
     }
     val glowColor = Color(activeSlot?.accentHex ?: 0xFF00E5FF)
 
