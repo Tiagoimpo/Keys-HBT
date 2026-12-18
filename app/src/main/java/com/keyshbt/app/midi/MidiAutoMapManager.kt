@@ -2,7 +2,6 @@ package com.keyshbt.app.midi
 
 import android.content.Context
 import com.keyshbt.app.data.SavedSlotMedia
-import com.keyshbt.app.data.TmTimbresLibraryStore
 import org.json.JSONObject
 
 data class MidiCcBinding(
@@ -21,10 +20,10 @@ object MidiAutoMapManager {
     fun load(context: Context): Map<String, MidiCcBinding> {
         bindings.clear()
         ccToTargetKey.clear()
-        val saved = TmTimbresLibraryStore.getSlotConfig(context, STORAGE_SLOT_KEY) ?: return emptyMap()
-        if (saved.knobValuesJson.isBlank()) return emptyMap()
+        val saved = PianoLibraryStore.getSlotConfig(context, STORAGE_SLOT_KEY) ?: return emptyMap()
+        if (saved.rawJson.isBlank()) return emptyMap()
         runCatching {
-            val root = JSONObject(saved.knobValuesJson)
+            val root = JSONObject(saved.rawJson)
             val mapObj = root.optJSONObject("bindings") ?: return@runCatching
             val keys = mapObj.keys()
             while (keys.hasNext()) {
@@ -57,8 +56,8 @@ object MidiAutoMapManager {
             put("bindings", mapObj)
         }.toString()
 
-        val existing = TmTimbresLibraryStore.getSlotConfig(context, STORAGE_SLOT_KEY)
-        TmTimbresLibraryStore.upsertSlotConfig(
+        val existing = PianoLibraryStore.getSlotConfig(context, STORAGE_SLOT_KEY)
+        PianoLibraryStore.upsertSlotConfig(
             context,
             SavedSlotMedia(
                 slotKey = STORAGE_SLOT_KEY,
@@ -68,7 +67,7 @@ object MidiAutoMapManager {
                 volume = existing?.volume ?: 0.85f,
                 pan = existing?.pan ?: 0.0f,
                 octaveShift = existing?.octaveShift ?: 0,
-                knobValuesJson = payload
+                rawJson = payload
             )
         )
     }
