@@ -60,15 +60,26 @@ fun PianoModule(
     val knobTheme = syncSnap.knobTheme
     var showKbThemeDrawer by remember { mutableStateOf(false) }
 
+    val audioPlayer = remember { PianoAudioPlayer() }
     val engine = remember {
         PianoNoteEngine(
-            onNoteOn = { note, _ -> litNotes = litNotes + note },
-            onNoteOff = { note -> litNotes = litNotes - note }
+            onNoteOn = { note, vel ->
+                litNotes = litNotes + note
+                audioPlayer.noteOn(note, vel)
+            },
+            onNoteOff = { note ->
+                litNotes = litNotes - note
+                audioPlayer.noteOff(note)
+            }
         )
     }
 
     DisposableEffect(Unit) {
-        onDispose { engine.allNotesOff() }
+        audioPlayer.start()
+        onDispose {
+            engine.allNotesOff()
+            audioPlayer.release()
+        }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -97,6 +108,17 @@ fun PianoModule(
     }
 
     val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
+    val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
+    LaunchedEffect(activeSlot?.label, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
+        val fk = syncSnap.faderKnobState
+        val faderVal = fk.faders.getOrElse(activeSlotIdx) { 0.8f }
+        val knobOn = fk.knobEnabled.getOrElse(activeSlotIdx) { true }
+        val knobVal = if (knobOn) fk.knobs.getOrElse(activeSlotIdx) { 0.5f } else 0.25f
+        audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
+        audioPlayer.masterGain = faderVal
+        audioPlayer.brightness = knobVal
+        audioPlayer.sustainEnabled = config.sustainEnabled
+    }
     val glowColor = Color(activeSlot?.accentHex ?: 0xFF00E5FF)
 
     Column(
