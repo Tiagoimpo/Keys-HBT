@@ -166,6 +166,33 @@ class MainActivity : ComponentActivity() {
                     return idx.coerceIn(0, slots.lastIndex)
                 }
 
+                fun shouldSlotSound(slot: StageSlotState, anySoloActive: Boolean): Boolean {
+                    if (!slot.isEnabled) return false
+                    return if (anySoloActive) slot.isSolo else true
+                }
+
+                fun triggerAudibleNoteOn(note: Int, velocity: Int) {
+                    val anySolo = slots.any { it.isEnabled && it.isSolo }
+                    for (s in slots.indices) {
+                        val slot = slots[s]
+                        if (shouldSlotSound(slot, anySolo)) {
+                            val idxCopy = slot.index
+                            NativeAudioEngine.safeCall {
+                                NativeAudioEngine.nativeNoteOn(idxCopy, note, velocity)
+                            }
+                        }
+                    }
+                }
+
+                fun triggerAudibleNoteOff(note: Int) {
+                    for (s in slots.indices) {
+                        val idxCopy = slots[s].index
+                        NativeAudioEngine.safeCall {
+                            NativeAudioEngine.nativeNoteOff(idxCopy, note)
+                        }
+                    }
+                }
+
                 fun pushSlotToNative(slot: StageSlotState) {
                     NativeAudioEngine.safeCall {
                         NativeAudioEngine.nativeSetSlotEnabled(slot.index, slot.isEnabled)
@@ -327,11 +354,11 @@ class MainActivity : ComponentActivity() {
 
                     val mgr = MidiControllerManager(
                         context = this@MainActivity,
-                        onStatusChange = { status, connected ->
+                        onStatusChange = { status: String, connected: Boolean ->
                             midiStatus = status
                             midiConnected = connected
                         },
-                        onNoteOn = { note, ch, vel ->
+                        onNoteOn = { note: Int, ch: Int, vel: Int ->
                             lastMidiEvent = "N:$note V:$vel C${ch + 1}"
                             if (midiLearnArmed) {
                                 midiRules.removeAll { it.controlType == "NOTE" && it.controlNumber == note }
@@ -347,32 +374,20 @@ class MainActivity : ComponentActivity() {
                             }
                             val matching = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
                             if (matching.isNotEmpty()) {
-                                matching.forEach { applyRuleValue(it, true, vel) }
+                                matching.forEach { rule -> applyRuleValue(rule, true, vel) }
                             } else {
-                                for (s in slots.indices) {
-                                    if (slots[s].isEnabled) {
-                                        val idxCopy = s
-                                        NativeAudioEngine.safeCall {
-                                            NativeAudioEngine.nativeNoteOn(idxCopy, note, vel)
-                                        }
-                                    }
-                                }
+                                triggerAudibleNoteOn(note, vel)
                             }
                         },
-                        onNoteOff = { note, _ ->
+                        onNoteOff = { note: Int, _: Int ->
                             val matching = midiRules.filter { it.controlType == "NOTE" && it.controlNumber == note }
                             if (matching.isNotEmpty()) {
-                                matching.forEach { applyRuleValue(it, false, 0) }
+                                matching.forEach { rule -> applyRuleValue(rule, false, 0) }
                             } else {
-                                for (s in slots.indices) {
-                                    val idxCopy = s
-                                    NativeAudioEngine.safeCall {
-                                        NativeAudioEngine.nativeNoteOff(idxCopy, note)
-                                    }
-                                }
+                                triggerAudibleNoteOff(note)
                             }
                         },
-                        onControlChange = { cc, ch, value ->
+                        onControlChange = { cc: Int, ch: Int, value: Int ->
                             lastMidiEvent = "CC:$cc V:$value C${ch + 1}"
                             if (midiLearnArmed && value > 8) {
                                 midiRules.removeAll { it.controlType == "CC" && it.controlNumber == cc }
@@ -388,12 +403,12 @@ class MainActivity : ComponentActivity() {
                                 return@MidiControllerManager
                             }
                             midiRules.filter { it.controlType == "CC" && it.controlNumber == cc }
-                                .forEach { applyRuleValue(it, value >= 64, value) }
+                                .forEach { rule -> applyRuleValue(rule, value >= 64, value) }
                         },
-                        onPitchBend = { _, norm ->
+                        onPitchBend = { _: Int, norm: Float ->
                             NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetPitchBend(norm) }
                         },
-                        onProgramChange = { program, _ ->
+                        onProgramChange = { program: Int, _: Int ->
                             if (scenes.isNotEmpty()) {
                                 applyScene(program % scenes.size)
                             }
@@ -493,6 +508,12 @@ class MainActivity : ComponentActivity() {
         uiHandler.removeCallbacksAndMessages(null)
         midiManager?.stop()
         midiManager = null
+        prototypeWebView?.apply {
+            removeJavascriptInterface("AndroidBridge")
+            stopLoading()
+            destroy()
+        }
+        prototypeWebView = null
         NativeAudioEngine.safeCall { NativeAudioEngine.nativeStopEngine() }
         super.onDestroy()
     }
