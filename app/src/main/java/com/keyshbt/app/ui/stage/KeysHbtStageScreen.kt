@@ -49,6 +49,15 @@ import com.keyshbt.app.ui.stage.theme.StageThemes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private val WHITE_KEY_SEMITONES = intArrayOf(0, 2, 4, 5, 7, 9, 11)
+
+private fun whiteKeyIndexToMidi(index: Int, baseOctave: Int = 2, transpose: Int = 0): Int {
+    val octaveOffset = index / 7
+    val degree = index % 7
+    return ((baseOctave + 1 + octaveOffset) * 12 + WHITE_KEY_SEMITONES[degree] + transpose)
+        .coerceIn(0, 127)
+}
+
 @Composable
 fun KeysHbtStageScreen(
     modifier: Modifier = Modifier,
@@ -147,7 +156,7 @@ fun KeysHbtStageScreen(
     val bibliotecaSons = remember(libraryItems) { libraryItems.map { it.displayName } }
     val anySolo = remember(layers) { layers.any { it.isActive && it.isSolo } }
     val activeLayersCount = remember(layers, anySolo) {
-        layers.count { l -> l.isActive && (if (anySolo) l.isSolo else !l.isMuted) }
+        layers.count { layer -> layer.isActive && (if (anySolo) layer.isSolo else !layer.isMuted) }
     }
 
     Box(
@@ -156,7 +165,6 @@ fun KeysHbtStageScreen(
             .background(Color.Black)
     ) {
         if (isPianoOnly) {
-            // Modo 100% piano: sem slots, sem knobs, sem barra inferior
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -216,11 +224,13 @@ fun KeysHbtStageScreen(
                     onToggleSustain = onToggleSustain,
                     onToggleExpand = { isPianoOnly = false },
                     onPanic = onPanic,
-                    onNoteOn = { note, vel ->
-                        activePulseLayerId = layers.firstOrNull { l -> l.isActive && (if (anySolo) l.isSolo else !l.isMuted) }?.id
+                    onNoteOn = { note: Int, vel: Int ->
+                        activePulseLayerId = layers.firstOrNull { layer ->
+                            layer.isActive && (if (anySolo) layer.isSolo else !layer.isMuted)
+                        }?.id
                         onNoteOn(note, vel)
                     },
-                    onNoteOff = { note ->
+                    onNoteOff = { note: Int ->
                         activePulseLayerId = null
                         onNoteOff(note)
                     },
@@ -343,32 +353,44 @@ fun KeysHbtStageScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    items(layers, key = { it.id }) { layer ->
+                    items(layers, key = { layer -> layer.id }) { layer ->
                         StageModuleCard(
                             layer = layer,
                             onToggleActive = {
-                                layers = layers.map { if (it.id == layer.id) it.copy(isActive = !it.isActive) else it }
+                                layers = layers.map { item ->
+                                    if (item.id == layer.id) item.copy(isActive = !item.isActive) else item
+                                }
                             },
-                            onDelete = { layers = layers.filter { it.id != layer.id } },
+                            onDelete = { layers = layers.filter { item -> item.id != layer.id } },
                             onOpenLivraria = {
                                 libraryItems = SoundFontRepository.loadLibraryItems(context)
                                 showLivrariaDialogForId = layer.id
                             },
                             onOpenEfeito = { showEfeitoDialogForId = layer.id },
-                            onUpdateVolume = { vol ->
-                                layers = layers.map { if (it.id == layer.id) it.copy(volume = vol) else it }
+                            onUpdateVolume = { vol: Float ->
+                                layers = layers.map { item ->
+                                    if (item.id == layer.id) item.copy(volume = vol) else item
+                                }
                             },
                             onToggleMute = {
-                                layers = layers.map { if (it.id == layer.id) it.copy(isMuted = !it.isMuted) else it }
+                                layers = layers.map { item ->
+                                    if (item.id == layer.id) item.copy(isMuted = !item.isMuted) else item
+                                }
                             },
                             onToggleSolo = {
-                                layers = layers.map { if (it.id == layer.id) it.copy(isSolo = !it.isSolo) else it }
+                                layers = layers.map { item ->
+                                    if (item.id == layer.id) item.copy(isSolo = !item.isSolo) else item
+                                }
                             },
-                            onUpdateOctave = { oct ->
-                                layers = layers.map { if (it.id == layer.id) it.copy(octave = oct) else it }
+                            onUpdateOctave = { oct: Int ->
+                                layers = layers.map { item ->
+                                    if (item.id == layer.id) item.copy(octave = oct) else item
+                                }
                             },
-                            onUpdatePan = { pan ->
-                                layers = layers.map { if (it.id == layer.id) it.copy(pan = pan) else it }
+                            onUpdatePan = { pan: Float ->
+                                layers = layers.map { item ->
+                                    if (item.id == layer.id) item.copy(pan = pan) else item
+                                }
                             }
                         )
                     }
@@ -411,10 +433,10 @@ fun KeysHbtStageScreen(
                         .padding(horizontal = 8.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    layers.filter { it.isActive }.forEach { l ->
+                    layers.filter { layer -> layer.isActive }.forEach { layer ->
                         Text(
-                            text = if (l.isMuted) "${l.name} (M)" else l.name,
-                            color = if (l.isMuted) Color.Gray else activePalette.accent,
+                            text = if (layer.isMuted) "${layer.name} (M)" else layer.name,
+                            color = if (layer.isMuted) Color.Gray else activePalette.accent,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -428,7 +450,7 @@ fun KeysHbtStageScreen(
 
             if (showKnobsStrip && !isKeyboardExpanded) {
                 TmTimbresKnobsHost(
-                    layerNames = layers.map { it.name },
+                    layerNames = layers.map { layer -> layer.name },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -480,7 +502,7 @@ fun KeysHbtStageScreen(
         }
 
         showLivrariaDialogForId?.let { id ->
-            val targetLayer = layers.find { it.id == id }
+            val targetLayer = layers.find { layer -> layer.id == id }
             LivrariaTimbresDialog(
                 layerId = id,
                 currentName = targetLayer?.name,
@@ -489,17 +511,19 @@ fun KeysHbtStageScreen(
                 onRenameItem = { item: SoundFontLibraryItem, newName: String ->
                     val oldName = item.displayName
                     libraryItems = SoundFontRepository.renameSoundFontItem(context, item.id, newName)
-                    val updatedName = libraryItems.find { it.id == item.id }?.displayName ?: newName.trim()
-                    layers = layers.map { l -> if (l.name == oldName) l.copy(name = updatedName) else l }
+                    val updatedName = libraryItems.find { lib -> lib.id == item.id }?.displayName ?: newName.trim()
+                    layers = layers.map { layer -> if (layer.name == oldName) layer.copy(name = updatedName) else layer }
                 },
-                onSelectTimbre = { som -> layers = layers.map { if (it.id == id) it.copy(name = som) else l } },
+                onSelectTimbre = { som: String ->
+                    layers = layers.map { layer -> if (layer.id == id) layer.copy(name = som) else layer }
+                },
                 onImportTimbre = { showLivrariaDialogForId = null; onOpenSoundfontPicker(id) },
                 onDismiss = { showLivrariaDialogForId = null }
             )
         }
 
         showEfeitoDialogForId?.let { id ->
-            val layer = layers.find { it.id == id } ?: return@let
+            val layer = layers.find { item -> item.id == id } ?: return@let
             var fxType by remember(id) { mutableStateOf(layer.effectType) }
             var fxDepth by remember(id) { mutableStateOf(layer.effectDepth) }
             var fxPreset by remember(id) { mutableStateOf(layer.effectPreset.ifBlank { "STAGE" }) }
@@ -515,7 +539,9 @@ fun KeysHbtStageScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("AJUSTE DE EFEITO • ${layer.name}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             IconButton(onClick = {
-                                layers = layers.map { if (it.id == id) it.copy(effectType = fxType, effectDepth = fxDepth, effectPreset = fxPreset) else it }
+                                layers = layers.map { item ->
+                                    if (item.id == id) item.copy(effectType = fxType, effectDepth = fxDepth, effectPreset = fxPreset) else item
+                                }
                                 showEfeitoDialogForId = null
                             }) { Icon(Icons.Default.Close, contentDescription = "Fechar", tint = Color.White) }
                         }
@@ -580,7 +606,9 @@ fun KeysHbtStageScreen(
                         }
                         Button(
                             onClick = {
-                                layers = layers.map { if (it.id == id) it.copy(effectType = fxType, effectDepth = fxDepth, effectPreset = fxPreset) else it }
+                                layers = layers.map { item ->
+                                    if (item.id == id) item.copy(effectType = fxType, effectDepth = fxDepth, effectPreset = fxPreset) else item
+                                }
                                 showEfeitoDialogForId = null
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF)),
@@ -599,7 +627,7 @@ fun KeysHbtStageScreen(
                 bibliotecaSons = bibliotecaSons,
                 midiStatusText = "USB OTG / BLE MIDI Pronto",
                 audioEngineText = "Audio Evolution / SoundFont SF2",
-                onSelectTheme = { newThemeKey -> currentThemeKey = newThemeKey },
+                onSelectTheme = { newThemeKey: String -> currentThemeKey = newThemeKey },
                 onImportSoundFont = {
                     showSystemSettingsDialog = false
                     onOpenSoundfontPicker(layers.firstOrNull()?.id ?: 1)
@@ -611,6 +639,153 @@ fun KeysHbtStageScreen(
                 },
                 onDismiss = { showSystemSettingsDialog = false }
             )
+        }
+    }
+}
+
+@Composable
+fun StageKeyboardSection(
+    activeLayersCount: Int,
+    activePaletteAccent: Color,
+    activePaletteGlow: Color,
+    sustainActive: Boolean,
+    isKeyboardExpanded: Boolean,
+    baseOctave: Int = 2,
+    transposeSemitones: Int = 0,
+    onToggleSustain: () -> Unit,
+    onToggleExpand: () -> Unit,
+    onPanic: () -> Unit,
+    onNoteOn: (midiNote: Int, velocity: Int) -> Unit = { _, _ -> },
+    onNoteOff: (midiNote: Int) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val pressedMidiNotes = remember { mutableStateListOf<Int>() }
+    val whiteKeys = 29
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color(0xFF0F1522).copy(alpha = 0.92f), RoundedCornerShape(8.dp))
+            .border(
+                1.dp,
+                if (pressedMidiNotes.isNotEmpty()) activePaletteAccent.copy(alpha = 0.75f) else Color(0xFF1E2838),
+                RoundedCornerShape(8.dp)
+            )
+            .padding(4.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "C2-C6 • $activeLayersCount ATIVOS",
+                    color = Color(0xFF00E5FF),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(if (sustainActive) Color(0xFF00E5FF) else Color(0xFF1B2232))
+                            .clickable { onToggleSustain() }
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "SUS",
+                            color = if (sustainActive) Color.Black else Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF3A1F26))
+                            .clickable {
+                                pressedMidiNotes.toList().forEach { note -> onNoteOff(note) }
+                                pressedMidiNotes.clear()
+                                onPanic()
+                            }
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    ) {
+                        Text("PANIC", color = Color(0xFFFF6B81), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0xFF00E5FF))
+                            .clickable { onToggleExpand() }
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = if (isKeyboardExpanded) "REDUZIR" else "EXPANDIR",
+                            color = Color.Black,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isKeyboardExpanded) Modifier.weight(1f) else Modifier.height(74.dp))
+                    .background(Color.Black)
+                    .padding(1.dp)
+            ) {
+                for (i in 0 until whiteKeys) {
+                    val midiNote = whiteKeyIndexToMidi(i, baseOctave, transposeSemitones)
+                    val isPressed = pressedMidiNotes.contains(midiNote)
+                    val label = when (i) {
+                        0 -> "C2"; 7 -> "C3"; 14 -> "C4"; 21 -> "C5"; 28 -> "C6"; else -> ""
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(
+                                if (isPressed) activePaletteAccent else Color.White,
+                                RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp)
+                            )
+                            .border(
+                                width = if (isPressed) 1.5.dp else 0.5.dp,
+                                color = if (isPressed) activePaletteGlow else Color.LightGray
+                            )
+                            .pointerInput(midiNote) {
+                                detectTapGestures(
+                                    onPress = {
+                                        if (!pressedMidiNotes.contains(midiNote)) {
+                                            pressedMidiNotes.add(midiNote)
+                                        }
+                                        onNoteOn(midiNote, 100)
+                                        try {
+                                            tryAwaitRelease()
+                                        } finally {
+                                            pressedMidiNotes.remove(midiNote)
+                                            onNoteOff(midiNote)
+                                        }
+                                    }
+                                )
+                            }
+                            .padding(bottom = 2.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        if (label.isNotEmpty()) {
+                            Text(label, color = Color.Black, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (i < whiteKeys - 1) Spacer(modifier = Modifier.width(1.dp))
+                }
+            }
         }
     }
 }
