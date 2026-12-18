@@ -3,6 +3,7 @@ package com.keyshbt.app.piano
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -52,6 +53,9 @@ fun PianoModule(
     var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
     var customName by remember { mutableStateOf("") }
     var litNotes by remember { mutableStateOf(setOf<Int>()) }
+    var keyboardTheme by remember { mutableStateOf(ComponentThemePrefs.loadKeyboardTheme(ctx)) }
+    var knobTheme by remember { mutableStateOf(ComponentThemePrefs.loadKnobTheme(ctx)) }
+    var showKbThemeDrawer by remember { mutableStateOf(false) }
 
     val engine = remember {
         PianoNoteEngine(
@@ -99,11 +103,32 @@ fun PianoModule(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        AnimatedVisibility(visible = showKbThemeDrawer) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(KeyboardThemeStyle.entries) { _, kbStyle ->
+                    FilterChip(
+                        selected = keyboardTheme == kbStyle,
+                        onClick = {
+                            keyboardTheme = kbStyle
+                            ComponentThemePrefs.saveKeyboardTheme(ctx, kbStyle)
+                        },
+                        label = { Text(kbStyle.label, maxLines = 1) },
+                        border = BorderStroke(1.5.dp, Color(kbStyle.glow))
+                    )
+                }
+            }
+        }
+
         // Faders e knobs sincronizados logo acima do nome do instrumento
         PianoStripControls(
             slots = slots,
             activeSlotId = activeSlotId,
             faderKnobState = faderKnobState,
+            knobTheme = knobTheme,
+            onKnobThemeChange = {
+                knobTheme = it
+                ComponentThemePrefs.saveKnobTheme(ctx, it)
+            },
             onSelectSlot = { id ->
                 activeSlotId = id
                 PianoSlotStore.saveActiveId(ctx, id)
@@ -140,6 +165,10 @@ fun PianoModule(
                 onClick = { onConfigChange(config.copy(sustainEnabled = !config.sustainEnabled)) },
                 label = { Text("Sus") }
             )
+            OutlinedButton(
+                onClick = { showKbThemeDrawer = !showKbThemeDrawer },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) { Text(if (showKbThemeDrawer) "Teclado ▲" else "Tema KB") }
             FilledTonalButton(
                 onClick = { engine.allNotesOff() },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -217,14 +246,14 @@ fun PianoModule(
         PianoKeyboardSurface(
             baseOctave = (4 + config.octaveShift).coerceIn(1, 7),
             litNotes = litNotes,
-            glowColor = glowColor,
+            keyboardTheme = keyboardTheme,
             engine = engine,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF090B10))
-                .border(1.dp, glowColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .background(Color(keyboardTheme.blackBase))
+                .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
         )
     }
 
@@ -286,10 +315,11 @@ fun PianoModule(
 private fun PianoKeyboardSurface(
     baseOctave: Int,
     litNotes: Set<Int>,
-    glowColor: Color,
+    keyboardTheme: KeyboardThemeStyle,
     engine: PianoNoteEngine,
     modifier: Modifier = Modifier
 ) {
+    val glowColor = Color(keyboardTheme.glow)
     val whiteCount = 14
     BoxWithConstraints(modifier = modifier) {
         val whiteWidthPx = maxWidth / whiteCount
@@ -303,7 +333,7 @@ private fun PianoKeyboardSurface(
                 val midi = (octave + 1) * 12 + semitone
                 val isLit = midi in litNotes
                 val keyBg by animateColorAsState(
-                    targetValue = if (isLit) glowColor.copy(alpha = 0.42f) else Color(0xFFF6F7FB),
+                    targetValue = if (isLit) glowColor.copy(alpha = 0.45f) else Color(keyboardTheme.whiteTop),
                     animationSpec = tween(durationMillis = 70),
                     label = "whiteKeyGlow"
                 )
@@ -315,7 +345,7 @@ private fun PianoKeyboardSurface(
                         .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
                         .background(
                             Brush.verticalGradient(
-                                listOf(keyBg, if (isLit) glowColor.copy(alpha = 0.72f) else Color(0xFFE3E7F0))
+                                listOf(keyBg, if (isLit) glowColor.copy(alpha = 0.75f) else Color(keyboardTheme.whiteBottom))
                             )
                         )
                         .border(0.5.dp, Color(0xFF1A1F2B).copy(alpha = 0.35f), RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
@@ -347,7 +377,7 @@ private fun PianoKeyboardSurface(
                 val isLit = midi in litNotes
                 val offsetX = whiteWidthPx * (i + 1) - (blackWidthPx / 2f)
                 val blackBg by animateColorAsState(
-                    targetValue = if (isLit) glowColor else Color(0xFF141821),
+                    targetValue = if (isLit) glowColor else Color(keyboardTheme.blackBase),
                     animationSpec = tween(durationMillis = 60),
                     label = "blackKeyGlow"
                 )

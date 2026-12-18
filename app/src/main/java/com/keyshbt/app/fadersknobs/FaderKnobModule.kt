@@ -24,7 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.keyshbt.app.piano.PianoSlotStore
+import com.keyshbt.app.piano.ComponentThemePrefs
+import com.keyshbt.app.piano.KnobThemeStyle
 import com.keyshbt.app.piano.PianoTimbreSlot
+import androidx.compose.animation.AnimatedVisibility
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -42,6 +45,8 @@ fun FaderKnobModule(
     var style by remember { mutableStateOf(FaderKnobPrefs.loadStyle(ctx)) }
     var slots by remember { mutableStateOf(PianoSlotStore.loadSlots(ctx)) }
     var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
+    var knobTheme by remember { mutableStateOf(ComponentThemePrefs.loadKnobTheme(ctx)) }
+    var showKnobThemeDrawer by remember { mutableStateOf(false) }
     var editName by remember { mutableStateOf("") }
 
     LaunchedEffect(activeSlotId) {
@@ -61,7 +66,31 @@ fun FaderKnobModule(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Fader e Knob", style = MaterialTheme.typography.headlineSmall)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Fader e Knob", style = MaterialTheme.typography.headlineSmall)
+            OutlinedButton(onClick = { showKnobThemeDrawer = !showKnobThemeDrawer }) {
+                Text(if (showKnobThemeDrawer) "Tema knob ▲" else "Tema knob")
+            }
+        }
+        AnimatedVisibility(visible = showKnobThemeDrawer) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(KnobThemeStyle.entries, key = { it.name }) { kTheme ->
+                    FilterChip(
+                        selected = knobTheme == kTheme,
+                        onClick = {
+                            knobTheme = kTheme
+                            ComponentThemePrefs.saveKnobTheme(ctx, kTheme)
+                        },
+                        label = { Text(kTheme.label, maxLines = 1) },
+                        border = BorderStroke(1.5.dp, Color(kTheme.primary))
+                    )
+                }
+            }
+        }
 
         // Seletor de formato do knob (transforma o visual de todos os knobs)
         Row(
@@ -89,7 +118,7 @@ fun FaderKnobModule(
         ) {
             items(slots, key = { it.id }) { slot ->
                 val isActive = slot.id == activeSlotId
-                val accent = Color(slot.accentHex)
+                val accent = Color(knobTheme.primary)
                 val idx = slots.indexOfFirst { it.id == slot.id }.coerceAtLeast(0)
                 val knobVal = state.knobs.getOrElse(idx) { 0.5f }
                 val faderVal = state.faders.getOrElse(idx) { 0.8f }
