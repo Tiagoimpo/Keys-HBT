@@ -65,17 +65,18 @@ fun PianoModule(
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                AudioEngineAdapter.noteOn(note, vel, audioPlayer)
+                AudioEngineAdapter.noteOn(activeSlotIdx, note, vel, audioPlayer)
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                AudioEngineAdapter.noteOff(note, audioPlayer)
+                AudioEngineAdapter.noteOff(activeSlotIdx, note, audioPlayer)
             }
         )
     }
 
     DisposableEffect(Unit) {
-        audioPlayer.start()
+        AudioEngineAdapter.startEngine()
+            audioPlayer.start()
         onDispose {
             engine.allNotesOff()
             audioPlayer.release()
@@ -114,6 +115,9 @@ fun PianoModule(
         val faderVal = fk.faders.getOrElse(activeSlotIdx) { 0.8f }
         val knobOn = fk.knobEnabled.getOrElse(activeSlotIdx) { true }
         val knobVal = if (knobOn) fk.knobs.getOrElse(activeSlotIdx) { 0.5f } else 0.25f
+        val sf2Path = activeSlot?.localPath
+        val presetIdx = activeSlot?.presetIndex ?: 0
+        AudioEngineAdapter.syncSlotSoundFont(activeSlotIdx, sf2Path, presetIdx, audioPlayer)
         audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
         AudioEngineAdapter.setSlotVolume(activeSlotIdx, faderVal, audioPlayer, isActiveSlot = true)
         audioPlayer.brightness = knobVal

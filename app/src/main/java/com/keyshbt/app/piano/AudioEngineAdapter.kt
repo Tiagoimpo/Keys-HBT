@@ -1,89 +1,27 @@
 package com.keyshbt.app.piano
 
+import com.keyshbt.app.audio.NativeAudioEngine
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 object AudioEngineAdapter {
-    private val nativeClass: Class<*>? by lazy {
-        runCatching { Class.forName("com.keyshbt.app.audio.NativeAudioEngine") }.getOrNull()
+    private val engine by lazy { NativeAudioEngine() }
+    private val loadedSf2BySlot = ConcurrentHashMap<Int, String>()
+
+    @Volatile var nativeReady: Boolean = false
+        private set
+
+    fun startEngine(preferExclusive: Boolean = true, preferredBufferFrames: Int = 0): Boolean {
+        nativeReady = runCatching {
+            engine.nativeStartEngine(preferExclusive, preferredBufferFrames)
+        }.getOrDefault(false)
+        return nativeReady
     }
 
-    private fun invokeStatic(name: String, vararg args: Pair<Class<*>, Any?>): Any? {
-        val cls = nativeClass ?: return null
-        return runCatching {
-            val paramTypes = args.map { it.first }.toTypedArray()
-            val values = args.map { it.second }.toTypedArray()
-            val method = cls.getDeclaredMethod(name, *paramTypes).apply { isAccessible = true }
-            method.invoke(null, *values)
-        }.getOrNull()
-    }
-
-    fun isNativeAvailable(): Boolean = nativeClass != null
-
-    fun selectPreset(slotIndex: Int, presetIndex: Int) {
-        invokeStatic(
-            "nativeSelectPreset",
-            Int::class.javaPrimitiveType!! to slotIndex,
-            Int::class.javaPrimitiveType!! to presetIndex
-        )
-    }
-
-    fun getPresetName(presetIndex: Int): String? =
-        invokeStatic("nativeGetPresetName", Int::class.javaPrimitiveType!! to presetIndex) as? String
-
-    fun noteOn(note: Int, velocity: Float, fallback: PianoAudioPlayer, channel: Int = 0) {
-        val velInt = (velocity.coerceIn(0f, 1f) * 127f).toInt()
-        val res = invokeStatic(
-            "nativeNoteOn",
-            Int::class.javaPrimitiveType!! to channel,
-            Int::class.javaPrimitiveType!! to note,
-            Int::class.javaPrimitiveType!! to velInt
-        )
-        if (res == null) {
-            fallback.noteOn(note, velocity)
-        }
-    }
-
-    fun noteOff(note: Int, fallback: PianoAudioPlayer, channel: Int = 0) {
-        val res = invokeStatic(
-            "nativeNoteOff",
-            Int::class.javaPrimitiveType!! to channel,
-            Int::class.javaPrimitiveType!! to note
-        )
-        if (res == null) {
-            fallback.noteOff(note)
-        }
-    }
-
-    fun allNotesOff(fallback: PianoAudioPlayer) {
-        invokeStatic("nativeAllNotesOff")
-        fallback.allNotesOff()
-    }
-
-    fun setSustain(enabled: Boolean, fallback: PianoAudioPlayer) {
-        fallback.sustainEnabled = enabled
-        invokeStatic("nativeSetSustain", Boolean::class.javaPrimitiveType!! to enabled)
-    }
-
-    fun setSlotEnabled(slotIndex: Int, enabled: Boolean) {
-        invokeStatic(
-            "nativeSetSlotEnabled",
-            Int::class.javaPrimitiveType!! to slotIndex,
-            Boolean::class.javaPrimitiveType!! to enabled
-        )
-    }
-
-    fun setSlotVolume(slotIndex: Int, volume: Float, fallback: PianoAudioPlayer, isActiveSlot: Boolean) {
-        if (isActiveSlot) fallback.masterGain = volume.coerceIn(0f, 1f)
-        invokeStatic(
-            "nativeSetSlotVolume",
-            Int::class.javaPrimitiveType!! to slotIndex,
-            Float::class.javaPrimitiveType!! to volume.coerceIn(0f, 1f)
-        )
-    }
-
-    fun setMasterVolume(volume: Float, fallback: PianoAudioPlayer) {
-        fallback.masterGain = volume.coerceIn(0f, 1f)
-        invokeStatic("nativeSetMasterVolume", Float::class.javaPrimitiveType!! to volume.coerceIn(0f, 1f))
+    fun stopEngine() {
+        runCatching { engine.nativeAllNotesOff() }
+        runCatching { engine.nativeStopEngine() }
+        nativeReady = false
     }
 
     fun isValidSf2(path: String?): Boolean {
@@ -92,9 +30,110 @@ object AudioEngineAdapter {
         return f.exists() && f.isFile && f.length() > 1024 && f.extension.equals("sf2", ignoreCase = true)
     }
 
+    fun syncSlotSoundFont(
+        slotIndex: Int,
+        localPath: String?,
+        presetIndex: Int,
+        fallback: PianoAudioPlayer
+    ): Boolean {
+        if (!nativeReady) startEngine()
+        if (!nativeReady || !isValidSf2(localPath)) {
+            return false
+        }
+        val path = localPath!!
+        val alreadyLoaded = loadedSf2BySlot[slotIndex] == path
+        val loadedOk = if (alreadyLoaded) {
+            true
+        } else {
+            runCatching { engine.nativeAllNotesOff() }
+            fallback.allNotesOff()
+            val ok = runCatching {
+                engine.nativeLoadSoundFont(slotIndex, path, presetIndex)
+            }.getOrDefault(false)
+            if (ok) loadedSf2BySlot[slotIndex] = path
+            ok
+        }
+        if (loadedOk) {
+            runCatching { engine.nativeSelectPreset(slotIndex, presetIndex) }
+        }
+        return loadedOk
+    }
+
+    fun noteOn(
+        slotIndex: Int,
+        note: Int,
+        velocity: Float,
+        fallback: PianoAudioPlayer
+    ) {
+        val velInt = (velocity.coerceIn(0f, 1f) * 127f).toInt().coerceIn(1, 127)
+        val hasSf2 = loadedSf2BySlot.containsKey(slotIndex)
+        if (nativeReady && hasSf2) {
+            val ok = runCatching {
+                engine.nativeNoteOn(slotIndex, note, velInt)
+                true
+            }.getOrDefault(false)
+            if (!ok) fallback.noteOn(note, velocity)
+        } else {
+            fallback.noteOn(note, velocity)
+        }
+    }
+
+    fun noteOff(
+        slotIndex: Int,
+        note: Int,
+        fallback: PianoAudioPlayer
+    ) {
+        val hasSf2 = loadedSf2BySlot.containsKey(slotIndex)
+        if (nativeReady && hasSf2) {
+            runCatching { engine.nativeNoteOff(slotIndex, note) }
+        }
+        fallback.noteOff(note)
+    }
+
+    fun allNotesOff(fallback: PianoAudioPlayer) {
+        if (nativeReady) {
+            runCatching { engine.nativeAllNotesOff() }
+        }
+        fallback.allNotesOff()
+    }
+
+    fun setSustain(enabled: Boolean, fallback: PianoAudioPlayer) {
+        fallback.sustainEnabled = enabled
+        if (nativeReady) {
+            runCatching { engine.nativeSetSustain(enabled) }
+        }
+    }
+
+    fun setSlotEnabled(slotIndex: Int, enabled: Boolean) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetSlotEnabled(slotIndex, enabled) }
+        }
+    }
+
+    fun setSlotVolume(
+        slotIndex: Int,
+        volume: Float,
+        fallback: PianoAudioPlayer,
+        isActiveSlot: Boolean
+    ) {
+        val clamped = volume.coerceIn(0f, 1f)
+        if (isActiveSlot) fallback.masterGain = clamped
+        if (nativeReady) {
+            runCatching { engine.nativeSetSlotVolume(slotIndex, clamped) }
+        }
+    }
+
+    fun setMasterVolume(volume: Float, fallback: PianoAudioPlayer) {
+        val clamped = volume.coerceIn(0f, 1f)
+        fallback.masterGain = clamped
+        if (nativeReady) {
+            runCatching { engine.nativeSetMasterVolume(clamped) }
+        }
+    }
+
     fun estimatedLatencyMs(): Float =
-        (invokeStatic("nativeGetEstimatedLatencyMs") as? Float) ?: 0f
+        if (nativeReady) runCatching { engine.nativeGetEstimatedLatencyMs() }.getOrDefault(0f) else 0f
 
     fun isExclusiveMode(): Boolean =
-        (invokeStatic("nativeIsExclusiveMode") as? Boolean) ?: false
+        if (nativeReady) runCatching { engine.nativeIsExclusiveMode() }.getOrDefault(false) else false
 }
