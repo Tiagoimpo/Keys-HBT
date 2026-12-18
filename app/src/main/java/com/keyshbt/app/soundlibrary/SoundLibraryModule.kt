@@ -1,45 +1,398 @@
 package com.keyshbt.app.soundlibrary
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.keyshbt.app.piano.PianoSlotStore
+import com.keyshbt.app.piano.PianoTimbreSlot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
 
 @Composable
 fun SoundLibraryModule(
     selectedTheme: AppThemeId,
     onThemeChange: (AppThemeId) -> Unit,
+    onSoundActivated: (LibrarySoundItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
-    val dir = SoundLibraryStore.libraryDir(ctx)
-    val files = dir.listFiles()?.map { it.name }?.sorted().orEmpty()
+    val scope = rememberCoroutineScope()
+
+    var displayMode by remember { mutableStateOf(SoundLibraryCatalogStore.loadMode(ctx)) }
+    var items by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(ctx)) }
+    var activeId by remember {
+        mutableStateOf(SoundLibraryCatalogStore.loadActiveId(ctx) ?: items.firstOrNull()?.id.orEmpty())
+    }
+    var isImporting by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        isImporting = true
+        statusText = "Importando SF2/som..."
+        scope.launch {
+            val imported = importSoundItem(ctx, uri, items.size)
+            if (imported != null) {
+                val updated = listOf(imported) + items.filterNot { it.filePath == imported.filePath }
+                items = updated
+                SoundLibraryCatalogStore.saveItems(ctx, updated)
+                activeId = imported.id
+                SoundLibraryCatalogStore.saveActiveId(ctx, imported.id)
+                syncActiveSoundToPianoSlot(ctx, imported)
+                onSoundActivated(imported)
+                statusText = "Salvo e ativo: ${imported.name} (${imported.format})"
+            } else {
+                statusText = "Falha ao importar o arquivo selecionado."
+            }
+            isImporting = false
+        }
+    }
+
+    fun activateItem(item: LibrarySoundItem) {
+        activeId = item.id
+        SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
+        syncActiveSoundToPianoSlot(ctx, item)
+        onSoundActivated(item)
+        statusText = "Ativo em tempo real: ${item.name}"
+    }
+
+    val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
+    val accent = Color(activeItem?.accentHex ?: MaterialTheme.colorScheme.primary.value.toLong())
 
     Column(
-        modifier = modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Livraria de Sons", style = MaterialTheme.typography.headlineSmall)
-        Text("Tema do aplicativo", style = MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(AppThemeId.entries) { theme ->
-                FilterChip(
-                    selected = selectedTheme == theme,
-                    onClick = { onThemeChange(theme) },
-                    label = { Text(theme.label, maxLines = 1) }
+        // Visor OLED superior estilo teclado/workstation
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF070A10),
+            border = BorderStroke(1.5.dp, accent.copy(alpha = 0.7f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF090D16), accent.copy(alpha = 0.16f), Color(0xFF090D16))
+                        )
+                    )
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "LIVRARIA DE SONS • ${displayMode.label.uppercase()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Button(
+                        onClick = { importLauncher.launch(arrayOf("*/*")) },
+                        enabled = !isImporting,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(if (isImporting) "Importando..." else "+ Importar SF2")
+                    }
+                }
+                Text(
+                    text = activeItem?.name ?: "Nenhum timbre carregado",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFB8C7D9),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        HorizontalDivider()
-        Text("Pasta: ${dir.absolutePath}", style = MaterialTheme.typography.bodySmall)
-        if (files.isEmpty()) {
-            Text("Nenhum som adicionado ainda.")
-        } else {
-            files.forEach { Text("• $it") }
+
+        // Seletor de versão do visor (3 estilos inspirados em teclados/synths/mesas)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Versão do visor", style = MaterialTheme.typography.labelLarge)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(LibraryDisplayMode.entries) { _, mode ->
+                    FilterChip(
+                        selected = displayMode == mode,
+                        onClick = {
+                            displayMode = mode
+                            SoundLibraryCatalogStore.saveMode(ctx, mode)
+                        },
+                        label = { Text(mode.label, maxLines = 1) }
+                    )
+                }
+            }
+        }
+
+        // Temas globais do aplicativo
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Tema global do app", style = MaterialTheme.typography.labelLarge)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(AppThemeId.entries) { _, theme ->
+                    FilterChip(
+                        selected = selectedTheme == theme,
+                        onClick = { onThemeChange(theme) },
+                        label = { Text(theme.label, maxLines = 1) }
+                    )
+                }
+            }
+        }
+
+        // Área principal de sons salvos (muda conforme a versão escolhida)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            if (items.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
+                        Text("Toque em + Importar SF2 para salvar seus timbres aqui.")
+                    }
+                }
+            } else {
+                when (displayMode) {
+                    LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(items, activeId, ::activateItem)
+                    LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(items, activeId, ::activateItem)
+                    LibraryDisplayMode.MIXER_STRIP -> MixerOledView(items, activeId, ::activateItem)
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun WorkstationOledView(
+    items: List<LibrarySoundItem>,
+    activeId: String,
+    onActivate: (LibrarySoundItem) -> Unit
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
+            val isActive = item.id == activeId
+            val color = Color(item.accentHex)
+            val bg by animateColorAsState(
+                if (isActive) color.copy(alpha = 0.22f) else Color(0xFF101520),
+                label = "wsBg"
+            )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = bg,
+                border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
+                modifier = Modifier.fillMaxWidth().clickable { onActivate(item) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = String.format("%03d", idx + 1),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = color,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${item.format} • ${item.fileName}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(
+                        text = if (isActive) "ATIVO" else "TOCAR",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (isActive) color else MaterialTheme.colorScheme.onSurface.copy(0.7f),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SynthMatrixView(
+    items: List<LibrarySoundItem>,
+    activeId: String,
+    onActivate: (LibrarySoundItem) -> Unit
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
+            val isActive = item.id == activeId
+            val color = Color(item.accentHex)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = if (isActive) color.copy(alpha = 0.24f) else Color(0xFF0D111A),
+                border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else color.copy(0.3f)),
+                modifier = Modifier.height(92.dp).clickable { onActivate(item) }
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp).fillMaxSize(),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("P${idx + 1}", color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        Text(item.format, color = Color.White.copy(0.75f), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(item.name, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MixerOledView(
+    items: List<LibrarySoundItem>,
+    activeId: String,
+    onActivate: (LibrarySoundItem) -> Unit
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+        itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
+            val isActive = item.id == activeId
+            val color = Color(item.accentHex)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFF0E131D),
+                border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
+                modifier = Modifier.width(104.dp).fillMaxHeight().clickable { onActivate(item) }
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp).fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("CH ${idx + 1}", color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                    Box(
+                        modifier = Modifier
+                            .width(14.dp)
+                            .weight(1f)
+                            .padding(vertical = 10.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.White.copy(0.08f))
+                            .border(1.dp, color.copy(0.4f), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(if (isActive) 0.85f else 0.35f)
+                                .background(color.copy(alpha = if (isActive) 0.9f else 0.4f))
+                        )
+                    }
+                    Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+private suspend fun importSoundItem(
+    context: Context,
+    uri: Uri,
+    index: Int
+): LibrarySoundItem? = withContext(Dispatchers.IO) {
+    runCatching {
+        val dir = SoundLibraryStore.libraryDir(context)
+        val originalName = queryDisplayName(context, uri)
+            ?: uri.lastPathSegment?.substringAfterLast('/')
+            ?: "sound_${System.currentTimeMillis()}.sf2"
+        val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val dest = File(dir, safeName)
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            dest.outputStream().use { out -> input.copyTo(out) }
+        } ?: return@runCatching null
+        val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
+        val ext = dest.extension.uppercase().ifBlank { "SF2" }
+        LibrarySoundItem(
+            id = UUID.randomUUID().toString(),
+            name = dest.nameWithoutExtension.replace('_', ' ').take(26),
+            fileName = dest.name,
+            filePath = dest.absolutePath,
+            format = ext,
+            accentHex = palette[index % palette.size]
+        )
+    }.getOrNull()
+}
+
+private fun queryDisplayName(context: Context, uri: Uri): String? {
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()
+}
+
+private fun syncActiveSoundToPianoSlot(context: Context, item: LibrarySoundItem) {
+    val currentSlots = PianoSlotStore.loadSlots(context).toMutableList()
+    val activeSlotId = PianoSlotStore.loadActiveId(context) ?: currentSlots.firstOrNull()?.id
+    val updated = if (currentSlots.isEmpty()) {
+        val slot = PianoTimbreSlot(
+            id = "slot-1",
+            label = item.name.take(18),
+            sourceUri = item.filePath,
+            localPath = item.filePath,
+            accentHex = item.accentHex
+        )
+        PianoSlotStore.saveActiveId(context, slot.id)
+        listOf(slot)
+    } else {
+        currentSlots.map { slot ->
+            if (slot.id == activeSlotId) {
+                slot.copy(
+                    label = item.name.take(18),
+                    sourceUri = item.filePath,
+                    localPath = item.filePath,
+                    accentHex = item.accentHex
+                )
+            } else slot
+        }
+    }
+    PianoSlotStore.saveSlots(context, updated)
 }

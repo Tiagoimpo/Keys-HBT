@@ -95,6 +95,9 @@ class MainActivity : ComponentActivity() {
                         AppTab.SETTINGS -> SettingsAudioMidiModule(audioMidiConfig, { audioMidiConfig = it }, mod)
                         AppTab.LIBRARY -> SoundLibraryModule(
                             selectedTheme = selectedTheme,
+                            onSoundActivated = { item ->
+                                activeSlotId = PianoSlotStore.loadActiveId(ctx) ?: activeSlotId
+                            },
                             onThemeChange = { theme ->
                                 selectedTheme = theme
                                 ThemePrefs.save(ctx, theme)
