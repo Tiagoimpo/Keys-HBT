@@ -15,8 +15,15 @@ object AudioEngineAdapter {
         nativeReady = runCatching {
             engine.nativeStartEngine(preferExclusive, preferredBufferFrames)
         }.getOrDefault(false)
+        if (nativeReady) {
+            runCatching { engine.nativeSetLimiterEnabled(true) }
+            runCatching { engine.nativeSetMasterEq(-1.5f, 1.5f) }
+        }
         return nativeReady
     }
+
+    fun isRunning(): Boolean =
+        nativeReady && runCatching { engine.nativeIsRunning() }.getOrDefault(false)
 
     fun stopEngine() {
         runCatching { engine.nativeAllNotesOff() }
@@ -58,6 +65,12 @@ object AudioEngineAdapter {
         }
         return loadedOk
     }
+
+    fun getPresetCount(slotIndex: Int): Int =
+        if (nativeReady) runCatching { engine.nativeGetPresetCount(slotIndex) }.getOrDefault(0) else 0
+
+    fun getPresetName(slotIndex: Int, presetIndex: Int): String =
+        if (nativeReady) runCatching { engine.nativeGetPresetName(slotIndex, presetIndex) }.getOrDefault("") else ""
 
     fun noteOn(
         slotIndex: Int,
@@ -104,9 +117,21 @@ object AudioEngineAdapter {
         }
     }
 
+    fun setPitchBend(normValue: Float) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetPitchBend(normValue.coerceIn(-1f, 1f)) }
+        }
+    }
+
     fun setSlotEnabled(slotIndex: Int, enabled: Boolean) {
         if (nativeReady) {
             runCatching { engine.nativeSetSlotEnabled(slotIndex, enabled) }
+        }
+    }
+
+    fun setSlotSolo(slotIndex: Int, solo: Boolean) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetSlotSolo(slotIndex, solo) }
         }
     }
 
@@ -123,6 +148,36 @@ object AudioEngineAdapter {
         }
     }
 
+    fun setSlotPan(slotIndex: Int, pan: Float) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetSlotPan(slotIndex, pan.coerceIn(-1f, 1f)) }
+        }
+    }
+
+    fun setSlotTranspose(slotIndex: Int, semitones: Int) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetSlotTranspose(slotIndex, semitones.coerceIn(-24, 24)) }
+        }
+    }
+
+    fun setSlotKeyRange(slotIndex: Int, minNote: Int, maxNote: Int) {
+        if (nativeReady) {
+            runCatching {
+                engine.nativeSetSlotKeyRange(
+                    slotIndex,
+                    minNote.coerceIn(0, 127),
+                    maxNote.coerceIn(0, 127)
+                )
+            }
+        }
+    }
+
+    fun setSlotVelocityCurve(slotIndex: Int, curve: Int) {
+        if (nativeReady) {
+            runCatching { engine.nativeSetSlotVelocityCurve(slotIndex, curve) }
+        }
+    }
+
     fun setMasterVolume(volume: Float, fallback: PianoAudioPlayer) {
         val clamped = volume.coerceIn(0f, 1f)
         fallback.masterGain = clamped
@@ -130,7 +185,6 @@ object AudioEngineAdapter {
             runCatching { engine.nativeSetMasterVolume(clamped) }
         }
     }
-
 
     fun setLimiterEnabled(enabled: Boolean) {
         if (nativeReady) {
@@ -158,8 +212,23 @@ object AudioEngineAdapter {
         }
     }
 
+    fun sampleRate(): Int =
+        if (nativeReady) runCatching { engine.nativeGetSampleRate() }.getOrDefault(0) else 0
+
+    fun bufferFrames(): Int =
+        if (nativeReady) runCatching { engine.nativeGetBufferFrames() }.getOrDefault(0) else 0
+
     fun estimatedLatencyMs(): Float =
         if (nativeReady) runCatching { engine.nativeGetEstimatedLatencyMs() }.getOrDefault(0f) else 0f
+
+    fun cpuLoadPercent(): Float =
+        if (nativeReady) runCatching { engine.nativeGetCpuLoadPercent() }.getOrDefault(0f) else 0f
+
+    fun peakLeft(): Float =
+        if (nativeReady) runCatching { engine.nativeGetPeakLeft() }.getOrDefault(0f) else 0f
+
+    fun peakRight(): Float =
+        if (nativeReady) runCatching { engine.nativeGetPeakRight() }.getOrDefault(0f) else 0f
 
     fun isExclusiveMode(): Boolean =
         if (nativeReady) runCatching { engine.nativeIsExclusiveMode() }.getOrDefault(false) else false
