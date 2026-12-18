@@ -1,10 +1,37 @@
 package com.keyshbt.app.piano
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.keyshbt.app.soundlibrary.SoundLibraryStore
+import java.io.File
+
+private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 
 @Composable
 fun PianoModule(
@@ -12,21 +39,338 @@ fun PianoModule(
     onConfigChange: (PianoConfig) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Piano", style = MaterialTheme.typography.headlineSmall)
-        Text("Oitava: ${config.octaveShift} | Sustain: ${if (config.sustainEnabled) "ON" else "OFF"}")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift - 1).coerceIn(-3, 3))) }) {
-                Text("Oit -")
+    val ctx = LocalContext.current
+    var slots by remember { mutableStateOf(PianoSlotStore.loadSlots(ctx)) }
+    var activeSlotId by remember {
+        mutableStateOf(PianoSlotStore.loadActiveId(ctx) ?: slots.firstOrNull()?.id.orEmpty())
+    }
+    var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
+    var customName by remember { mutableStateOf("") }
+    var litNotes by remember { mutableStateOf(setOf<Int>()) }
+
+    val engine = remember {
+        PianoNoteEngine(
+            onNoteOn = { note, _ -> litNotes = litNotes + note },
+            onNoteOff = { note -> litNotes = litNotes - note }
+        )
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { engine.allNotesOff() }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        val target = editingSlot ?: return@rememberLauncherForActivityResult
+        if (uri != null) {
+            val importedFile = importSoundToLibrary(ctx, uri)
+            val displayName = importedFile?.nameWithoutExtension?.replace('_', ' ')
+                ?: (uri.lastPathSegment?.substringAfterLast('/') ?: target.label)
+            val updated = slots.map {
+                if (it.id == target.id) {
+                    it.copy(
+                        label = displayName.take(18),
+                        sourceUri = uri.toString(),
+                        localPath = importedFile?.absolutePath
+                    )
+                } else it
             }
-            Button(onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift + 1).coerceIn(-3, 3))) }) {
-                Text("Oit +")
-            }
+            slots = updated
+            PianoSlotStore.saveSlots(ctx, updated)
+            activeSlotId = target.id
+            PianoSlotStore.saveActiveId(ctx, target.id)
+        }
+        editingSlot = null
+    }
+
+    val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
+    val glowColor = Color(activeSlot?.accentHex ?: 0xFF00E5FF)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Barra superior compacta: oitava, sustain, pânico e adicionar slot
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = activeSlot?.label ?: "Piano",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(
+                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift - 1).coerceIn(-3, 3))) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) { Text("Oct-") }
+            Text("${config.octaveShift}", fontWeight = FontWeight.Bold)
+            OutlinedButton(
+                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift + 1).coerceIn(-3, 3))) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) { Text("Oct+") }
             FilterChip(
                 selected = config.sustainEnabled,
                 onClick = { onConfigChange(config.copy(sustainEnabled = !config.sustainEnabled)) },
-                label = { Text("Sustain") }
+                label = { Text("Sus") }
             )
+            FilledTonalButton(
+                onClick = { engine.allNotesOff() },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            ) { Text("Panic") }
+        }
+
+        // Botões de timbres configuráveis logo acima do teclado
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            itemsIndexed(slots, key = { _, s -> s.id }) { idx, slot ->
+                val isSelected = slot.id == activeSlotId
+                val slotColor = Color(slot.accentHex)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) slotColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        width = if (isSelected) 2.dp else 1.dp,
+                        color = if (isSelected) slotColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                    ),
+                    modifier = Modifier.clickable {
+                        if (isSelected) {
+                            editingSlot = slot
+                            customName = slot.label
+                        } else {
+                            activeSlotId = slot.id
+                            PianoSlotStore.saveActiveId(ctx, slot.id)
+                        }
+                    }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(slotColor)
+                        )
+                        Text(
+                            text = "${idx + 1}. ${slot.label}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+            item {
+                OutlinedButton(
+                    onClick = {
+                        val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D, 0xFFFF6E7F)
+                        val next = PianoTimbreSlot(
+                            label = "Slot ${slots.size + 1}",
+                            accentHex = palette[slots.size % palette.size]
+                        )
+                        val updated = slots + next
+                        slots = updated
+                        PianoSlotStore.saveSlots(ctx, updated)
+                        activeSlotId = next.id
+                        PianoSlotStore.saveActiveId(ctx, next.id)
+                        editingSlot = next
+                        customName = next.label
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text("+ Timbre") }
+            }
+        }
+
+        // Teclado encaixado no restante da tela com luzes suaves e release imediato
+        PianoKeyboardSurface(
+            baseOctave = (4 + config.octaveShift).coerceIn(1, 7),
+            litNotes = litNotes,
+            glowColor = glowColor,
+            engine = engine,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF090B10))
+                .border(1.dp, glowColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+        )
+    }
+
+    editingSlot?.let { target ->
+        AlertDialog(
+            onDismissRequest = { editingSlot = null },
+            title = { Text("Configurar slot: ${target.label}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = customName,
+                        onValueChange = { customName = it },
+                        singleLine = true,
+                        label = { Text("Nome do botão") }
+                    )
+                    if (target.localPath != null) {
+                        Text(
+                            text = "Arquivo salvo: ${File(target.localPath).name}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Button(
+                        onClick = { importLauncher.launch(arrayOf("*/*")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Importar timbre para Livraria de Sons") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clean = customName.trim().ifBlank { target.label }
+                    val updated = slots.map { if (it.id == target.id) it.copy(label = clean.take(18)) else it }
+                    slots = updated
+                    PianoSlotStore.saveSlots(ctx, updated)
+                    editingSlot = null
+                }) { Text("Salvar") }
+            },
+            dismissButton = {
+                Row {
+                    if (slots.size > 1) {
+                        TextButton(onClick = {
+                            val updated = slots.filterNot { it.id == target.id }
+                            slots = updated
+                            PianoSlotStore.saveSlots(ctx, updated)
+                            if (activeSlotId == target.id) {
+                                activeSlotId = updated.first().id
+                                PianoSlotStore.saveActiveId(ctx, activeSlotId)
+                            }
+                            editingSlot = null
+                        }) { Text("Remover") }
+                    }
+                    TextButton(onClick = { editingSlot = null }) { Text("Fechar") }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PianoKeyboardSurface(
+    baseOctave: Int,
+    litNotes: Set<Int>,
+    glowColor: Color,
+    engine: PianoNoteEngine,
+    modifier: Modifier = Modifier
+) {
+    val whiteCount = 14
+    BoxWithConstraints(modifier = modifier) {
+        val whiteWidthPx = maxWidth / whiteCount
+        val blackWidthPx = whiteWidthPx * 0.62f
+        val blackHeight = maxHeight * 0.60f
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            for (i in 0 until whiteCount) {
+                val octave = baseOctave + (i / 7)
+                val semitone = WHITE_SEMITONES[i % 7]
+                val midi = (octave + 1) * 12 + semitone
+                val isLit = midi in litNotes
+                val keyBg by animateColorAsState(
+                    targetValue = if (isLit) glowColor.copy(alpha = 0.42f) else Color(0xFFF6F7FB),
+                    animationSpec = tween(durationMillis = 70),
+                    label = "whiteKeyGlow"
+                )
+                Box(
+                    modifier = Modifier
+                        .width(whiteWidthPx)
+                        .fillMaxHeight()
+                        .padding(horizontal = 1.dp)
+                        .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(keyBg, if (isLit) glowColor.copy(alpha = 0.72f) else Color(0xFFE3E7F0))
+                            )
+                        )
+                        .border(0.5.dp, Color(0xFF1A1F2B).copy(alpha = 0.35f), RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                        .pointerInput(midi) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                engine.press(down.id.value, midi)
+                                var upOrCancel = false
+                                while (!upOrCancel) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                    if (change == null || !change.pressed) {
+                                        engine.releasePointer(down.id.value)
+                                        upOrCancel = true
+                                    }
+                                }
+                            }
+                        }
+                )
+            }
+        }
+
+        // Teclas pretas sobrepostas com release independente
+        for (i in 0 until whiteCount - 1) {
+            val semitone = WHITE_SEMITONES[i % 7]
+            if (semitone in listOf(0, 2, 5, 7, 9)) {
+                val octave = baseOctave + (i / 7)
+                val midi = (octave + 1) * 12 + semitone + 1
+                val isLit = midi in litNotes
+                val offsetX = whiteWidthPx * (i + 1) - (blackWidthPx / 2f)
+                val blackBg by animateColorAsState(
+                    targetValue = if (isLit) glowColor else Color(0xFF141821),
+                    animationSpec = tween(durationMillis = 60),
+                    label = "blackKeyGlow"
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = offsetX)
+                        .width(blackWidthPx)
+                        .height(blackHeight)
+                        .shadow(if (isLit) 10.dp else 4.dp, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+                        .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+                        .background(blackBg)
+                        .pointerInput(midi) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                engine.press(down.id.value, midi)
+                                var upOrCancel = false
+                                while (!upOrCancel) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                    if (change == null || !change.pressed) {
+                                        engine.releasePointer(down.id.value)
+                                        upOrCancel = true
+                                    }
+                                }
+                            }
+                        }
+                )
+            }
         }
     }
+}
+
+private fun importSoundToLibrary(context: android.content.Context, uri: Uri): File? {
+    return runCatching {
+        val dir = SoundLibraryStore.libraryDir(context)
+        val rawName = uri.lastPathSegment?.substringAfterLast('/')?.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            ?: "timbre_${System.currentTimeMillis()}.bin"
+        val out = File(dir, rawName)
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            out.outputStream().use { output -> input.copyTo(output) }
+        }
+        out
+    }.getOrNull()
 }

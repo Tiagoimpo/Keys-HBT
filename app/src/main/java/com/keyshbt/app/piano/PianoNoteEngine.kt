@@ -1,0 +1,40 @@
+package com.keyshbt.app.piano
+
+import java.util.concurrent.ConcurrentHashMap
+
+class PianoNoteEngine(
+    private val onNoteOn: (midiNote: Int, velocity: Float) -> Unit = { _, _ -> },
+    private val onNoteOff: (midiNote: Int) -> Unit = {}
+) {
+    private val pointerToNote = ConcurrentHashMap<Long, Int>()
+    private val activeNotes = ConcurrentHashMap.newKeySet<Int>()
+
+    fun press(pointerId: Long, midiNote: Int, velocity: Float = 0.9f) {
+        val previous = pointerToNote.put(pointerId, midiNote)
+        if (previous != null && previous != midiNote) {
+            releaseNoteIfUnreferenced(previous, ignorePointer = pointerId)
+        }
+        activeNotes.add(midiNote)
+        onNoteOn(midiNote, velocity)
+    }
+
+    fun releasePointer(pointerId: Long) {
+        val note = pointerToNote.remove(pointerId) ?: return
+        releaseNoteIfUnreferenced(note, ignorePointer = pointerId)
+    }
+
+    fun allNotesOff() {
+        val notes = activeNotes.toList()
+        pointerToNote.clear()
+        activeNotes.clear()
+        notes.forEach { onNoteOff(it) }
+    }
+
+    private fun releaseNoteIfUnreferenced(note: Int, ignorePointer: Long) {
+        val stillHeld = pointerToNote.any { (k, v) -> k != ignorePointer && v == note }
+        if (!stillHeld) {
+            activeNotes.remove(note)
+            onNoteOff(note)
+        }
+    }
+}
