@@ -20,6 +20,10 @@ enum class MappableTarget(val label: String, val key: String) {
     KNOB_1("Knob 2", "knob_1"),
     KNOB_2("Knob 3", "knob_2"),
     KNOB_3("Knob 4", "knob_3"),
+    KNOB_0_TOGGLE("Knob 1 ON/OFF", "knob_0_toggle"),
+    KNOB_1_TOGGLE("Knob 2 ON/OFF", "knob_1_toggle"),
+    KNOB_2_TOGGLE("Knob 3 ON/OFF", "knob_2_toggle"),
+    KNOB_3_TOGGLE("Knob 4 ON/OFF", "knob_3_toggle"),
     FADER_0("Fader 1", "fader_0"),
     FADER_1("Fader 2", "fader_1"),
     FADER_2("Fader 3", "fader_2"),
@@ -31,7 +35,7 @@ enum class MappableTarget(val label: String, val key: String) {
 
 data class MidiMappingRule(
     val targetKey: String,
-    val messageType: String, // "CC" ou "NOTE"
+    val messageType: String,
     val channel: Int,
     val data1: Int
 )
@@ -101,12 +105,13 @@ object MidiMappingStore {
 object MidiDeviceHub {
     fun listDevices(context: Context): List<MidiEndpointItem> {
         val manager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return emptyList()
-        @Suppress("UNCHECKED_CAST")
-        val infos: Set<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            (manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM) as? Set<MidiDeviceInfo>).orEmpty()
-        } else { else {
+        val infos: List<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            @Suppress("UNCHECKED_CAST")
+            (manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM) as? Collection<MidiDeviceInfo>)
+                ?.toList().orEmpty()
+        } else {
             @Suppress("DEPRECATION")
-            manager.devices
+            manager.devices?.toList().orEmpty()
         }
         return infos.map { info ->
             val name = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
@@ -136,8 +141,6 @@ object MidiDeviceHub {
             @Suppress("DEPRECATION")
             manager.registerDeviceCallback(cb, handler)
         }
-        return {
-            runCatching { manager.unregisterDeviceCallback(cb) }
-        }
+        return { runCatching { manager.unregisterDeviceCallback(cb) } }
     }
 }

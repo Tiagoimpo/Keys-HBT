@@ -37,7 +37,7 @@ fun SettingsAudioMidiModule(
     // Observa hot-plug de MIDI e atualiza placas de áudio conhecidas sem derrubar seleção
     DisposableEffect(ctx) {
         AudioDeviceRouter.rememberKnownDevices(ctx, audioDevices)
-        val unregisterMidi = MidiDeviceHub.registerHotPlugCallback(ctx) { updatedMidi ->
+        val unregisterMidi = MidiDeviceHub.registerHotPlugCallback(ctx) { updatedMidi: List<MidiEndpointItem> ->
             midiDevices = updatedMidi
             if (selectedMidiId == null && updatedMidi.isNotEmpty()) {
                 selectedMidiId = updatedMidi.first().id
