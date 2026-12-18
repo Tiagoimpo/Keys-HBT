@@ -253,61 +253,33 @@ fun PianoModule(
         )
     }
 
-    editingSlot?.let { target ->
-        AlertDialog(
-            onDismissRequest = { editingSlot = null },
-            title = { Text("Configurar slot: ${target.label}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = customName,
-                        onValueChange = { customName = it },
-                        singleLine = true,
-                        label = { Text("Nome do botão") }
-                    )
-                    if (target.localPath != null) {
-                        Text(
-                            text = "Arquivo salvo: ${File(target.localPath).name}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Button(
-                        onClick = { importLauncher.launch(arrayOf("*/*")) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Importar timbre para Livraria de Sons") }
-                }
+    pickerSlot?.let { target ->
+        PianoLibraryModal(
+            slot = target,
+            canRemoveSlot = slots.size > 1,
+            onDismiss = { pickerSlot = null },
+            onRenameSlot = { newName ->
+                val updated = slots.map { if (it.id == target.id) it.copy(label = newName) else it }
+                slots = updated
+                KeysHbtSyncHub.setSlots(ctx, updated)
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    val clean = customName.trim().ifBlank { target.label }
-                    val updated = slots.map { if (it.id == target.id) it.copy(label = clean.take(18)) else it }
-                    slots = updated
-                    PianoSlotStore.saveSlots(ctx, updated)
-                    editingSlot = null
-                }) { Text("Salvar") }
+            onRemoveSlot = {
+                val updated = slots.filterNot { it.id == target.id }
+                slots = updated
+                KeysHbtSyncHub.setSlots(ctx, updated)
+                val nextActive = updated.firstOrNull()?.id.orEmpty()
+                activeSlotId = nextActive
+                KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
             },
-            dismissButton = {
-                Row {
-                    if (slots.size > 1) {
-                        TextButton(onClick = {
-                            val updated = slots.filterNot { it.id == target.id }
-                            slots = updated
-                            PianoSlotStore.saveSlots(ctx, updated)
-                            if (activeSlotId == target.id) {
-                                activeSlotId = updated.first().id
-                                PianoSlotStore.saveActiveId(ctx, activeSlotId)
-                            }
-                            editingSlot = null
-                        }) { Text("Remover") }
-                    }
-                    TextButton(onClick = { editingSlot = null }) { Text("Fechar") }
-                }
+            onAppliedSound = {
+                engine.allNotesOff()
+                slots = PianoSlotStore.loadSlots(ctx)
+                activeSlotId = PianoSlotStore.loadActiveId(ctx) ?: activeSlotId
             }
         )
     }
 }
 
-@Composable
 private fun PianoKeyboardSurface(
     baseOctave: Int,
     litNotes: Set<Int>,
