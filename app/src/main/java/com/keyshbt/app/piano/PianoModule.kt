@@ -37,6 +37,9 @@ private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 fun PianoModule(
     config: PianoConfig,
     onConfigChange: (PianoConfig) -> Unit,
+    sharedActiveSlotId: String = "",
+    onSharedActiveSlotChange: (String) -> Unit = {},
+    onSharedSlotsChange: (List<PianoTimbreSlot>) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
