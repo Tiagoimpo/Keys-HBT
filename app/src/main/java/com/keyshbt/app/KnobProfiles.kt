@@ -1,6 +1,5 @@
 package com.keyshbt.app
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,11 +118,13 @@ fun KnobOptionsSection(
     onChangeLayerPreset: (Int, String) -> Unit,
     layerValues: Map<String, Float>,
     onChangeKnobValue: (layerIdx: Int, knob: KnobSpec, newValue: Float) -> Unit,
+    onPersistFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val activeLayerName = layerNames.getOrElse(selectedLayerIndex) { "Camada ${selectedLayerIndex + 1}" }
-    val activePresetKey = layerPresets[selectedLayerIndex] ?: TmKnobPresets.all.first().key
+    val safeIndex = selectedLayerIndex.coerceIn(0, (layerNames.size - 1).coerceAtLeast(0))
+    val activeLayerName = layerNames.getOrElse(safeIndex) { "Camada ${safeIndex + 1}" }
+    val activePresetKey = layerPresets[safeIndex] ?: TmKnobPresets.all.first().key
     val activePreset = TmKnobPresets.byKey(activePresetKey)
 
     val neonCyan = Color(0xFF00E5FF)
@@ -132,21 +133,17 @@ fun KnobOptionsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF0E182B), Color(0xFF090F1C))
-                )
-            )
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF0E182B), Color(0xFF090F1C))))
             .border(
                 1.dp,
                 Brush.horizontalGradient(
                     listOf(neonCyan.copy(alpha = 0.65f), Color(0xFF1E293B), neonAmber.copy(alpha = 0.5f))
                 ),
-                RoundedCornerShape(16.dp)
+                RoundedCornerShape(14.dp)
             )
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -158,72 +155,54 @@ fun KnobOptionsSection(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(neonCyan)
-                    )
+                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(neonCyan))
                     Text(
                         text = activeLayerName,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
+                        fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(3.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(neonCyan.copy(alpha = 0.14f))
-                            .border(1.dp, neonCyan.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = activePreset.name,
-                            color = neonCyan,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    Text(
+                        text = activePreset.name,
+                        color = neonCyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Text(
                         text = "• Resetar",
                         color = Color(0xFF94A3B8),
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable {
-                                activePreset.knobs.forEach { k ->
-                                    onChangeKnobValue(selectedLayerIndex, k, k.defaultValue)
-                                }
+                        modifier = Modifier.clickable {
+                            activePreset.knobs.forEach { k ->
+                                onChangeKnobValue(safeIndex, k, k.defaultValue)
                             }
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            onPersistFinished()
+                        }
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.width(8.dp))
 
             Button(
                 onClick = { menuOpen = !menuOpen },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (menuOpen) Color(0xFF1E293B) else neonCyan
                 ),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (menuOpen) "Fechar" else "Perfis & Camadas",
+                    text = if (menuOpen) "Fechar" else "Perfis",
                     color = if (menuOpen) Color.White else Color.Black,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 11.sp
                 )
             }
         }
@@ -232,44 +211,31 @@ fun KnobOptionsSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .background(Color(0xFF101B30))
-                    .border(1.dp, neonCyan.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .border(1.dp, neonCyan.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = "CAMADA ATIVA",
-                    color = neonCyan,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     layerNames.forEachIndexed { idx, name ->
-                        val isSelected = idx == selectedLayerIndex
+                        val isSelected = idx == safeIndex
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (isSelected) neonCyan else Color(0xFF090F1C)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isSelected) neonCyan else Color(0xFF334155),
-                                    RoundedCornerShape(8.dp)
-                                )
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) neonCyan else Color(0xFF090F1C))
                                 .clickable { onSelectLayerIndex(idx) }
-                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = name.substringAfter("— ").ifBlank { name },
                                 color = if (isSelected) Color.Black else Color.White,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -277,93 +243,95 @@ fun KnobOptionsSection(
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Text(
-                    text = "ESTILO DE KNOBS",
-                    color = neonAmber,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
                 TmKnobPresets.all.forEach { preset ->
                     val chosen = preset.key == activePreset.key
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                if (chosen) Color(0xFF152844) else Color(0xFF090F1C)
-                            )
-                            .border(
-                                1.dp,
-                                if (chosen) neonCyan else Color(0xFF263349),
-                                RoundedCornerShape(10.dp)
-                            )
-                            .clickable {
-                                onChangeLayerPreset(selectedLayerIndex, preset.key)
-                            }
-                            .padding(10.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (chosen) Color(0xFF152844) else Color(0xFF090F1C))
+                            .clickable { onChangeLayerPreset(safeIndex, preset.key) }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = preset.name,
                             color = if (chosen) neonCyan else Color(0xFFE2E8F0),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 11.sp
                         )
                         Text(
-                            text = preset.tagline,
-                            color = Color(0xFF94A3B8),
-                            fontSize = 11.sp
+                            text = if (chosen) "ATIVO" else "",
+                            color = neonAmber,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
             }
         }
 
-        activePreset.knobs.forEach { knob ->
-            val key = "${selectedLayerIndex}_${activePreset.key}_${knob.id}"
-            val currentVal = layerValues[key] ?: knob.defaultValue
-            val expPct = knob.expressivePercent(currentVal)
-            val unitSuffix = if (knob.unit.isNotBlank()) " ${knob.unit}" else ""
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF0D1524))
-                    .border(1.dp, Color(0xFF1E2D46), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+        activePreset.knobs.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = knob.title,
-                        color = Color(0xFFF1F5F9),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = "${currentVal.toInt()}$unitSuffix • $expPct% exp",
-                        color = neonCyan,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
+                pair.forEach { knob ->
+                    val key = "${safeIndex}_${activePreset.key}_${knob.id}"
+                    val currentVal = layerValues[key] ?: knob.defaultValue
+                    val expPct = knob.expressivePercent(currentVal)
+                    val unitSuffix = if (knob.unit.isNotBlank()) " ${knob.unit}" else ""
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0xFF0D1524))
+                            .border(1.dp, Color(0xFF1E2D46), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = knob.title,
+                                color = Color(0xFFF1F5F9),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "${currentVal.toInt()}$unitSuffix",
+                                color = neonCyan,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp
+                            )
+                        }
+                        Slider(
+                            value = currentVal,
+                            onValueChange = { onChangeKnobValue(safeIndex, knob, it) },
+                            onValueChangeFinished = onPersistFinished,
+                            valueRange = knob.min..knob.max,
+                            modifier = Modifier.height(22.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = neonCyan,
+                                activeTrackColor = neonCyan,
+                                inactiveTrackColor = Color(0xFF1E293B)
+                            )
+                        )
+                        Text(
+                            text = "$expPct% exp",
+                            color = Color(0xFF94A3B8),
+                            fontSize = 8.sp
+                        )
+                    }
                 }
-                Slider(
-                    value = currentVal,
-                    onValueChange = { onChangeKnobValue(selectedLayerIndex, knob, it) },
-                    valueRange = knob.min..knob.max,
-                    colors = SliderDefaults.colors(
-                        thumbColor = neonCyan,
-                        activeTrackColor = neonCyan,
-                        inactiveTrackColor = Color(0xFF1E293B)
-                    )
-                )
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
@@ -390,15 +358,16 @@ fun TmTimbresKnobsHost(
     }
     val layerValues = remember { mutableStateMapOf<String, Float>() }
 
+    LaunchedEffect(layerNames.size) {
+        val maxIdx = (layerNames.size - 1).coerceAtLeast(0)
+        if (selectedLayerIndex > maxIdx) selectedLayerIndex = maxIdx
+    }
+
     fun persistKnobsState() {
         val knobsJson = JSONObject()
-        layerValues.forEach { (k, v) ->
-            knobsJson.put(k, v.toDouble())
-        }
+        layerValues.forEach { (k, v) -> knobsJson.put(k, v.toDouble()) }
         val presetsJson = JSONObject()
-        layerPresets.forEach { (idx, presetId) ->
-            presetsJson.put(idx.toString(), presetId)
-        }
+        layerPresets.forEach { (idx, presetId) -> presetsJson.put(idx.toString(), presetId) }
         val payload = JSONObject().apply {
             put("presets", presetsJson)
             put("values", knobsJson)
@@ -424,27 +393,21 @@ fun TmTimbresKnobsHost(
         if (saved != null && saved.knobValuesJson.isNotBlank()) {
             runCatching {
                 val root = JSONObject(saved.knobValuesJson)
-                val presetsObj = root.optJSONObject("presets")
-                if (presetsObj != null) {
+                root.optJSONObject("presets")?.let { presetsObj ->
                     val keys = presetsObj.keys()
                     while (keys.hasNext()) {
                         val k = keys.next()
                         val idx = k.toIntOrNull()
                         val pid = presetsObj.optString(k, "")
-                        if (idx != null && pid.isNotBlank()) {
-                            layerPresets[idx] = pid
-                        }
+                        if (idx != null && pid.isNotBlank()) layerPresets[idx] = pid
                     }
                 }
-                val valuesObj = root.optJSONObject("values")
-                if (valuesObj != null) {
+                root.optJSONObject("values")?.let { valuesObj ->
                     val vKeys = valuesObj.keys()
                     while (vKeys.hasNext()) {
                         val vk = vKeys.next()
                         val num = valuesObj.optDouble(vk, Double.NaN)
-                        if (!num.isNaN()) {
-                            layerValues[vk] = num.toFloat()
-                        }
+                        if (!num.isNaN()) layerValues[vk] = num.toFloat()
                     }
                 }
             }
@@ -465,8 +428,8 @@ fun TmTimbresKnobsHost(
             val presetKey = layerPresets[layerIdx] ?: TmKnobPresets.all.first().key
             layerValues["${layerIdx}_${presetKey}_${knob.id}"] = newValue
             onKnobExpressiveChanged(layerIdx, knob.id, newValue, knob.expressivePercent(newValue))
-            persistKnobsState()
         },
+        onPersistFinished = { persistKnobsState() },
         modifier = modifier
     )
 }
