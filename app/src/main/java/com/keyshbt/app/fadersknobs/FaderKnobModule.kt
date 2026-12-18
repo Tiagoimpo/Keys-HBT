@@ -84,7 +84,7 @@ fun FaderKnobModule(
                     FilterChip(
                         selected = knobTheme == kTheme,
                         onClick = {
-    // sync handled via KeysHbtSyncHub: knobTheme = kTheme
+    com.keyshbt.app.KeysHbtSyncHub.setKnobTheme(ctx, kTheme)
                             ComponentThemePrefs.saveKnobTheme(ctx, kTheme)
                         },
                         label = { Text(kTheme.label, maxLines = 1) },
