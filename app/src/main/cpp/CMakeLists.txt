@@ -4,10 +4,6 @@ project(keyshbt_audio LANGUAGES C CXX)
 find_package(oboe REQUIRED CONFIG)
 
 set(TSF_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tsf.h")
-if(NOT EXISTS "${TSF_HEADER}")
-    list(GET DOWNLOAD_STATUS 0 STATUS_CODE)
-    if(NOT STATUS_CODE EQUAL 0)
-endif()
 
 add_library(keyshbt_audio SHARED
     stage_engine.cpp
