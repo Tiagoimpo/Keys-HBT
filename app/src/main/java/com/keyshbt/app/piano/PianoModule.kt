@@ -94,7 +94,7 @@ fun PianoModule(
             val displayName = importedFile?.nameWithoutExtension?.replace('_', ' ')
                 ?: (uri.lastPathSegment?.substringAfterLast('/') ?: target.label)
             val updated = slots.map {
-                if (it.id == target.id) {
+                if (it.id == targetSlot.id) {
                     it.copy(
                         label = displayName.take(18),
                         sourceUri = uri.toString(),
@@ -281,18 +281,19 @@ fun PianoModule(
         )
     }
 
-    pickerSlot?.let { target ->
+    val targetSlot = pickerSlot
+    if (targetSlot != null) {
         PianoLibraryModal(
-            slot = target,
+            slot = targetSlot,
             canRemoveSlot = slots.size > 1,
             onDismiss = { pickerSlot = null },
             onRenameSlot = { newName ->
-                val updated = slots.map { if (it.id == target.id) it.copy(label = newName) else it }
+                val updated = slots.map { if (it.id == targetSlot.id) it.copy(label = newName) else it }
                 slots = updated
                 KeysHbtSyncHub.setSlots(ctx, updated)
             },
             onRemoveSlot = {
-                val updated = slots.filterNot { it.id == target.id }
+                val updated = slots.filterNot { it.id == targetSlot.id }
                 slots = updated
                 KeysHbtSyncHub.setSlots(ctx, updated)
                 val nextActive = updated.firstOrNull()?.id.orEmpty()
