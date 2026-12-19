@@ -123,7 +123,8 @@ private fun TopNavAccordionBar(
             modifier = androidx.compose.ui.Modifier.clickable { expanded = !expanded }
         ) {
             Row(
-                modifier = androidx.compose.ui.Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = androidx.compose.ui.Modifier
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(text = "Keys-HBT • ${currentTab.shortTitle()}")
@@ -156,7 +157,8 @@ private fun TopNavAccordionBar(
                             }
                     ) {
                         Column(
-                            modifier = androidx.compose.ui.Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                            modifier = androidx.compose.ui.Modifier
+                        .padding(horizontal = 8.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(text = if (selected) "●" else "◦")
