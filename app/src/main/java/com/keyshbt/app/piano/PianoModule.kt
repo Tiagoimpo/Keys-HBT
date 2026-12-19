@@ -1454,3 +1454,48 @@ internal fun SlotActionMenuDialog(
         }
     )
 }
+
+// Central única: Mídia e Áudio (saída, buffer/latência, MIDI USB/OTG, Panic)
+@androidx.compose.runtime.Composable
+internal fun MediaAudioSettingsSheet(
+    midiConnectedCount: Int,
+    onPanicAllNotesOff: () -> Unit,
+    onOpenMidiSettings: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text("Mídia e Áudio") },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.Text("Dispositivos MIDI USB/OTG ativos: $midiConnectedCount")
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenMidiSettings() },
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+                ) {
+                    androidx.compose.material3.Text("Entrada MIDI / USB-OTG")
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenLibrary() },
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+                ) {
+                    androidx.compose.material3.Text("Timbres e SF2")
+                }
+                androidx.compose.material3.Button(
+                    onClick = { onPanicAllNotesOff() },
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+                ) {
+                    androidx.compose.material3.Text("Panic / Cortar notas presas")
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                androidx.compose.material3.Text("Fechar")
+            }
+        }
+    )
+}
