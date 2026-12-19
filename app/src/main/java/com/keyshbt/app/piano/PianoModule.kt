@@ -97,6 +97,9 @@ fun PianoModule(
     onSharedSlotsChange: (List<PianoTimbreSlot>) -> Unit = {},
     faderKnobState: com.keyshbt.app.fadersknobs.FaderKnobState = com.keyshbt.app.fadersknobs.FaderKnobState(),
     onFaderKnobStateChange: (com.keyshbt.app.fadersknobs.FaderKnobState) -> Unit = {},
+    sf2Presets: List<Sf2PresetEntry> = emptyList(),
+    activePresetIndex: Int = -1,
+    onSelectSf2Preset: (Int, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var invertSustain by remember { mutableStateOf(false) }
@@ -1574,6 +1577,23 @@ fun StageKnobMuteCard(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+data class Sf2PresetEntry(
+    val index: Int,
+    val name: String
+)
+
+internal fun loadSf2PresetsForSlot(slotIndex: Int): List<Sf2PresetEntry> {
+    val count = runCatching { AudioEngineAdapter.getPresetCount(slotIndex) }.getOrDefault(0)
+    if (count <= 0) return emptyList()
+    return (0 until count).map { idx ->
+        val rawName = runCatching { AudioEngineAdapter.getPresetName(slotIndex, idx) }
+            .getOrDefault("")
+            .trim()
+        val label = if (rawName.isNotEmpty()) rawName else "Preset ${idx + 1}"
+        Sf2PresetEntry(index = idx, name = "[${idx.toString().padStart(3, '0')}] $label")
+    }
+}
+
 @Composable
 fun OrganizedLibrarySheetContent(
     categories: List<LibraryThemeCategory>,
@@ -1632,7 +1652,77 @@ fun OrganizedLibrarySheetContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(visibleCategories, key = { it.id }) { cat ->
+var sf2Expanded by remember(sf2Presets.size) { mutableStateOf(true) }
+        if (sf2Presets.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF101826))
+                    .border(1.dp, Color(0xFF293B56), RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { sf2Expanded = !sf2Expanded },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SF2 atual • ${sf2Presets.size} timbres",
+                        color = Color(0xFF7DD3FC),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (sf2Expanded) "Recolher ▲" else "Abrir ▼",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 11.sp
+                    )
+                }
+                if (sf2Expanded) {
+                    sf2Presets.forEach { entry ->
+                        val isCurrent = entry.index == activePresetIndex
+                        var lastTapMs by remember { mutableStateOf(0L) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isCurrent) Color(0xFF1D3557) else Color(0xFF172233))
+                                .clickable {
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    val isDouble = (now - lastTapMs) in 1..380
+                                    lastTapMs = now
+                                    onSelectSf2Preset(entry.index, isDouble)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = entry.name,
+                                color = if (isCurrent) Color.White else Color(0xFFE2E8F0),
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isCurrent) {
+                                Text(
+                                    text = "ATIVO",
+                                    color = Color(0xFF38BDF8),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+                    items(visibleCategories, key = { it.id }) { cat ->
                 val accent = Color(cat.accentHex)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
