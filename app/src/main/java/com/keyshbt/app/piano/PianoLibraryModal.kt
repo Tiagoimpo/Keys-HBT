@@ -25,7 +25,8 @@ fun PianoLibraryModal(
     onDismiss: () -> Unit,
     onRenameSlot: (String) -> Unit,
     onRemoveSlot: () -> Unit,
-    onAppliedSound: () -> Unit
+    onAppliedSound: () -> Unit,
+    onConfirmAndClose: () -> Unit = onDismiss
 ) {
     val ctx = LocalContext.current
     val sync by KeysHbtSyncHub.state.collectAsState()
@@ -129,6 +130,9 @@ fun PianoLibraryModal(
                             KeysHbtSyncHub.setSlots(ctx, updated)
                             KeysHbtSyncHub.setActiveSlot(ctx, slot.id)
                             onAppliedSound()
+                },
+                onSoundDoubleTap = {
+                    onConfirmAndClose()
                         },
                         modifier = Modifier
                             .fillMaxWidth()

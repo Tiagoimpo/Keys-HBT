@@ -1,4 +1,5 @@
 package com.keyshbt.app.soundlibrary
+import androidx.compose.foundation.ExperimentalFoundationApi
 
 import android.content.Context
 import android.net.Uri
@@ -9,6 +10,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,10 +40,12 @@ import java.io.File
 import java.util.UUID
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun SoundLibraryModule(
     selectedTheme: AppThemeId,
     onThemeChange: (AppThemeId) -> Unit,
     onSoundActivated: (LibrarySoundItem) -> Unit = {},
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -223,7 +227,10 @@ private fun WorkstationOledView(
                 shape = RoundedCornerShape(12.dp),
                 color = bg,
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
-                modifier = Modifier.fillMaxWidth().clickable { onActivate(item) }
+                modifier = Modifier.fillMaxWidth().combinedClickable(
+                    onClick = { onActivate(item) },
+                    onDoubleClick = { onSoundDoubleTap(item) }
+                )
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -270,7 +277,10 @@ private fun SynthMatrixView(
                 shape = RoundedCornerShape(14.dp),
                 color = if (isActive) color.copy(alpha = 0.24f) else Color(0xFF0D111A),
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else color.copy(0.3f)),
-                modifier = Modifier.height(92.dp).clickable { onActivate(item) }
+                modifier = Modifier.height(92.dp).combinedClickable(
+                    onClick = { onActivate(item) },
+                    onDoubleClick = { onSoundDoubleTap(item) }
+                )
             ) {
                 Column(
                     modifier = Modifier.padding(10.dp).fillMaxSize(),
@@ -301,7 +311,10 @@ private fun MixerOledView(
                 shape = RoundedCornerShape(14.dp),
                 color = Color(0xFF0E131D),
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
-                modifier = Modifier.width(104.dp).fillMaxHeight().clickable { onActivate(item) }
+                modifier = Modifier.width(104.dp).fillMaxHeight().combinedClickable(
+                    onClick = { onActivate(item) },
+                    onDoubleClick = { onSoundDoubleTap(item) }
+                )
             ) {
                 Column(
                     modifier = Modifier.padding(10.dp).fillMaxSize(),
