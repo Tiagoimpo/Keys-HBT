@@ -234,7 +234,7 @@ object MidiInputBridge {
             disconnect()
             activeDeviceId = targetId
             openDevice = device
-            val inputPort = device.ports.firstOrNull { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+            val inputPort = device.device.ports.firstOrNull { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
             if (inputPort != null) {
                 device.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
             }
