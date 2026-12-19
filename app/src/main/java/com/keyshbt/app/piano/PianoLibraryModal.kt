@@ -19,11 +19,10 @@ import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
-import com.keyshbt.app.piano.AudioEngineAdapter
 
 @Composable
 fun PianoLibraryModal(
@@ -164,7 +163,9 @@ fun PianoLibraryModal(
                         if (presetsExpanded) {
                             Spacer(Modifier.height(6.dp))
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                itemsIndexed(sf2Presets) { _, (presetIdx, presetName) ->
+                                items(sf2Presets, key = { it.first }) { entry ->
+                                    val presetIdx = entry.first
+                                    val presetName = entry.second
                                     val active = presetIdx == selectedPresetIdx
                                     Box(
                                         modifier = Modifier
@@ -173,7 +174,7 @@ fun PianoLibraryModal(
                                             .clickable {
                                                 selectedPresetIdx = presetIdx
                                                 runCatching {
-                                                    AudioEngineAdapter.loadSf2(
+                                                    AudioEngineAdapter.syncSlotSoundFont(
                                                         slotIndex = slotIndexForPresets,
                                                         localPath = slot.localPath,
                                                         presetIndex = presetIdx
