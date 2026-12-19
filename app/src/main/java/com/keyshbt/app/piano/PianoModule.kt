@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Text
@@ -54,8 +55,6 @@ import com.keyshbt.app.soundlibrary.SoundLibraryStore
 import com.keyshbt.app.soundlibrary.TimbreIconBadge
 import java.io.File
 import androidx.compose.foundation.ExperimentalFoundationApi
-@file:OptIn(ExperimentalFoundationApi::class)
-
 private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 
 @Composable

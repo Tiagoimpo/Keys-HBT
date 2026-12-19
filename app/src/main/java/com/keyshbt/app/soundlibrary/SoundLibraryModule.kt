@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.soundlibrary
 import androidx.compose.foundation.ExperimentalFoundationApi
 
@@ -38,10 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
-@file:OptIn(ExperimentalFoundationApi::class)
-
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
 fun SoundLibraryModule(
     selectedTheme: AppThemeId,
     onThemeChange: (AppThemeId) -> Unit,
