@@ -229,14 +229,14 @@ object MidiInputBridge {
         }
         receiver = parserReceiver
 
-        manager.openDevice(target, { device ->
-            if (device == null) return@openDevice
+        manager.openDevice(target, { dev ->
+            if (dev == null) return@openDevice
             disconnect()
             activeDeviceId = targetId
-            openDevice = device
-            val inputPort = device.device.ports.firstOrNull { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+            openDevice = dev
+            val inputPort = dev.ports.firstOrNull { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
             if (inputPort != null) {
-                device.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
+                dev.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
             }
         }, Handler(Looper.getMainLooper()))
     }
