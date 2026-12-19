@@ -1,4 +1,14 @@
 package com.keyshbt.app.piano
+import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
@@ -69,6 +79,8 @@ fun PianoModule(
     val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
     var showLibraryModal by remember { mutableStateOf(false) }
     var showKeyControls by rememberSaveable { mutableStateOf(false) }
+    var showCentralOled by rememberSaveable { mutableStateOf(true) }
+    var oledMode by rememberSaveable { mutableStateOf(0) }
     var keyWidthDp by rememberSaveable { mutableStateOf(38) }
     var keyHeightDp by rememberSaveable { mutableStateOf(230) }
     var visibleWhiteKeys by rememberSaveable { mutableStateOf(14) }
@@ -359,6 +371,222 @@ private fun Modifier.openLibraryOnDoubleTap(onOpen: () -> Unit): Modifier =
         detectTapGestures(onDoubleTap = { onOpen() })
     }
 
+
+@Composable
+private fun CentralOledDisplay(
+    visible: Boolean,
+    onToggleVisible: (Boolean) -> Unit,
+    mode: Int,
+    onModeChange: (Int) -> Unit,
+    slotLabel: String,
+    soundName: String,
+    octaveShift: Int,
+    sustainEnabled: Boolean,
+    activeNotesCount: Int,
+    lastNoteLabel: String,
+    keyboardTheme: KeyboardThemeStyle,
+    modifier: Modifier = Modifier
+) {
+    val accent = Color(keyboardTheme.glow)
+    val modes = listOf("OLED", "Ao Vivo", "MIDI", "Contraste")
+
+    if (!visible) {
+        Row(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color(0xFF0C1017),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                modifier = Modifier.clickable { onToggleVisible(true) }
+            ) {
+                Text(
+                    text = "OLED ▾",
+                    color = accent,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+        return
+    }
+
+    val isHighContrast = mode == 3
+    val bgBrush = if (isHighContrast) {
+        Brush.horizontalGradient(listOf(Color(0xFF050505), Color(0xFF111111)))
+    } else {
+        Brush.horizontalGradient(
+            listOf(Color(0xFF0A0F18), Color(0xFF131B2A), Color(0xFF0A0F18))
+        )
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF0B0F17),
+        tonalElevation = 8.dp,
+        border = BorderStroke(1.2.dp, accent.copy(alpha = if (isHighContrast) 0.9f else 0.55f)),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .background(bgBrush)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (activeNotesCount > 0) accent else accent.copy(alpha = 0.25f))
+                    )
+                    Text(
+                        text = slotLabel,
+                        color = accent,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "•",
+                        color = Color.White.copy(alpha = 0.4f),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        text = soundName,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.White.copy(alpha = 0.06f),
+                    modifier = Modifier.clickable { onToggleVisible(false) }
+                ) {
+                    Text(
+                        text = "Ocultar",
+                        color = Color.White.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+
+            when (mode) {
+                1 -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "OCT ${if (octaveShift >= 0) "+$octaveShift" else "$octaveShift"}",
+                            color = Color.White.copy(alpha = 0.88f),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Text(
+                            text = if (sustainEnabled) "SUSTAIN ON" else "SUSTAIN OFF",
+                            color = if (sustainEnabled) accent else Color.White.copy(alpha = 0.55f),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "VOZES $activeNotesCount",
+                            color = Color.White.copy(alpha = 0.88f),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                2 -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "NOTA: $lastNoteLabel",
+                            color = accent,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "ATIVAS: $activeNotesCount",
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+                3 -> {
+                    Text(
+                        text = "$slotLabel  |  $soundName  |  OCT ${if (octaveShift >= 0) "+$octaveShift" else "$octaveShift"}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                else -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Oitava ${if (octaveShift >= 0) "+$octaveShift" else "$octaveShift"} • ${if (sustainEnabled) "Sust" else "Dry"}",
+                            color = Color.White.copy(alpha = 0.72f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        Text(
+                            text = if (activeNotesCount > 0) "Nota $lastNoteLabel" else "Pronto",
+                            color = accent.copy(alpha = 0.9f),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                modes.forEachIndexed { idx, label ->
+                    val active = idx == mode
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (active) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.05f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (active) accent else Color.White.copy(alpha = 0.14f)
+                        ),
+                        modifier = Modifier.clickable { onModeChange(idx) }
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (active) Color.White else Color.White.copy(alpha = 0.65f),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun PianoKeyQuickControls(
