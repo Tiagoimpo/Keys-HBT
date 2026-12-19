@@ -1,5 +1,6 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
+import com.keyshbt.app.knobs_faders.KnobFaderSlotCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.mutableStateListOf
@@ -1403,98 +1404,3 @@ fun OrganizedLibrarySheetContent(
     }
 }
 
-@Composable
-private fun KnobFaderSlotCard(
-    title: String,
-    value: Float,
-    muted: Boolean,
-    onValueChange: (Float) -> Unit,
-    onToggleMute: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val clamped = value.coerceIn(0f, 1f)
-    val effectiveAlpha = if (muted) 0.45f else 1f
-    androidx.compose.material3.Surface(
-        color = Color(0xFF131A22),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(
-            1.dp,
-            if (muted) Color(0xFF455A64) else Color(0xFFFFB74D).copy(alpha = 0.55f)
-        ),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    color = Color.White.copy(alpha = effectiveAlpha),
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                androidx.compose.material3.FilterChip(
-                    selected = !muted,
-                    onClick = onToggleMute,
-                    label = { Text(if (muted) "OFF" else "ON", maxLines = 1, softWrap = false) }
-                )
-            }
-
-            Canvas(
-                modifier = Modifier
-                    .size(72.dp)
-                    .pointerInput(muted) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            val delta = (-dragAmount.y / 140f) + (dragAmount.x / 180f)
-                            onValueChange((clamped + delta).coerceIn(0f, 1f))
-                        }
-                    }
-                    .pointerInput(muted) {
-                        detectTapGestures { offset ->
-                            val ratio = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                            onValueChange(ratio)
-                        }
-                    }
-            ) {
-                val stroke = 9.dp.toPx()
-                drawArc(
-                    color = Color(0xFF263238),
-                    startAngle = 135f,
-                    sweepAngle = 270f,
-                    useCenter = false,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = if (muted) Color(0xFF78909C) else Color(0xFFFFB74D),
-                    startAngle = 135f,
-                    sweepAngle = 270f * clamped,
-                    useCenter = false,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                )
-            }
-
-            Text(
-                text = if (muted) "Mudo (${(clamped * 100).toInt()}%)" else "${(clamped * 100).toInt()}%",
-                color = if (muted) Color(0xFF90A4AE) else Color(0xFFFFCC80),
-                maxLines = 1,
-                softWrap = false
-            )
-
-            androidx.compose.material3.Slider(
-                value = clamped,
-                onValueChange = { onValueChange(it.coerceIn(0f, 1f)) },
-                valueRange = 0f..1f
-            )
-        }
-    }
-}

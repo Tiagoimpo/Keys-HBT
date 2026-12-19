@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
+import android.media.midi.MidiOutputPort
 import android.media.midi.MidiReceiver
 import android.os.Build
 import android.os.Handler
@@ -13,6 +14,7 @@ object MidiHardwareBridge {
     private var manager: MidiManager? = null
     private var callback: MidiManager.DeviceCallback? = null
     private var openDevice: MidiDevice? = null
+    private var openOutputPort: MidiOutputPort? = null
     private var activeDeviceId: String? = null
     private var currentReceiver: MidiReceiver? = null
 
@@ -59,8 +61,8 @@ object MidiHardwareBridge {
         }
 
         val target = infos.firstOrNull { info ->
-            info.inputPortCount > 0 && (preferredId == null || info.id.toString() == preferredId)
-        } ?: infos.firstOrNull { it.inputPortCount > 0 }
+            info.outputPortCount > 0 && (preferredId == null || info.id.toString() == preferredId)
+        } ?: infos.firstOrNull { it.outputPortCount > 0 }
 
         if (target == null) {
             onStatus?.invoke("Aguardando teclado MIDI")
@@ -141,19 +143,26 @@ object MidiHardwareBridge {
             closeCurrentDevice()
             activeDeviceId = targetId
             openDevice = dev
-            val port = dev.openInputPort(0)
+            val port = dev.openOutputPort(0)
             if (port != null) {
-                runCatching { port.send(ByteArray(0), 0, 0) }
+                openOutputPort = port
+                port.connect(parser)
                 val label = target.properties?.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI #$targetId"
                 onStatus?.invoke("MIDI conectado: $label")
             } else {
-                onStatus?.invoke("Porta MIDI ocupada")
+                onStatus?.invoke("Porta MIDI de saída ocupada")
             }
         }, mainHandler)
     }
 
     private fun closeCurrentDevice() {
+        runCatching {
+            val r = currentReceiver
+            if (r != null) openOutputPort?.disconnect(r)
+        }
+        runCatching { openOutputPort?.close() }
         runCatching { openDevice?.close() }
+        openOutputPort = null
         openDevice = null
         currentReceiver = null
     }
