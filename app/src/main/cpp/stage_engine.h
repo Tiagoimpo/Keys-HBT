@@ -105,6 +105,9 @@ private:
         float lpStateL = 0.0f;
         float lpStateR = 0.0f;
         float eqLowStateL = 0.0f;
+    int pendingPreset = -1;
+    int presetXfadePhase = 0; // 0=idle, 1=fadeOut, 2=fadeIn
+    float presetXfadeGain = 1.0f;
         float eqLowStateR = 0.0f;
         float eqHighStateL = 0.0f;
         float eqHighStateR = 0.0f;

@@ -187,7 +187,17 @@ bool StageAudioEngine::selectPreset(int slotIndex, int presetIndex) {
     int count = tsf_get_presetcount(handle);
     if (count <= 0) return false;
     int safeIdx = std::clamp(presetIndex, 0, count - 1);
-    slots_[slotIndex].currentPreset = safeIdx;
+    if (slots_[slotIndex].currentPreset == safeIdx && slots_[slotIndex].presetXfadePhase == 0) {
+        return true;
+    }
+    if (slots_[slotIndex].noteCount <= 0 && slots_[slotIndex].presetXfadePhase == 0) {
+        slots_[slotIndex].currentPreset = safeIdx;
+        slots_[slotIndex].pendingPreset = -1;
+        slots_[slotIndex].presetXfadeGain = 1.0f;
+    } else {
+        slots_[slotIndex].pendingPreset = safeIdx;
+        slots_[slotIndex].presetXfadePhase = 1;
+    }
     slotConfigs_[slotIndex].presetIndex.store(safeIdx, std::memory_order_release);
     return true;
 }
@@ -490,8 +500,32 @@ void StageAudioEngine::applySlotDsp(int slotIndex, float* stereoBuf, int numFram
         l += highL * highGain;
         r += highR * highGain;
 
-        float outL = l * gainL;
-        float outR = r * gainR;
+
+        float xfade = slot.presetXfadeGain;
+        if (slot.presetXfadePhase == 1) {
+            const float stepOut = 1.0f / (sr * 0.022f);
+            xfade -= stepOut;
+            if (xfade <= 0.0f) {
+                xfade = 0.0f;
+                if (slot.pendingPreset >= 0) {
+                    slot.currentPreset = slot.pendingPreset;
+                    slot.pendingPreset = -1;
+                }
+                slot.presetXfadePhase = 2;
+            }
+            slot.presetXfadeGain = xfade;
+        } else if (slot.presetXfadePhase == 2) {
+            const float stepIn = 1.0f / (sr * 0.028f);
+            xfade += stepIn;
+            if (xfade >= 1.0f) {
+                xfade = 1.0f;
+                slot.presetXfadePhase = 0;
+            }
+            slot.presetXfadeGain = xfade;
+        }
+        const float smoothXfade = xfade * xfade * (3.0f - 2.0f * xfade);
+        float outL = l * gainL * smoothXfade;
+        float outR = r * gainR * smoothXfade;
         stereoBuf[i * 2] = outL;
         stereoBuf[i * 2 + 1] = outR;
 
