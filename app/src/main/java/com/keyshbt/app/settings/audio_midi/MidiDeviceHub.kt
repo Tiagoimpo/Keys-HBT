@@ -191,9 +191,7 @@ object MidiInputBridge {
                 while (i < end) {
                     val b = msg[i].toInt() and 0xFF
                     i++
-                    if (b >= 0xF8) {
-                        continue // real-time
-                    }
+                    if (b >= 0xF8) continue
                     if ((b and 0x80) != 0) {
                         if (b < 0xF0) {
                             runningStatus = b
@@ -212,18 +210,16 @@ object MidiInputBridge {
                     if (runningStatus == 0 || expectedLen == 0) continue
                     msgBuf[msgIdx++] = b.toByte()
                     if (msgIdx == expectedLen) {
-                        dispatch(runningStatus, msgBuf[0].toInt() and 0x7F, if (expectedLen > 1) msgBuf[1].toInt() and 0x7F else 0)
+                        val cmd = runningStatus and 0xF0
+                        val d1 = msgBuf[0].toInt() and 0x7F
+                        val d2 = if (expectedLen > 1) msgBuf[1].toInt() and 0x7F else 0
+                        when (cmd) {
+                            0x90 -> if (d2 > 0) onNoteOn(d1, (d2 / 127f).coerceIn(0.05f, 1f)) else onNoteOff(d1)
+                            0x80 -> onNoteOff(d1)
+                            0xB0 -> if (d1 == 64) onSustain?.invoke(d2 >= 64)
+                        }
                         msgIdx = 0
                     }
-                }
-            }
-
-            private fun dispatch(status: Int, d1: Int, d2: Int) {
-                val cmd = status and 0xF0
-                when (cmd) {
-                    0x90 -> if (d2 > 0) onNoteOn(d1, (d2 / 127f).coerceIn(0.05f, 1f)) else onNoteOff(d1)
-                    0x80 -> onNoteOff(d1)
-                    0xB0 -> if (d1 == 64) onSustain?.invoke(d2 >= 64)
                 }
             }
         }
@@ -236,10 +232,7 @@ object MidiInputBridge {
             openDevice = dev
             val inputPort = dev.ports.firstOrNull { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
             if (inputPort != null) {
-            val inputPort = openDevice?.ports?.firstOrNull { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
-            if (inputPort != null) {
-                openDevice?.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
-            }
+                dev.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
             }
         }, Handler(Looper.getMainLooper()))
     }
@@ -250,4 +243,5 @@ object MidiInputBridge {
         receiver = null
         activeDeviceId = null
     }
+}
 }

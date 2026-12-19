@@ -696,8 +696,6 @@ private fun PianoKeyQuickControls(
                 }
             }
         }
-    }
-}
 
 @Composable
 private fun PianoKeyboardSurface(
