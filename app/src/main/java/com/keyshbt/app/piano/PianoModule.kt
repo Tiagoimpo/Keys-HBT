@@ -299,7 +299,12 @@ fun PianoModule(
                             val nextActive = updated.firstOrNull()?.id.orEmpty()
                             activeSlotId = nextActive
                             KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
-                        }
+                        },
+                onAppliedSound = {
+                    engine.allNotesOff()
+                    slots = PianoSlotStore.loadSlots(ctx)
+                    activeSlotId = PianoSlotStore.loadActiveId(ctx) ?: activeSlotId
+                }
                     )
                 }
             }
