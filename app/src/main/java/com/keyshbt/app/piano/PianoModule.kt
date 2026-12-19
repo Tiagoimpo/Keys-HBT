@@ -100,6 +100,9 @@ fun PianoModule(
     var showKeysHbtHub by remember { mutableStateOf(false) }
     var showOrganizedLibrary by remember { mutableStateOf(false) }
     var activeSlotId by remember {
+    var slotMenuTarget by remember { mutableStateOf<Any?>(null) }
+    var moveTargetSlot by remember { mutableStateOf<Any?>(null) }
+    var movePosText by remember { mutableStateOf("2") }
         mutableStateOf(PianoSlotStore.loadActiveId(ctx) ?: slots.firstOrNull()?.id.orEmpty())
     }
     var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
@@ -1407,3 +1410,50 @@ fun OrganizedLibrarySheetContent(
 
 
 // onDeleteSlot hook: long-press menu to remove slot & layer
+
+// SlotActionMenuDialog: Abrir (livraria), Mover (1..size + atalho 2), Configurações, Apagar
+@androidx.compose.runtime.Composable
+internal fun SlotActionMenuDialog(
+    slotLabel: String,
+    currentIndex: Int,
+    totalSlots: Int,
+    onDismiss: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onRequestMove: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onDeleteSlot: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { androidx.compose.material3.Text("$slotLabel (#${currentIndex + 1}/$totalSlots)") },
+        text = {
+            androidx.compose.foundation.layout.Column(
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.OutlinedButton(onClick = { onDismiss(); onOpenLibrary() }, modifier = androidx.compose.ui.Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Text("Abrir livraria")
+                }
+                androidx.compose.material3.OutlinedButton(onClick = { onDismiss(); onRequestMove() }, modifier = androidx.compose.ui.Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Text("Mover posição")
+                }
+                androidx.compose.material3.OutlinedButton(onClick = { onDismiss(); onOpenSettings() }, modifier = androidx.compose.ui.Modifier.fillMaxWidth()) {
+                    androidx.compose.material3.Text("Configurações")
+                }
+                androidx.compose.material3.Button(
+                    onClick = { onDismiss(); onDeleteSlot() },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.error
+                    ),
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+                ) {
+                    androidx.compose.material3.Text("Apagar slot")
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                androidx.compose.material3.Text("Fechar")
+            }
+        }
+    )
+}
