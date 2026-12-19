@@ -168,10 +168,10 @@ object MidiInputBridge {
             manager.devices?.toList() ?: emptyList()
         }
         val target = infos.firstOrNull { info ->
-            info.ports.any { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT } &&
+            info.ports.any { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT } &&
                 (selectedId == null || info.id.toString() == selectedId)
         } ?: infos.firstOrNull { info ->
-            info.ports.any { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+            info.ports.any { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
         } ?: return
 
         val targetId = target.id.toString()
@@ -243,5 +243,4 @@ object MidiInputBridge {
         receiver = null
         activeDeviceId = null
     }
-}
 }
