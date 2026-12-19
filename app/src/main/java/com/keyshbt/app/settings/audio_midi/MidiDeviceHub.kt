@@ -236,7 +236,10 @@ object MidiInputBridge {
             openDevice = dev
             val inputPort = dev.ports.firstOrNull { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
             if (inputPort != null) {
-                dev.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
+            val inputPort = openDevice?.ports?.firstOrNull { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+            if (inputPort != null) {
+                openDevice?.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
+            }
             }
         }, Handler(Looper.getMainLooper()))
     }
