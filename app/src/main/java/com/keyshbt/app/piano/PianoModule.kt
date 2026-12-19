@@ -655,6 +655,21 @@ private fun PianoKeyQuickControls(
             )
         }
         AnimatedVisibility(visible = expanded) {
+            TeclasInsideControlsPanel(
+                expanded = expanded,
+                octave = keysHbtOctaveShift,
+                sustainEnabled = config.sustainEnabled,
+                rgbMode = keysHbtRgbMode,
+                glowPercent = keysHbtGlowPercent,
+                secondKeyboardExpanded = keysHbtSecondKeyboardExpanded,
+                onOctaveDown = { keysHbtOctaveShift = (keysHbtOctaveShift - 1).coerceIn(-3, 3) },
+                onOctaveUp = { keysHbtOctaveShift = (keysHbtOctaveShift + 1).coerceIn(-3, 3) },
+                onToggleSustain = { audioPlayer.setSustain(!config.sustainEnabled, audioPlayer) },
+                onOpenKeyboardTheme = { showKbThemeDrawer = true },
+                onSelectRgbMode = { keysHbtRgbMode = it },
+                onGlowChange = { keysHbtGlowPercent = it.coerceIn(0f, 1f) },
+                onToggleSecondKeyboard = { keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded }
+            )
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 tonalElevation = 10.dp,
