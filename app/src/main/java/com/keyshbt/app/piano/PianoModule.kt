@@ -91,6 +91,9 @@ fun PianoModule(
     onSharedSlotsChange: (List<PianoTimbreSlot>) -> Unit = {},
     faderKnobState: com.keyshbt.app.fadersknobs.FaderKnobState = com.keyshbt.app.fadersknobs.FaderKnobState(),
     onFaderKnobStateChange: (com.keyshbt.app.fadersknobs.FaderKnobState) -> Unit = {},
+    ccNumber: Int = 7,
+    midiLearning: Boolean = false,
+    onRequestMidiLearn: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var invertSustain by remember { mutableStateOf(false) }
@@ -1493,21 +1496,65 @@ fun StageKnobMuteCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF152033))
-                    .border(2.dp, activeBorder, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (enabled) "$valuePercent%" else "MUTE",
-                    color = if (enabled) accentColor else Color(0xFF94A3B8),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
+            var draggingKnob by remember { mutableStateOf(false) }
+        val knobScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (draggingKnob) 1.75f else 1f,
+            label = "stageKnobScale"
+        )
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .graphicsLayer(scaleX = knobScale, scaleY = knobScale)
+                .clip(CircleShape)
+                .background(if (midiLearning) Color(0xFF3A1D00) else Color(0xFF152033))
+                .border(
+                    width = if (draggingKnob || midiLearning) 2.5.dp else 2.dp,
+                    color = when {
+                        midiLearning -> Color(0xFFFFB74D)
+                        draggingKnob -> Color.White
+                        else -> activeBorder
+                    },
+                    shape = CircleShape
                 )
-            }
+                .pointerInput(slotIndex, enabled) {
+                    androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                        onDragStart = { if (enabled) draggingKnob = true },
+                        onDragEnd = { draggingKnob = false },
+                        onDragCancel = { draggingKnob = false },
+                        onVerticalDrag = { change, dragAmount ->
+                            if (enabled) {
+                                change.consume()
+                                val delta = (-dragAmount * 0.7f).toInt()
+                                onValueChange((valuePercent + delta).coerceIn(0, 100))
+                            }
+                        }
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (enabled) "$valuePercent%" else "MUTE",
+                color = if (enabled) accentColor else Color(0xFF94A3B8),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (midiLearning) Color(0xFFFF9800) else Color(0xFF1E293B))
+                .clickable(onClick = onRequestMidiLearn)
+                .padding(horizontal = 7.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = if (midiLearning) "CC..." else "CC$ccNumber",
+                color = if (midiLearning) Color.Black else Color(0xFFCBD5E1),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
             Slider(
                 value = valuePercent.toFloat(),
                 onValueChange = { onValueChange(it.toInt().coerceIn(0, 100)) },
