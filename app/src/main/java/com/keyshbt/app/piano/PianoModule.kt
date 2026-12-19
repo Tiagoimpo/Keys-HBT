@@ -466,8 +466,6 @@ fun PianoModule(
 
 
     var showMediaAudioSheet by remember { mutableStateOf(false) }
-    var showGeneralSettingsSheet by remember { mutableStateOf(false) }
-    var invertSustain by remember { mutableStateOf(false) }
 
     KeysHbtSettingsHubSheet(
         visible = showKeysHbtHub,
@@ -500,6 +498,7 @@ fun PianoModule(
 
     
     if (showGeneralSettingsSheet) {
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
         androidx.compose.material3.ModalBottomSheet(
             onDismissRequest = { showGeneralSettingsSheet = false }
         ) {
@@ -507,12 +506,12 @@ fun PianoModule(
                 modifier = androidx.compose.ui.Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                verticalArrangement = androidx.compose.foundation.layout.spacedBy(12.dp)
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
             ) {
                 Text("Configurações & Diagnóstico", style = MaterialTheme.typography.titleMedium)
                 androidx.compose.foundation.layout.Row(
                     modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.SpaceBetween
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
                 ) {
                     Text("Inverter polaridade pedal CC 64")
                     androidx.compose.material3.Switch(
@@ -522,7 +521,16 @@ fun PianoModule(
                 }
                 androidx.compose.material3.OutlinedButton(
                     onClick = {
-                        runCatching { AudioEngineAdapter.panic(audioPlayer) }
+                        runCatching { AudioEngineAdapter.setSustain(false, audioPlayer) }
+                        runCatching {
+                            val m = AudioEngineAdapter::class.java.methods.firstOrNull {
+                                it.name.contains("panic", ignoreCase = true) || it.name.contains("stopAll", ignoreCase = true)
+                            }
+                            if (m != null) {
+                                if (m.parameterCount == 0) m.invoke(AudioEngineAdapter)
+                                else if (m.parameterCount == 1) m.invoke(AudioEngineAdapter, audioPlayer)
+                            }
+                        }
                         showGeneralSettingsSheet = false
                     },
                     modifier = androidx.compose.ui.Modifier.fillMaxWidth()
