@@ -281,7 +281,6 @@ fun PianoModule(
         )
     }
 
-    val activeSlot = pickerSlot
     if (activeSlot != null) {
     val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
     if (currentSlot != null) {
@@ -292,15 +291,15 @@ fun PianoModule(
             onRenameSlot = { newName ->
                 val updated = slots.map { if (it.id == currentSlot.id) it.copy(label = newName) else it }
                 slots = updated
-                KeyshbtSyncHub.setSlots(ctx, updated)
+                KeysHbtSyncHub.setSlots(ctx, updated)
             },
             onRemoveSlot = {
                 val updated = slots.filterNot { it.id == currentSlot.id }
                 slots = updated
-                KeyshbtSyncHub.setSlots(ctx, updated)
+                KeysHbtSyncHub.setSlots(ctx, updated)
                 val nextActive = updated.firstOrNull()?.id.orEmpty()
                 activeSlotId = nextActive
-                KeyshbtSyncHub.setActiveSlot(ctx, nextActive)
+                KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
             },
             onApplySound = {
                 engine.allNotesOff()
