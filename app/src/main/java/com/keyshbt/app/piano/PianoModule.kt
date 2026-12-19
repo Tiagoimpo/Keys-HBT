@@ -1522,18 +1522,28 @@ fun StageKnobMuteCard(
                     shape = CircleShape
                 )
                 .pointerInput(slotIndex, enabled) {
-                    androidx.compose.foundation.gestures.detectVerticalDragGestures(
-                        onDragStart = { if (enabled) draggingKnob = true },
-                        onDragEnd = { draggingKnob = false },
-                        onDragCancel = { draggingKnob = false },
-                        onVerticalDrag = { change: androidx.compose.ui.input.pointer.PointerInputChange, dragAmount: Float ->
-                            if (enabled) {
-                                change.consume()
-                                val delta = (-dragAmount * 0.7f).toInt()
-                                onValueChange((valuePercent + delta).coerceIn(0, 100))
+                    androidx.compose.foundation.gestures.awaitEachGesture {
+                        val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
+                        if (!enabled) return@awaitEachGesture
+                        draggingKnob = true
+                        var prevY = down.position.y
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val ptr = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ptr.pressed) break
+                                val dy = ptr.position.y - prevY
+                                prevY = ptr.position.y
+                                ptr.consume()
+                                val delta = (-dy * 0.7f).toInt()
+                                if (delta != 0) {
+                                    onValueChange((valuePercent + delta).coerceIn(0, 100))
+                                }
                             }
+                        } finally {
+                            draggingKnob = false
                         }
-                    )
+                    }
                 },
             contentAlignment = Alignment.Center
         ) {
