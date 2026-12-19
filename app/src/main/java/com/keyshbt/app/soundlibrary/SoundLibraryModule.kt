@@ -155,6 +155,27 @@ fun SoundLibraryModule(
         }
 
         // Seletor de versão do visor (3 estilos inspirados em teclados/synths/mesas)
+        // Área principal de sons salvos (muda conforme a versão escolhida)
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    if (items.isEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
+                                Text("Toque em + Importar SF2 para salvar seus timbres aqui.")
+                            }
+                        }
+                    } else {
+                        when (displayMode) {
+                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(items, activeId, ::activateItem)
+                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(items, activeId, ::activateItem)
+                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(items, activeId, ::activateItem)
+                        }
+                    }
+                }
+
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Versão do visor", style = MaterialTheme.typography.labelLarge)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,26 +206,7 @@ fun SoundLibraryModule(
             }
         }
 
-        // Área principal de sons salvos (muda conforme a versão escolhida)
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            if (items.isEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
-                        Text("Toque em + Importar SF2 para salvar seus timbres aqui.")
-                    }
-                }
-            } else {
-                when (displayMode) {
-                    LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(items, activeId, ::activateItem)
-                    LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(items, activeId, ::activateItem)
-                    LibraryDisplayMode.MIXER_STRIP -> MixerOledView(items, activeId, ::activateItem)
-                }
-            }
-        }
+
     }
 }
 
