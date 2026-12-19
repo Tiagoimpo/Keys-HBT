@@ -88,6 +88,9 @@ fun PianoModule(
     var secondKeyboardExpanded by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     var slots by remember { mutableStateOf(PianoSlotStore.loadSlots(ctx)) }
+    var keysHbtMutedSlots by remember { mutableStateOf(setOf<Int>()) }
+    var showKeysHbtHub by remember { mutableStateOf(false) }
+    var showOrganizedLibrary by remember { mutableStateOf(false) }
     var activeSlotId by remember {
         mutableStateOf(PianoSlotStore.loadActiveId(ctx) ?: slots.firstOrNull()?.id.orEmpty())
     }
@@ -116,11 +119,11 @@ fun PianoModule(
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                keysHbtActiveLayerIndices(slots, activeSlotIdx).forEach { layerIdx -> AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer) }
+                keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx -> AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer) }
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                keysHbtActiveLayerIndices(slots, activeSlotIdx).forEach { layerIdx -> AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer) }
+                keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx -> AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer) }
             }
         )
     }
@@ -171,6 +174,10 @@ fun PianoModule(
         AudioEngineAdapter.syncSlotSoundFont(activeSlotIdx, sf2Path, presetIdx, audioPlayer)
         audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
         AudioEngineAdapter.setSlotVolume(activeSlotIdx, faderVal, audioPlayer, isActiveSlot = true)
+        slots.indices.forEach { idx ->
+            val layerVol = if (idx in keysHbtMutedSlots) 0f else (fk.faders.getOrElse(idx) { 0.8f })
+            AudioEngineAdapter.setSlotVolume(idx, layerVol, audioPlayer, isActiveSlot = idx == activeSlotIdx)
+        }
         audioPlayer.brightness = knobVal
         AudioEngineAdapter.setSustain(config.sustainEnabled, audioPlayer)
     }
@@ -1242,6 +1249,14 @@ data class LibraryThemeCategory(
     val items: List<String>
 )
 
+
+
+private val keysHbtDefaultCategories = listOf(
+    LibraryThemeCategory("worship", "Palco & Worship", 0xFF38BDF8, listOf("Grand Piano Stage", "Nord Rhodes", "Warm Worship Pad", "Shimmer Bell")),
+    LibraryThemeCategory("pads", "Pads & Atmosfera", 0xFFA855F7, listOf("Heaven Choir", "Glass Pad", "Sub Drone", "Analog Strings")),
+    LibraryThemeCategory("leads", "Leads & Synth", 0xFFF97316, listOf("Brasileirinho Lead", "Saw Brass", "Crystal Pluck", "Mono Synth")),
+    LibraryThemeCategory("rgb", "RGB & Neon", 0xFF22C55E, listOf("Cyber Arp", "Laser Keys", "Pulse Bass", "Stage Vox"))
+)
 
 private fun keysHbtActiveLayerIndices(slots: List<Any>, activeSlotIdx: Int, mutedSlots: Set<Int> = emptySet()): List<Int> {
     if (slots.isEmpty()) return listOf(activeSlotIdx.coerceAtLeast(0))
