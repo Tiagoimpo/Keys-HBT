@@ -17,6 +17,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.keyshbt.app.KeysHbtSyncHub
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.keyshbt.app.piano.AudioEngineAdapter
 
 @Composable
 fun PianoLibraryModal(
@@ -111,6 +118,85 @@ fun PianoLibraryModal(
                             }) { Text("Salvar") }
                         }
                     }
+                val slotIndexForPresets = remember(slot.id, sync.slots) {
+                    sync.slots.indexOfFirst { it.id == slot.id }.coerceAtLeast(0)
+                }
+                var selectedPresetIdx by remember(slot.id, slot.localPath) { mutableStateOf(0) }
+                var presetsExpanded by remember(slot.id, slot.localPath) { mutableStateOf(true) }
+                val sf2Presets = remember(slotIndexForPresets, slot.localPath) {
+                    val count = runCatching { AudioEngineAdapter.getPresetCount(slotIndexForPresets) }.getOrDefault(0)
+                    if (count <= 0) emptyList()
+                    else (0 until count).map { idx ->
+                        val raw = runCatching { AudioEngineAdapter.getPresetName(slotIndexForPresets, idx) }
+                            .getOrDefault("")
+                            .trim()
+                        idx to (if (raw.isNotEmpty()) raw else "Preset ${idx + 1}")
+                    }
+                }
+                if (sf2Presets.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF101826))
+                            .padding(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { presetsExpanded = !presetsExpanded },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Presets do SF2 (${sf2Presets.size} timbres)",
+                                color = Color(0xFF7DD3FC),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (presetsExpanded) "Ocultar ▲" else "Abrir ▼",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.sp
+                            )
+                        }
+                        if (presetsExpanded) {
+                            Spacer(Modifier.height(6.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                itemsIndexed(sf2Presets) { _, (presetIdx, presetName) ->
+                                    val active = presetIdx == selectedPresetIdx
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (active) Color(0xFF1D4ED8) else Color(0xFF1E293B))
+                                            .clickable {
+                                                selectedPresetIdx = presetIdx
+                                                runCatching {
+                                                    AudioEngineAdapter.loadSf2(
+                                                        slotIndex = slotIndexForPresets,
+                                                        localPath = slot.localPath,
+                                                        presetIndex = presetIdx
+                                                    )
+                                                }
+                                                onAppliedSound()
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 7.dp)
+                                    ) {
+                                        Text(
+                                            text = "[${presetIdx.toString().padStart(3, '0')}] $presetName",
+                                            color = Color.White,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
 
                     SoundLibraryModule(
                         selectedTheme = sync.appTheme,
