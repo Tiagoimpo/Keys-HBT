@@ -1,5 +1,9 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
+import android.os.Handler
+import android.os.Looper
+import com.keyshbt.app.settings.audio_midi.MidiDeviceHub
+import com.keyshbt.app.settings.audio_midi.MidiInputBridge
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -134,6 +138,38 @@ fun PianoModule(
         )
     }
 
+    DisposableEffect(ctx, activeSlotIdx, keysHbtMutedSlots) {
+        val connectNow = {
+            MidiInputBridge.connect(
+                context = ctx,
+                onNoteOn = { note, vel ->
+                    val shifted = (note + keysHbtOctaveShift * 12).coerceIn(0, 127)
+                    litNotes = litNotes + shifted
+                    keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx ->
+                        AudioEngineAdapter.noteOn(layerIdx, shifted, vel, audioPlayer)
+                    }
+                },
+                onNoteOff = { note ->
+                    val shifted = (note + keysHbtOctaveShift * 12).coerceIn(0, 127)
+                    litNotes = litNotes - shifted
+                    keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx ->
+                        AudioEngineAdapter.noteOff(layerIdx, shifted, audioPlayer)
+                    }
+                },
+                onSustain = { down ->
+                    AudioEngineAdapter.setSustain(down, audioPlayer)
+                }
+            )
+        }
+        connectNow()
+        val unreg = MidiDeviceHub.registerHotPlugCallback(ctx) {
+            Handler(Looper.getMainLooper()).postDelayed({ connectNow() }, 250L)
+        }
+        onDispose {
+            runCatching { unreg() }
+            MidiInputBridge.disconnect()
+        }
+    }
     DisposableEffect(Unit) {
         AudioEngineAdapter.startEngine()
             AudioEngineAdapter.setLimiterEnabled(true)

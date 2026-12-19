@@ -1,4 +1,6 @@
 package com.keyshbt.app.settings.audio_midi
+import android.media.midi.MidiDevice
+import android.media.midi.MidiReceiver
 
 import android.content.Context
 import android.media.midi.MidiDeviceInfo
@@ -142,5 +144,107 @@ object MidiDeviceHub {
             manager.registerDeviceCallback(cb, handler)
         }
         return { runCatching { manager.unregisterDeviceCallback(cb) } }
+    }
+}
+
+object MidiInputBridge {
+    private var openDevice: MidiDevice? = null
+    private var receiver: MidiReceiver? = null
+    private var activeDeviceId: String? = null
+
+    fun connect(
+        context: Context,
+        preferredId: String? = null,
+        onNoteOn: (note: Int, velocity: Float) -> Unit,
+        onNoteOff: (note: Int) -> Unit,
+        onSustain: ((Boolean) -> Unit)? = null
+    ) {
+        val manager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return
+        val selectedId = preferredId ?: MidiMappingStore.loadSelectedMidiId(context)
+        val infos: List<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
+        } else {
+            @Suppress("DEPRECATION")
+            manager.devices?.toList() ?: emptyList()
+        }
+        val target = infos.firstOrNull { info ->
+            info.ports.any { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT } &&
+                (selectedId == null || info.id.toString() == selectedId)
+        } ?: infos.firstOrNull { info ->
+            info.ports.any { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+        } ?: return
+
+        val targetId = target.id.toString()
+        if (openDevice != null && activeDeviceId == targetId) return
+        disconnect()
+        activeDeviceId = targetId
+
+        val parserReceiver = object : MidiReceiver() {
+            private var runningStatus = 0
+            private var expectedLen = 0
+            private val msgBuf = ByteArray(3)
+            private var msgIdx = 0
+
+            override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
+                val end = offset + count
+                var i = offset
+                while (i < end) {
+                    val b = msg[i].toInt() and 0xFF
+                    i++
+                    if (b >= 0xF8) {
+                        continue // real-time
+                    }
+                    if ((b and 0x80) != 0) {
+                        if (b < 0xF0) {
+                            runningStatus = b
+                            msgIdx = 0
+                            expectedLen = when (b and 0xF0) {
+                                0xC0, 0xD0 -> 1
+                                else -> 2
+                            }
+                        } else {
+                            runningStatus = 0
+                            expectedLen = 0
+                            msgIdx = 0
+                        }
+                        continue
+                    }
+                    if (runningStatus == 0 || expectedLen == 0) continue
+                    msgBuf[msgIdx++] = b.toByte()
+                    if (msgIdx == expectedLen) {
+                        dispatch(runningStatus, msgBuf[0].toInt() and 0x7F, if (expectedLen > 1) msgBuf[1].toInt() and 0x7F else 0)
+                        msgIdx = 0
+                    }
+                }
+            }
+
+            private fun dispatch(status: Int, d1: Int, d2: Int) {
+                val cmd = status and 0xF0
+                when (cmd) {
+                    0x90 -> if (d2 > 0) onNoteOn(d1, (d2 / 127f).coerceIn(0.05f, 1f)) else onNoteOff(d1)
+                    0x80 -> onNoteOff(d1)
+                    0xB0 -> if (d1 == 64) onSustain?.invoke(d2 >= 64)
+                }
+            }
+        }
+        receiver = parserReceiver
+
+        manager.openDevice(target, { device ->
+            if (device == null) return@openDevice
+            disconnect()
+            activeDeviceId = targetId
+            openDevice = device
+            val inputPort = device.ports.firstOrNull { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
+            if (inputPort != null) {
+                device.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
+            }
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    fun disconnect() {
+        runCatching { openDevice?.close() }
+        openDevice = null
+        receiver = null
+        activeDeviceId = null
     }
 }
