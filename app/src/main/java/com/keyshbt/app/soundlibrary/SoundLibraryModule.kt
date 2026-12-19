@@ -332,7 +332,7 @@ private fun WorkstationOledView(
                                                     fallback = PianoAudioPlayer()
                                                 )
                                             }
-                                            onSoundActivated(item.copy(name = "${item.name} • [$pIdx] $label"))
+                                            onActivate(item.copy(name = "${item.name} • [$pIdx] $label"))
                                         }
                                         .padding(horizontal = 10.dp, vertical = 7.dp)
                                 ) {
