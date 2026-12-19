@@ -211,8 +211,9 @@ fun PianoModule(
 
             onSustain = { down ->
                     runCatching {
-                        AudioEngineAdapter.setSustain(down, audioPlayer)
-                        onConfigChange(config.copy(sustainEnabled = down))
+                        val effectiveDown = if (invertSustain) !down else down
+                        AudioEngineAdapter.setSustain(effectiveDown, audioPlayer)
+                        onConfigChange(config.copy(sustainEnabled = effectiveDown))
                     }
                 }
 
@@ -465,6 +466,8 @@ fun PianoModule(
 
 
     var showMediaAudioSheet by remember { mutableStateOf(false) }
+    var showGeneralSettingsSheet by remember { mutableStateOf(false) }
+    var invertSustain by remember { mutableStateOf(false) }
 
     KeysHbtSettingsHubSheet(
         visible = showKeysHbtHub,
@@ -488,8 +491,47 @@ fun PianoModule(
             onOpenMediaAudio = {
                 showKeysHbtHub = false
                 showMediaAudioSheet = true
+            },
+            onOpenSettings = {
+                showKeysHbtHub = false
+                showGeneralSettingsSheet = true
             }
     )
+
+    
+    if (showGeneralSettingsSheet) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { showGeneralSettingsSheet = false }
+        ) {
+            androidx.compose.foundation.layout.Column(
+                modifier = androidx.compose.ui.Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = androidx.compose.foundation.layout.spacedBy(12.dp)
+            ) {
+                Text("Configurações & Diagnóstico", style = MaterialTheme.typography.titleMedium)
+                androidx.compose.foundation.layout.Row(
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                    horizontalArrangement = androidx.compose.foundation.layout.SpaceBetween
+                ) {
+                    Text("Inverter polaridade pedal CC 64")
+                    androidx.compose.material3.Switch(
+                        checked = invertSustain,
+                        onCheckedChange = { invertSustain = it }
+                    )
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        runCatching { AudioEngineAdapter.panic(audioPlayer) }
+                        showGeneralSettingsSheet = false
+                    },
+                    modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+                ) {
+                    Text("Panic (cortar vozes)")
+                }
+            }
+        }
+    }
 
     if (showMediaAudioSheet) {
         MediaAudioSettingsSheet(
