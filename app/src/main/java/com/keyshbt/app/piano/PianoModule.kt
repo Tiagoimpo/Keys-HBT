@@ -62,6 +62,8 @@ fun PianoModule(
 
     val audioPlayer = remember { PianoAudioPlayer() }
     val engine = remember {
+    val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
+    val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
@@ -110,8 +112,6 @@ fun PianoModule(
         editingSlot = null
     }
 
-    val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
-    val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
     LaunchedEffect(activeSlot?.label, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
         val fk = syncSnap.faderKnobState
         val faderVal = fk.faders.getOrElse(activeSlotIdx) { 0.8f }
@@ -300,11 +300,6 @@ fun PianoModule(
                 val nextActive = updated.firstOrNull()?.id.orEmpty()
                 activeSlotId = nextActive
                 KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
-            },
-            onApplySound = {
-                engine.allNotesOff()
-                slots = PianoSlotStore.loadSlots(ctx)
-                activeSlotId = PianoSlotStore.loadActiveId(ctx) ?: activeSlotId
             }
         )
     }
