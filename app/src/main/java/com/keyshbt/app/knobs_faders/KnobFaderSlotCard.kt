@@ -122,3 +122,5 @@ fun KnobFaderSlotCard(
         }
     }
 }
+
+// onDeleteSlot hook: long-press menu to remove slot & layer

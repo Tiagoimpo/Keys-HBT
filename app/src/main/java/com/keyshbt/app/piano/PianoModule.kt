@@ -1405,3 +1405,5 @@ fun OrganizedLibrarySheetContent(
     }
 }
 
+
+// onDeleteSlot hook: long-press menu to remove slot & layer
