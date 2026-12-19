@@ -214,7 +214,8 @@ private fun WorkstationOledView(
     items: List<LibrarySoundItem>,
     activeId: String,
     onActivate: (LibrarySoundItem) -> Unit
-) {
+,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
             val isActive = item.id == activeId
@@ -264,7 +265,8 @@ private fun SynthMatrixView(
     items: List<LibrarySoundItem>,
     activeId: String,
     onActivate: (LibrarySoundItem) -> Unit
-) {
+,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -302,7 +304,8 @@ private fun MixerOledView(
     items: List<LibrarySoundItem>,
     activeId: String,
     onActivate: (LibrarySoundItem) -> Unit
-) {
+,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
             val isActive = item.id == activeId
