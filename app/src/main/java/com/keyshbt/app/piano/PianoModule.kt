@@ -56,14 +56,15 @@ fun PianoModule(
     var customName by remember { mutableStateOf("") }
     var litNotes by remember { mutableStateOf(setOf<Int>()) }
     val syncSnap by KeysHbtSyncHub.state.collectAsState()
+    val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
+    val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
+
     val keyboardTheme = syncSnap.keyboardTheme
     val knobTheme = syncSnap.knobTheme
     var showKbThemeDrawer by remember { mutableStateOf(false) }
 
     val audioPlayer = remember { PianoAudioPlayer() }
     val engine = remember {
-    val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
-    val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
@@ -278,9 +279,6 @@ fun PianoModule(
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color(keyboardTheme.blackBase))
                 .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-        )
-    }
-
     if (activeSlot != null) {
     val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
     if (currentSlot != null) {
