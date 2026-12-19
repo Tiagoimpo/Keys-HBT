@@ -141,7 +141,7 @@ bool StageAudioEngine::loadSoundFont(int slotIndex, const std::string& filePath,
     int rate = sampleRate_.load(std::memory_order_acquire);
     if (rate <= 0) rate = 48000;
     tsf_set_output(loaded, TSF_STEREO_INTERLEAVED, rate, 0.0f);
-    tsf_set_max_voices(loaded, 64);
+    tsf_set_max_voices(loaded, 128);
 
     int presetCount = tsf_get_presetcount(loaded);
     int safePreset = presetCount > 0 ? std::clamp(presetIndex, 0, presetCount - 1) : 0;

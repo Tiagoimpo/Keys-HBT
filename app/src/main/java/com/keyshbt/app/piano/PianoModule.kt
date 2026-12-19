@@ -449,6 +449,45 @@ fun PianoModule(
             }
         }
 
+
+    var showMediaAudioSheet by remember { mutableStateOf(false) }
+
+    KeysHbtSettingsHubSheet(
+        visible = showKeysHbtHub,
+        activeInstrumentName = activeSlot?.label ?: "Slot ativo",
+        onDismiss = { showKeysHbtHub = false },
+        onOpenLibrary = {
+            showKeysHbtHub = false
+            onOpenLibrary()
+        },
+        onOpenKnobTheme = {
+            showKeysHbtHub = false
+            onOpenKnobTheme()
+        },
+        onOpenKeyboardTheme = {
+            showKeysHbtHub = false
+            showKbThemeDrawer = true
+        },
+        onToggleSecondKeyboard = {
+            keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded
+        }
+    )
+
+    if (showMediaAudioSheet) {
+        MediaAudioSettingsSheet(
+            midiConnectedCount = 0,
+            onPanicAllNotesOff = {
+                engine.allNotesOff()
+                runCatching { audioPlayer.allNotesOff() }
+            },
+            onOpenMidiSettings = {
+                showMediaAudioSheet = false
+                showKeysHbtHub = true
+            },
+            onOpenLibrary = onOpenLibrary,
+            onDismiss = { showMediaAudioSheet = false }
+        )
+    }
 }
 
 
