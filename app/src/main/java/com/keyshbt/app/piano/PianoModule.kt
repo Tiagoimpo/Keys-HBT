@@ -651,7 +651,6 @@ private fun CentralOledDisplay(
 }
 
 @Composable
-private var showTeclasControlsDefault = false
 
 private fun PianoKeyQuickControls(
     expanded: Boolean,
@@ -1104,7 +1103,7 @@ internal fun TeclasInsideControlsPanel(
                         .background(Color(0xFF172030))
                         .clickable(onClick = onOpenKeyboardTheme)
                         .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) { Text("Tema KB", maxLines = 1, softWrap = false), fontSize = 12.sp, maxLines = 1) }
+                ) { Text("Tema KB", fontSize = 12.sp, maxLines = 1, softWrap = false) }
 
                 SecondKeyboardToggleChip(
                     expanded = secondKeyboardExpanded,
