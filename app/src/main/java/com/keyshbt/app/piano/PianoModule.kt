@@ -198,9 +198,23 @@ fun PianoModule(
                 }
             },
 
-            onNoteOff = { note: Int -> runCatching { audioPlayer.noteOff(note) } },
+            onNoteOff = { note: Int ->
+                    runCatching {
+                        val slotSf2 = activeSlot?.localPath.orEmpty()
+                        if (slotSf2.isNotBlank()) {
+                            AudioEngineAdapter.noteOff(activeSlotIdx, note, audioPlayer)
+                        } else {
+                            audioPlayer.noteOff(note)
+                        }
+                    }
+                },
 
-            onSustain = { down -> Unit }
+            onSustain = { down ->
+                    runCatching {
+                        AudioEngineAdapter.setSustain(down, audioPlayer)
+                        onConfigChange(config.copy(sustainEnabled = down))
+                    }
+                }
 
         )
 
