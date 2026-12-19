@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -223,15 +224,21 @@ fun PianoModule(
                         width = if (isSelected) 2.dp else 1.dp,
                         color = if (isSelected) slotColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                     ),
-                    modifier = Modifier.clickable {
-                        if (isSelected) {
-                            editingSlot = slot
-                            customName = slot.label
-                        } else {
-                            activeSlotId = slot.id
-                            PianoSlotStore.saveActiveId(ctx, slot.id)
-                        }
-                    }
+                    modifier = Modifier.combinedClickable(
+    onClick = {
+        if (!isSelected) {
+            engine.allNotesOff()
+            activeSlotId = slot.id
+            PianoSlotStore.saveActiveId(ctx, slot.id)
+        }
+    },
+    onDoubleClick = {
+        engine.allNotesOff()
+        activeSlotId = slot.id
+        PianoSlotStore.saveActiveId(ctx, slot.id)
+        showLibraryModal = true
+    }
+)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -282,7 +289,7 @@ fun PianoModule(
                 .background(Color(keyboardTheme.blackBase))
                 .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
             )
-            if (showLibraryModal && activeSlot != null) {
+            if (showLibraryModal) {
                 val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
                 if (currentSlot != null) {
                     PianoLibraryModal(
@@ -313,6 +320,12 @@ fun PianoModule(
         }
 
 }
+
+
+private fun Modifier.openLibraryOnDoubleTap(onOpen: () -> Unit): Modifier =
+    this.pointerInput(Unit) {
+        detectTapGestures(onDoubleTap = { onOpen() })
+    }
 
 @Composable
 private fun PianoKeyboardSurface(
