@@ -423,6 +423,10 @@ private fun CentralOledDisplay(
                 )
             }
         }
+            SecondKeyboardToggleChip(
+                expanded = secondKeyboardExpanded,
+                onToggle = { secondKeyboardExpanded = !secondKeyboardExpanded }
+            )
         return
     }
 
@@ -815,6 +819,10 @@ private fun importSoundToLibrary(context: android.content.Context, uri: Uri): Fi
         }
         out
     }.getOrNull()
+    ExpandedSecondKeyboardSection(
+        expanded = secondKeyboardExpanded,
+        rgbMode = KeyboardRgbMode.RGB_FAIXA
+    )
 }
 
 private enum class KeyboardRgbMode { RGB_FAIXA, SPLIT_ZONAS, REATIVO_NOTA }
