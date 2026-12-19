@@ -85,7 +85,7 @@ object AudioEngineAdapter {
                 engine.nativeNoteOn(slotIndex, note, velInt)
                 true
             }.getOrDefault(false)
-            if (!ok) fallback.noteOn(note, velocity)
+            if (!ok && !loadedSf2BySlot.containsKey(slotIndex)) fallback.noteOn(note, velocity)
         } else {
             fallback.noteOn(note, velocity)
         }
