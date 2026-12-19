@@ -1536,8 +1536,7 @@ fun StageKnobMuteCard(
                     },
                     onDragStarted = { draggingKnob = true },
                     onDragStopped = { draggingKnob = false }
-                )
-                },
+                ),
             contentAlignment = Alignment.Center
         ) {
             Text(
