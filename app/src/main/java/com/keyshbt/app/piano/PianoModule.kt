@@ -116,11 +116,11 @@ fun PianoModule(
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                AudioEngineAdapter.noteOn(activeSlotIdx, note, vel, audioPlayer)
+                keysHbtActiveLayerIndices(slots, activeSlotIdx).forEach { layerIdx -> AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer) }
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                AudioEngineAdapter.noteOff(activeSlotIdx, note, audioPlayer)
+                keysHbtActiveLayerIndices(slots, activeSlotIdx).forEach { layerIdx -> AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer) }
             }
         )
     }
@@ -1241,6 +1241,19 @@ data class LibraryThemeCategory(
     val accentHex: Long,
     val items: List<String>
 )
+
+
+private fun keysHbtActiveLayerIndices(slots: List<Any>, activeSlotIdx: Int, mutedSlots: Set<Int> = emptySet()): List<Int> {
+    if (slots.isEmpty()) return listOf(activeSlotIdx.coerceAtLeast(0))
+    val indices = slots.mapIndexedNotNull { idx, slot ->
+        val enabledFlag = runCatching {
+            val m = slot?.javaClass?.methods?.firstOrNull { it.name in listOf("isEnabled", "getEnabled", "getActive") && it.parameterCount == 0 }
+            (m?.invoke(slot) as? Boolean) ?: true
+        }.getOrDefault(true)
+        if (enabledFlag && idx !in mutedSlots) idx else null
+    }
+    return if (indices.isNotEmpty()) indices else listOf(activeSlotIdx.coerceAtLeast(0))
+}
 
 @Composable
 fun StageKnobMuteCard(
