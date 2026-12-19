@@ -1468,6 +1468,44 @@ internal fun SlotActionMenuDialog(
             }
         }
     )
+
+    var showMediaAudioSheet by remember { mutableStateOf(false) }
+    val activeSlotName = slots.firstOrNull { it.id == activeSlotId }?.name ?: "Slot ativo"
+
+    KeysHbtSettingsHubSheet(
+        visible = showKeysHbtHub,
+        activeInstrumentName = activeSlotName,
+        onDismiss = { showKeysHbtHub = false },
+        onOpenLibrary = {
+            showKeysHbtHub = false
+            onOpenLibrary()
+        },
+        onOpenKnobTheme = {
+            showKeysHbtHub = false
+            onOpenKnobTheme()
+        },
+        onOpenKeyboardTheme = {
+            showKeysHbtHub = false
+            showKbThemeDrawer = true
+        },
+        onToggleSecondKeyboard = {
+            keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded
+        },
+        onOpenMediaAudio = {
+            showKeysHbtHub = false
+            showMediaAudioSheet = true
+        }
+    )
+
+    if (showMediaAudioSheet) {
+        MediaAudioSettingsSheet(
+            midiConnectedCount = 0,
+            onPanicAllNotesOff = { engine.allNotesOff() },
+            onOpenMidiSettings = { showKeysHbtHub = true },
+            onOpenLibrary = onOpenLibrary,
+            onDismiss = { showMediaAudioSheet = false }
+        )
+    }
 }
 
 // Central única: Mídia e Áudio (saída, buffer/latência, MIDI USB/OTG, Panic)
