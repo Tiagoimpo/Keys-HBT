@@ -1,4 +1,12 @@
 package com.keyshbt.app.piano
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,6 +68,11 @@ fun PianoModule(
     val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
     val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
     var showLibraryModal by remember { mutableStateOf(false) }
+    var showKeyControls by rememberSaveable { mutableStateOf(false) }
+    var keyWidthDp by rememberSaveable { mutableStateOf(38) }
+    var keyHeightDp by rememberSaveable { mutableStateOf(230) }
+    var visibleWhiteKeys by rememberSaveable { mutableStateOf(14) }
+    var showNoteLabels by rememberSaveable { mutableStateOf(true) }
 
 
     val keyboardTheme = syncSnap.keyboardTheme
@@ -182,8 +195,7 @@ fun PianoModule(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+                modifier = Modifier            )
             OutlinedButton(
                 onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift - 1).coerceIn(-3, 3))) },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -277,18 +289,38 @@ fun PianoModule(
         }
 
         // Teclado encaixado no restante da tela com luzes suaves e release imediato
-        PianoKeyboardSurface(
-            baseOctave = (4 + config.octaveShift).coerceIn(1, 7),
-            litNotes = litNotes,
-            keyboardTheme = keyboardTheme,
-            engine = engine,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Color(keyboardTheme.blackBase))
-                .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+        Box(modifier = Modifier.fillMaxWidth().height(keyHeightDp.dp)) {
+            PianoKeyboardSurface(
+                baseOctave = (4 + config.octaveShift).coerceIn(1, 7),
+                litNotes = litNotes,
+                keyboardTheme = keyboardTheme,
+                engine = engine,
+                modifier = Modifier
+                    .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                    .background(Color(keyboardTheme.blackBase))
+                    .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                )
+            PianoKeyQuickControls(
+                expanded = showKeyControls,
+                onToggle = { showKeyControls = !showKeyControls },
+                keyWidthDp = keyWidthDp,
+                onKeyWidthChange = { keyWidthDp = it },
+                keyHeightDp = keyHeightDp,
+                onKeyHeightChange = { keyHeightDp = it },
+                visibleWhiteKeys = visibleWhiteKeys,
+                onVisibleWhiteKeysChange = { visibleWhiteKeys = it },
+                showNoteLabels = showNoteLabels,
+                onToggleLabels = { showNoteLabels = !showNoteLabels },
+                onReset = {
+                    keyWidthDp = 38
+                    keyHeightDp = 230
+                    visibleWhiteKeys = 14
+                    showNoteLabels = true
+                },
+                modifier = Modifier.align(Alignment.TopEnd)
             )
+        }
             if (showLibraryModal) {
                 val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
                 if (currentSlot != null) {
@@ -327,12 +359,117 @@ private fun Modifier.openLibraryOnDoubleTap(onOpen: () -> Unit): Modifier =
         detectTapGestures(onDoubleTap = { onOpen() })
     }
 
+
+@Composable
+private fun PianoKeyQuickControls(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    keyWidthDp: Int,
+    onKeyWidthChange: (Int) -> Unit,
+    keyHeightDp: Int,
+    onKeyHeightChange: (Int) -> Unit,
+    visibleWhiteKeys: Int,
+    onVisibleWhiteKeysChange: (Int) -> Unit,
+    showNoteLabels: Boolean,
+    onToggleLabels: () -> Unit,
+    onReset: () -> Unit,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
+) {
+    Column(
+        modifier = modifier.padding(8.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            tonalElevation = 6.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+            modifier = androidx.compose.ui.Modifier.clickable { onToggle() }
+        ) {
+            Text(
+                text = if (expanded) "Teclas ▴" else "Teclas ▾",
+                modifier = androidx.compose.ui.Modifier
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                tonalElevation = 10.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+            ) {
+                Column(
+                    modifier = androidx.compose.ui.Modifier
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Largura ${keyWidthDp}dp", style = MaterialTheme.typography.labelSmall)
+                        OutlinedButton(
+                            onClick = { onKeyWidthChange((keyWidthDp - 2).coerceIn(28, 64)) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("-") }
+                        OutlinedButton(
+                            onClick = { onKeyWidthChange((keyWidthDp + 2).coerceIn(28, 64)) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Qtd $visibleWhiteKeys", style = MaterialTheme.typography.labelSmall)
+                        OutlinedButton(
+                            onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys - 2).coerceIn(7, 28)) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("-") }
+                        OutlinedButton(
+                            onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys + 2).coerceIn(7, 28)) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Altura ${keyHeightDp}dp", style = MaterialTheme.typography.labelSmall)
+                        OutlinedButton(
+                            onClick = { onKeyHeightChange((keyHeightDp - 16).coerceIn(150, 360)) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("-") }
+                        OutlinedButton(
+                            onClick = { onKeyHeightChange((keyHeightDp + 16).coerceIn(150, 360)) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("+") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = onToggleLabels,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text(if (showNoteLabels) "Notas: ON" else "Notas: OFF") }
+                        OutlinedButton(
+                            onClick = onReset,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = androidx.compose.ui.Modifier.height(28.dp)
+                        ) { Text("Reset") }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PianoKeyboardSurface(
     baseOctave: Int,
     litNotes: Set<Int>,
     keyboardTheme: KeyboardThemeStyle,
     engine: PianoNoteEngine,
+    whiteKeyWidthDp: Int = 38,
+    visibleWhiteKeys: Int = 14,
+    showNoteLabels: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val glowColor = Color(keyboardTheme.glow)
