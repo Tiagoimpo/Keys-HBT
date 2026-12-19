@@ -97,7 +97,7 @@ fun PianoModule(
             val displayName = importedFile?.nameWithoutExtension?.replace('_', ' ')
                 ?: (uri.lastPathSegment?.substringAfterLast('/') ?: target.label)
             val updated = slots.map {
-                if (it.id == activeSlot.id) {
+                if (it.id == activeSlot?.id) {
                     it.copy(
                         label = displayName.take(18),
                         sourceUri = uri.toString(),
@@ -303,6 +303,8 @@ fun PianoModule(
     }
         )
     }
+}
+
 }
 
 @Composable
