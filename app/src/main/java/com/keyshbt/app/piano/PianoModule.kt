@@ -82,6 +82,7 @@ import java.io.File
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 
 @Composable
@@ -1530,7 +1531,7 @@ fun StageKnobMuteCard(
                         try {
                             while (true) {
                                 val event = awaitPointerEvent()
-                                val ptr = event.changes.firstOrNull { it.id == down.id } ?: break
+                                val ptr: PointerInputChange = event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (!ptr.pressed) break
                                 val dy = ptr.position.y - prevY
                                 prevY = ptr.position.y
