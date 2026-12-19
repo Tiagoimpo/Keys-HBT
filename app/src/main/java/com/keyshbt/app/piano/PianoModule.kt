@@ -100,9 +100,6 @@ fun PianoModule(
     var showKeysHbtHub by remember { mutableStateOf(false) }
     var showOrganizedLibrary by remember { mutableStateOf(false) }
     var activeSlotId by remember {
-    var slotMenuTarget by remember { mutableStateOf<Any?>(null) }
-    var moveTargetSlot by remember { mutableStateOf<Any?>(null) }
-    var movePosText by remember { mutableStateOf("2") }
         mutableStateOf(PianoSlotStore.loadActiveId(ctx) ?: slots.firstOrNull()?.id.orEmpty())
     }
     var editingSlot by remember { mutableStateOf<PianoTimbreSlot?>(null) }
