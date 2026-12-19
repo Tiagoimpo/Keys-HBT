@@ -40,10 +40,18 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import com.keyshbt.app.piano.AudioEngineAdapter
 import com.keyshbt.app.piano.PianoAudioPlayer
-import androidx.compose.runtime.mutableStateListOf
 @Composable
 fun SoundLibraryModule(
     selectedTheme: AppThemeId,
@@ -263,17 +271,7 @@ private fun WorkstationOledView(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SynthMatrixView(
-    items: List<LibrarySoundItem>,
-    activeId: String,
-    onActivate: (LibrarySoundItem) -> Unit
-,
-    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {
+        
             val isSf2 = item.filePath.endsWith(".sf2", ignoreCase = true)
             val isExpanded = expandedSf2Ids.contains(item.id)
             if (isSf2) {
@@ -309,10 +307,16 @@ private fun SynthMatrixView(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         if (count <= 0) {
-                            Text("Carregue o SF2 no slot para listar presets.", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                            Text(
+                                text = "Carregue o SF2 no slot para listar presets.",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 11.sp
+                            )
                         } else {
                             for (pIdx in 0 until count) {
-                                val raw = runCatching { AudioEngineAdapter.getPresetName(slotIdx, pIdx) }.getOrDefault("").trim()
+                                val raw = runCatching { AudioEngineAdapter.getPresetName(slotIdx, pIdx) }
+                                    .getOrDefault("")
+                                    .trim()
                                 val label = if (raw.isNotEmpty()) raw else "Preset ${pIdx + 1}"
                                 Box(
                                     modifier = Modifier
@@ -343,7 +347,17 @@ private fun SynthMatrixView(
                     }
                 }
             }
-}) {
+}
+    }
+}
+
+@Composable
+private fun SynthMatrixView(
+    items: List<LibrarySoundItem>,
+    activeId: String,
+    onActivate: (LibrarySoundItem) -> Unit
+,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
