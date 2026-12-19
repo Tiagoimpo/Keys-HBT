@@ -1,9 +1,5 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
-import android.os.Handler
-import android.os.Looper
-import com.keyshbt.app.settings.audio_midi.MidiDeviceHub
-import com.keyshbt.app.settings.audio_midi.MidiInputBridge
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -138,38 +134,6 @@ fun PianoModule(
         )
     }
 
-    DisposableEffect(ctx, activeSlotIdx, keysHbtMutedSlots) {
-        val connectNow = {
-            MidiInputBridge.connect(
-                context = ctx,
-                onNoteOn = { note, vel ->
-                    val shifted = (note + keysHbtOctaveShift * 12).coerceIn(0, 127)
-                    litNotes = litNotes + shifted
-                    keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx ->
-                        AudioEngineAdapter.noteOn(layerIdx, shifted, vel, audioPlayer)
-                    }
-                },
-                onNoteOff = { note ->
-                    val shifted = (note + keysHbtOctaveShift * 12).coerceIn(0, 127)
-                    litNotes = litNotes - shifted
-                    keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx ->
-                        AudioEngineAdapter.noteOff(layerIdx, shifted, audioPlayer)
-                    }
-                },
-                onSustain = { down ->
-                    AudioEngineAdapter.setSustain(down, audioPlayer)
-                }
-            )
-        }
-        connectNow()
-        val unreg = MidiDeviceHub.registerHotPlugCallback(ctx) {
-            Handler(Looper.getMainLooper()).postDelayed({ connectNow() }, 250L)
-        }
-        onDispose {
-            runCatching { unreg() }
-            MidiInputBridge.disconnect()
-        }
-    }
     DisposableEffect(Unit) {
         AudioEngineAdapter.startEngine()
             AudioEngineAdapter.setLimiterEnabled(true)
@@ -227,13 +191,6 @@ fun PianoModule(
 
     Column(
         modifier = modifier
-        CentralOledTelemetryVisor(
-            activeInstrumentName = activeSlot?.label ?: "Piano",
-            activeKnobLabel = "Slot ${keysHbtActiveKnobIndex + 1}",
-            activeKnobPercent = (syncSnap.faderKnobState.faders.getOrElse(keysHbtActiveKnobIndex) { 0.8f } * 100f).toInt().coerceIn(0, 100),
-            accentColor = Color(activeSlot?.accentHex ?: 0xFF00E5FF),
-            onOpenHub = { showKeysHbtHub = true }
-        )
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -698,21 +655,6 @@ private fun PianoKeyQuickControls(
             )
         }
         AnimatedVisibility(visible = expanded) {
-            TeclasInsideControlsPanel(
-                expanded = expanded,
-                octave = keysHbtOctaveShift,
-                sustainEnabled = config.sustainEnabled,
-                rgbMode = keysHbtRgbMode,
-                glowPercent = keysHbtGlowPercent,
-                secondKeyboardExpanded = keysHbtSecondKeyboardExpanded,
-                onOctaveDown = { keysHbtOctaveShift = (keysHbtOctaveShift - 1).coerceIn(-3, 3) },
-                onOctaveUp = { keysHbtOctaveShift = (keysHbtOctaveShift + 1).coerceIn(-3, 3) },
-                onToggleSustain = { audioPlayer.setSustain(!config.sustainEnabled, audioPlayer) },
-                onOpenKeyboardTheme = { showKbThemeDrawer = true },
-                onSelectRgbMode = { keysHbtRgbMode = it },
-                onGlowChange = { keysHbtGlowPercent = it.coerceIn(0f, 1f) },
-                onToggleSecondKeyboard = { keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded }
-            )
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 tonalElevation = 10.dp,
