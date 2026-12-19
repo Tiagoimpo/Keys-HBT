@@ -435,7 +435,12 @@ fun PianoModule(
             volume = hudVolume,
             onVolumeChange = { v ->
                 hudVolume = v
-                runCatching { engine.setMasterGain(v) }
+                runCatching {
+                    val m = engine.javaClass.methods.firstOrNull {
+                        it.name in listOf("setMasterGain", "setVolume", "setGain", "setMasterVolume") && it.parameterCount == 1
+                    }
+                    m?.invoke(engine, v)
+                }
             },
             fxStates = listOf(
                 "REV" to fxRev,
