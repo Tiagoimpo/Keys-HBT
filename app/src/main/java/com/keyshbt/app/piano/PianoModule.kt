@@ -187,7 +187,16 @@ fun PianoModule(
 
             context = midiCtx,
 
-            onNoteOn = { note: Int, vel: Float -> runCatching { audioPlayer.noteOn(note, vel) } },
+            onNoteOn = { note: Int, vel: Float ->
+                runCatching {
+                    val slotSf2 = activeSlot?.localPath.orEmpty()
+                    if (slotSf2.isNotBlank()) {
+                        AudioEngineAdapter.noteOn(activeSlotIdx, note, vel, audioPlayer)
+                    } else {
+                        audioPlayer.noteOn(note, vel)
+                    }
+                }
+            },
 
             onNoteOff = { note: Int -> runCatching { audioPlayer.noteOff(note) } },
 
