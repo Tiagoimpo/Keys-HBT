@@ -262,7 +262,7 @@ fun PianoModule(
             FilledTonalButton(
                 onClick = { engine.allNotesOff() },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text("Panic") }
+            ) { Text("Panic", maxLines = 1, softWrap = false) }
         }
 
         // Botões de timbres configuráveis logo acima do teclado
@@ -655,7 +655,13 @@ private fun PianoKeyQuickControls(
             )
         }
         AnimatedVisibility(visible = expanded) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                color = Color(0xFF10161D),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Box(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(6.dp)) {
+Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Qtd $visibleWhiteKeys", style = MaterialTheme.typography.labelSmall)
                         OutlinedButton(
                             onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys - 2).coerceIn(7, 28)) },
@@ -692,7 +698,9 @@ private fun PianoKeyQuickControls(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             modifier = androidx.compose.ui.Modifier.height(28.dp)
                         ) { Text("Reset") }
-                    }
+                }
+            }
+        }
                 }
             }
         }
