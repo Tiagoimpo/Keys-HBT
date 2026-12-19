@@ -655,44 +655,6 @@ private fun PianoKeyQuickControls(
             )
         }
         AnimatedVisibility(visible = expanded) {
-            TeclasInsideControlsPanel(
-                expanded = expanded,
-                octave = keysHbtOctaveShift,
-                sustainEnabled = config.sustainEnabled,
-                rgbMode = keysHbtRgbMode,
-                glowPercent = keysHbtGlowPercent,
-                secondKeyboardExpanded = keysHbtSecondKeyboardExpanded,
-                onOctaveDown = { keysHbtOctaveShift = (keysHbtOctaveShift - 1).coerceIn(-3, 3) },
-                onOctaveUp = { keysHbtOctaveShift = (keysHbtOctaveShift + 1).coerceIn(-3, 3) },
-                onToggleSustain = { audioPlayer.setSustain(!config.sustainEnabled, audioPlayer) },
-                onOpenKeyboardTheme = { showKbThemeDrawer = true },
-                onSelectRgbMode = { keysHbtRgbMode = it },
-                onGlowChange = { keysHbtGlowPercent = it.coerceIn(0f, 1f) },
-                onToggleSecondKeyboard = { keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded }
-            )
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                tonalElevation = 10.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-            ) {
-                Column(
-                    modifier = androidx.compose.ui.Modifier
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Largura ${keyWidthDp}dp", style = MaterialTheme.typography.labelSmall)
-                        OutlinedButton(
-                            onClick = { onKeyWidthChange((keyWidthDp - 2).coerceIn(28, 64)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("-") }
-                        OutlinedButton(
-                            onClick = { onKeyWidthChange((keyWidthDp + 2).coerceIn(28, 64)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("+") }
-                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Qtd $visibleWhiteKeys", style = MaterialTheme.typography.labelSmall)
                         OutlinedButton(
