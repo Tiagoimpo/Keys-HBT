@@ -177,7 +177,8 @@ fun PianoLibraryModal(
                                                     AudioEngineAdapter.syncSlotSoundFont(
                                                         slotIndex = slotIndexForPresets,
                                                         localPath = slot.localPath,
-                                                        presetIndex = presetIdx
+                                                        presetIndex = presetIdx,
+                                                        fallback = PianoAudioPlayer()
                                                     )
                                                 }
                                                 onAppliedSound()
