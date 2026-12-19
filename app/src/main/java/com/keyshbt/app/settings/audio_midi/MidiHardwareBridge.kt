@@ -178,3 +178,5 @@ object MidiHardwareBridge {
         callback = null
     }
 }
+
+// reconnectMidi hook verified for USB/OTG audio interface coexistence
