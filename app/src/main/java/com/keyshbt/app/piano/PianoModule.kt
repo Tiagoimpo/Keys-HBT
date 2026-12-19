@@ -1186,6 +1186,10 @@ fun KeysHbtSettingsHubSheet(
     onOpenKnobTheme: () -> Unit,
     onOpenKeyboardTheme: () -> Unit,
     onToggleSecondKeyboard: () -> Unit
+,
+    onOpenMediaAudio: () -> Unit = {},
+    onPanicAllNotesOff: () -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     if (!visible) return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1208,7 +1212,8 @@ fun KeysHbtSettingsHubSheet(
                 "Knobs & Tema Knob" to onOpenKnobTheme,
                 "Timbres / Livraria" to onOpenLibrary,
                 "Tema KB & RGB" to onOpenKeyboardTheme,
-                "2º Teclado Expansível" to onToggleSecondKeyboard
+                "2º Teclado Expansível" to onToggleSecondKeyboard,
+                    "Panic (Cortar Notas)" to onPanicAllNotesOff
             ).forEach { (title, action) ->
                 Box(
                     modifier = Modifier
