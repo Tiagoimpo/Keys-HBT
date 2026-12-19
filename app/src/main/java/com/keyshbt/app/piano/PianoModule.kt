@@ -1,5 +1,6 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Switch
@@ -113,6 +114,11 @@ fun PianoModule(
     val keyboardTheme = syncSnap.keyboardTheme
     val knobTheme = syncSnap.knobTheme
     var showKbThemeDrawer by remember { mutableStateOf(false) }
+    var keysHbtActiveKnobIndex by remember { mutableIntStateOf(0) }
+    var keysHbtSecondKeyboardExpanded by remember { mutableStateOf(false) }
+    var keysHbtOctaveShift by remember { mutableIntStateOf(0) }
+    var keysHbtRgbMode by remember { mutableStateOf(KeyboardRgbMode.RGB_FAIXA) }
+    var keysHbtGlowPercent by remember { mutableFloatStateOf(0.75f) }
 
     val audioPlayer = remember { PianoAudioPlayer() }
     val engine = remember {
@@ -185,6 +191,13 @@ fun PianoModule(
 
     Column(
         modifier = modifier
+        CentralOledTelemetryVisor(
+            activeInstrumentName = activeSlot?.label ?: "Piano",
+            activeKnobLabel = "Slot ${keysHbtActiveKnobIndex + 1}",
+            activeKnobPercent = (syncSnap.faderKnobState.faders.getOrElse(keysHbtActiveKnobIndex) { 0.8f } * 100f).toInt().coerceIn(0, 100),
+            accentColor = Color(activeSlot?.accentHex ?: 0xFF00E5FF),
+            onOpenHub = { showKeysHbtHub = true }
+        )
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -649,6 +662,21 @@ private fun PianoKeyQuickControls(
             )
         }
         AnimatedVisibility(visible = expanded) {
+            TeclasInsideControlsPanel(
+                expanded = expanded,
+                octave = keysHbtOctaveShift,
+                sustainEnabled = config.sustainEnabled,
+                rgbMode = keysHbtRgbMode,
+                glowPercent = keysHbtGlowPercent,
+                secondKeyboardExpanded = keysHbtSecondKeyboardExpanded,
+                onOctaveDown = { keysHbtOctaveShift = (keysHbtOctaveShift - 1).coerceIn(-3, 3) },
+                onOctaveUp = { keysHbtOctaveShift = (keysHbtOctaveShift + 1).coerceIn(-3, 3) },
+                onToggleSustain = { audioPlayer.setSustain(!config.sustainEnabled, audioPlayer) },
+                onOpenKeyboardTheme = { showKbThemeDrawer = true },
+                onSelectRgbMode = { keysHbtRgbMode = it },
+                onGlowChange = { keysHbtGlowPercent = it.coerceIn(0f, 1f) },
+                onToggleSecondKeyboard = { keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded }
+            )
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 tonalElevation = 10.dp,
