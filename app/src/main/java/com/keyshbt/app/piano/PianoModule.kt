@@ -1246,27 +1246,89 @@ fun KeysHbtSettingsHubSheet(
         ) {
             Text("Keys-HBT • Central", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text("Ativo: $activeInstrumentName", color = Color(0xFF94A3B8), fontSize = 12.sp)
-            listOf(
-                "Piano & Oitavas" to onDismiss,
-                "Knobs & Tema Knob" to onOpenKnobTheme,
-                "Timbres / Livraria" to onOpenLibrary,
-                "Tema KB & RGB" to onOpenKeyboardTheme,
-                "2º Teclado Expansível" to onToggleSecondKeyboard,
-                    "Panic (Cortar Notas)" to onPanicAllNotesOff
-            ).forEach { (title, action) ->
-                Box(
+            var expandedSection by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+
+            @Composable
+            fun HubSection(
+                key: String,
+                title: String,
+                subtitle: String,
+                content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+            ) {
+                val isOpen = expandedSection == key
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                         .background(Color(0xFF151E2E))
-                        .clickable {
-                            action()
-                            onDismiss()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
-                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandedSection = if (isOpen) null else key }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(title, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                            Text(subtitle, fontSize = 11.sp, color = Color(0xFF94A3B8))
+                        }
+                        Text(if (isOpen) "▲" else "▼", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                    }
+                    AnimatedVisibility(visible = isOpen) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                            content = content
+                        )
+                    }
                 }
+            }
+
+            HubSection("audio_midi", "Áudio & MIDI", "Saída, USB/OTG, pedal CC 64 e Panic") {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onPanicAllNotesOff() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Panic (Cortar Todas as Notas)") }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenMediaAudio() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abrir Painel Completo de Mídia & Áudio") }
+            }
+
+            HubSection("library", "Biblioteca de Timbres", "Slots .sf2, presets e ações do slot") {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenLibrary() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abrir Livraria / Importar .sf2") }
+            }
+
+            HubSection("themes", "Temas & Visual", "Tema KB, RGB e aparência dos knobs") {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenKeyboardTheme() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abrir Tema KB & RGB") }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenKnobTheme() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abrir Tema dos Knobs") }
+            }
+
+            HubSection("stage", "Palco & Teclado", "2º teclado expansível e oitavas") {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onToggleSecondKeyboard(); onDismiss() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Alternar 2º Teclado Expansível") }
+            }
+
+            HubSection("settings", "Configurações & Diagnóstico", "Central geral e rotas") {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { onDismiss(); onOpenSettings() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abrir Configurações Gerais") }
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
