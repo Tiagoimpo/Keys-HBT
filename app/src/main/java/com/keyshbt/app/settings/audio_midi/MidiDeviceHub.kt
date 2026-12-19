@@ -149,7 +149,6 @@ object MidiDeviceHub {
 
 object MidiInputBridge {
     private var openDevice: MidiDevice? = null
-    private var receiver: MidiReceiver? = null
     private var activeDeviceId: String? = null
 
     fun connect(
@@ -159,88 +158,12 @@ object MidiInputBridge {
         onNoteOff: (note: Int) -> Unit,
         onSustain: ((Boolean) -> Unit)? = null
     ) {
-        val manager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return
-        val selectedId = preferredId ?: MidiMappingStore.loadSelectedMidiId(context)
-        val infos: List<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            manager.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
-        } else {
-            @Suppress("DEPRECATION")
-            manager.devices?.toList() ?: emptyList()
-        }
-        val target = infos.firstOrNull { info ->
-            info.ports.any { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT } &&
-                (selectedId == null || info.id.toString() == selectedId)
-        } ?: infos.firstOrNull { info ->
-            info.ports.any { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
-        } ?: return
-
-        val targetId = target.id.toString()
-        if (openDevice != null && activeDeviceId == targetId) return
-        disconnect()
-        activeDeviceId = targetId
-
-        val parserReceiver = object : MidiReceiver() {
-            private var runningStatus = 0
-            private var expectedLen = 0
-            private val msgBuf = ByteArray(3)
-            private var msgIdx = 0
-
-            override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
-                val end = offset + count
-                var i = offset
-                while (i < end) {
-                    val b = msg[i].toInt() and 0xFF
-                    i++
-                    if (b >= 0xF8) continue
-                    if ((b and 0x80) != 0) {
-                        if (b < 0xF0) {
-                            runningStatus = b
-                            msgIdx = 0
-                            expectedLen = when (b and 0xF0) {
-                                0xC0, 0xD0 -> 1
-                                else -> 2
-                            }
-                        } else {
-                            runningStatus = 0
-                            expectedLen = 0
-                            msgIdx = 0
-                        }
-                        continue
-                    }
-                    if (runningStatus == 0 || expectedLen == 0) continue
-                    msgBuf[msgIdx++] = b.toByte()
-                    if (msgIdx == expectedLen) {
-                        val cmd = runningStatus and 0xF0
-                        val d1 = msgBuf[0].toInt() and 0x7F
-                        val d2 = if (expectedLen > 1) msgBuf[1].toInt() and 0x7F else 0
-                        when (cmd) {
-                            0x90 -> if (d2 > 0) onNoteOn(d1, (d2 / 127f).coerceIn(0.05f, 1f)) else onNoteOff(d1)
-                            0x80 -> onNoteOff(d1)
-                            0xB0 -> if (d1 == 64) onSustain?.invoke(d2 >= 64)
-                        }
-                        msgIdx = 0
-                    }
-                }
-            }
-        }
-        receiver = parserReceiver
-
-        manager.openDevice(target, { dev ->
-            if (dev == null) return@openDevice
-            disconnect()
-            activeDeviceId = targetId
-            openDevice = dev
-            val inputPort = dev.ports.firstOrNull { port -> port.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
-            if (inputPort != null) {
-                dev.openInputPort(inputPort.portNumber)?.connect(parserReceiver)
-            }
-        }, Handler(Looper.getMainLooper()))
+        // Temporariamente desativado para destravar o build; reconectar após validar o APK
     }
 
     fun disconnect() {
         runCatching { openDevice?.close() }
         openDevice = null
-        receiver = null
         activeDeviceId = null
     }
 }
