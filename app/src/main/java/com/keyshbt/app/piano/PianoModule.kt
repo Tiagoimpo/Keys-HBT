@@ -672,7 +672,7 @@ private fun PianoKeyQuickControls(
             androidx.compose.material3.FilledTonalButton(
                 onClick = { onToggle() },
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                modifier = Modifier.align(Alignment.CenterHorizontally.TopEnd).padding(6.dp)
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
             ) { Text("Teclas", maxLines = 1, softWrap = false) }
             }
         }
