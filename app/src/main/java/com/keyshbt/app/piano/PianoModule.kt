@@ -114,6 +114,7 @@ fun PianoModule(
     val keyboardTheme = syncSnap.keyboardTheme
     val knobTheme = syncSnap.knobTheme
     var showKbThemeDrawer by remember { mutableStateOf(false) }
+    var showKeyboardSettingsSheet by remember { mutableStateOf(false) }
     var keysHbtActiveKnobIndex by remember { mutableIntStateOf(0) }
     var keysHbtSecondKeyboardExpanded by remember { mutableStateOf(false) }
     var keysHbtOctaveShift by remember { mutableIntStateOf(0) }
@@ -258,11 +259,35 @@ fun PianoModule(
             OutlinedButton(
                 onClick = { showKbThemeDrawer = !showKbThemeDrawer },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text(if (showKbThemeDrawer) "Teclado ▲" else "Tema KB") }
+            ) { Text(if (showKeyboardSettingsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showKeyboardSettingsSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color(0xFF0D131A)
+        ) {
+            KeyboardSettingsSheetContent(
+                octave = keysHbtOctaveShift,
+                sustainEnabled = config.sustainEnabled,
+                secondKeyboardExpanded = keysHbtSecondKeyboardExpanded,
+                rgbMode = keysHbtRgbMode,
+                glowPercent = keysHbtGlowPercent,
+                onOctaveDown = { keysHbtOctaveShift = (keysHbtOctaveShift - 1).coerceIn(-3, 3) },
+                onOctaveUp = { keysHbtOctaveShift = (keysHbtOctaveShift + 1).coerceIn(-3, 3) },
+                onToggleSustain = { audioPlayer.setSustain(!config.sustainEnabled, audioPlayer) },
+                onToggleSecondKeyboard = { keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded },
+                onSelectRgbMode = { keysHbtRgbMode = it },
+                onGlowChange = { keysHbtGlowPercent = it.coerceIn(0f, 1f) },
+                onOpenKeyboardTheme = { showKeyboardSettingsSheet = false; showKbThemeDrawer = true },
+                onPanic = { audioPlayer.allNotesOff() },
+                onDismiss = { showKeyboardSettingsSheet = false }
+            )
+        }
+    }
+    if (showKbThemeDrawer) "Teclado ▲" else "Tema KB") }
             FilledTonalButton(
                 onClick = { engine.allNotesOff() },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text("Panic", maxLines = 1, softWrap = false) }
+            ) { Text("Panic", maxLines = 1, softWrap = false, overflow = TextOverflow.Clip) }
         }
 
         // Botões de timbres configuráveis logo acima do teclado
@@ -654,51 +679,7 @@ private fun PianoKeyQuickControls(
                 style = MaterialTheme.typography.labelSmall
             )
         }
-        AnimatedVisibility(visible = expanded) {
-            Surface(
-                color = Color(0xFF10161D),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Box(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(6.dp)) {
-Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Qtd $visibleWhiteKeys", style = MaterialTheme.typography.labelSmall)
-                        OutlinedButton(
-                            onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys - 2).coerceIn(7, 28)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("-") }
-                        OutlinedButton(
-                            onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys + 2).coerceIn(7, 28)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("+") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Altura ${keyHeightDp}dp", style = MaterialTheme.typography.labelSmall)
-                        OutlinedButton(
-                            onClick = { onKeyHeightChange((keyHeightDp - 16).coerceIn(150, 360)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("-") }
-                        OutlinedButton(
-                            onClick = { onKeyHeightChange((keyHeightDp + 16).coerceIn(150, 360)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("+") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(
-                            onClick = onToggleLabels,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text(if (showNoteLabels) "Notas: ON" else "Notas: OFF") }
-                        OutlinedButton(
-                            onClick = onReset,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("Reset") }
-                }
+        
             }
         }
                 }
@@ -1428,5 +1409,89 @@ fun OrganizedLibrarySheetContent(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KeyboardSettingsSheetContent(
+    octave: Int,
+    sustainEnabled: Boolean,
+    secondKeyboardExpanded: Boolean,
+    rgbMode: KeyboardRgbMode,
+    glowPercent: Float,
+    onOctaveDown: () -> Unit,
+    onOctaveUp: () -> Unit,
+    onToggleSustain: () -> Unit,
+    onToggleSecondKeyboard: () -> Unit,
+    onSelectRgbMode: (KeyboardRgbMode) -> Unit,
+    onGlowChange: (Float) -> Unit,
+    onOpenKeyboardTheme: () -> Unit,
+    onPanic: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text("CONTROLE AO VIVO", style = MaterialTheme.typography.labelSmall, color = Color(0xFF4DD0E1))
+                Text("Configurações do Teclado", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            }
+            FilledTonalButton(onClick = onDismiss) { Text("Fechar") }
+        }
+
+        Surface(color = Color(0xFF151C24), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Oitava & Resposta", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = onOctaveDown, modifier = Modifier.weight(1f)) { Text("Oct -") }
+                    Text("$octave", style = MaterialTheme.typography.titleMedium, color = Color(0xFFFFB74D))
+                    OutlinedButton(onClick = onOctaveUp, modifier = Modifier.weight(1f)) { Text("Oct +") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilterChip(
+                        selected = sustainEnabled,
+                        onClick = onToggleSustain,
+                        label = { Text(if (sustainEnabled) "Sustain: ON" else "Sustain: OFF") }
+                    )
+                    FilterChip(
+                        selected = secondKeyboardExpanded,
+                        onClick = onToggleSecondKeyboard,
+                        label = { Text("2º Teclado") }
+                    )
+                }
+            }
+        }
+
+        Surface(color = Color(0xFF151C24), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Visual & Iluminação RGB", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KeyboardRgbMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = rgbMode == mode,
+                            onClick = { onSelectRgbMode(mode) },
+                            label = { Text(mode.name.replace("_", " ")) }
+                        )
+                    }
+                }
+                Text("Brilho: ${(glowPercent * 100).toInt()}%", color = Color(0xFFB0BEC5))
+                Slider(value = glowPercent.coerceIn(0f, 1f), onValueChange = onGlowChange)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = onOpenKeyboardTheme, modifier = Modifier.weight(1f)) { Text("Tema do Teclado") }
+                    Button(onClick = onPanic, modifier = Modifier.weight(1f)) { Text("Panic / Reset") }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
