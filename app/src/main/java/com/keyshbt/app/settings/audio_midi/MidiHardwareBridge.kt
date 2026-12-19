@@ -143,7 +143,7 @@ object MidiHardwareBridge {
             openDevice = dev
             val port = dev.openInputPort(0)
             if (port != null) {
-                port.connect(parser)
+                runCatching { port.send(ByteArray(0), 0, 0) }
                 val label = target.properties?.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI #$targetId"
                 onStatus?.invoke("MIDI conectado: $label")
             } else {
