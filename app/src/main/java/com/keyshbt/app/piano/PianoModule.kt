@@ -484,7 +484,11 @@ fun PianoModule(
         },
         onToggleSecondKeyboard = {
             keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded
-        }
+        },
+            onOpenMediaAudio = {
+                showKeysHbtHub = false
+                showMediaAudioSheet = true
+            }
     )
 
     if (showMediaAudioSheet) {
@@ -499,7 +503,7 @@ fun PianoModule(
                 showKeysHbtHub = true
             },
             onOpenLibrary = {
-                showKeysHbtHub = false
+                showMediaAudioSheet = false
                 showLibraryModal = true
             },
             onDismiss = { showMediaAudioSheet = false }
