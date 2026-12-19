@@ -1,5 +1,8 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -1228,6 +1231,185 @@ fun KeysHbtSettingsHubSheet(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+data class LibraryThemeCategory(
+    val id: String,
+    val title: String,
+    val accentHex: Long,
+    val items: List<String>
+)
+
+@Composable
+fun StageKnobMuteCard(
+    slotIndex: Int,
+    title: String,
+    valuePercent: Int,
+    enabled: Boolean,
+    accentColor: Color,
+    onValueChange: (Int) -> Unit,
+    onToggleEnabled: (Boolean) -> Unit,
+    onSelectSlot: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeBorder = if (enabled) accentColor else Color(0xFF334155)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (enabled) Color(0xFF0E1624) else Color(0xFF0A0D14))
+            .border(1.5.dp, activeBorder, RoundedCornerShape(14.dp))
+            .clickable(onClick = onSelectSlot)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "${slotIndex + 1}. $title",
+                color = if (enabled) Color.White else Color(0xFF64748B),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (enabled) Color(0xFF14532D) else Color(0xFF3F1D24))
+                    .clickable { onToggleEnabled(!enabled) }
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = if (enabled) "ON" else "OFF",
+                    color = if (enabled) Color(0xFF86EFAC) else Color(0xFFFCA5A5),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF152033))
+                    .border(2.dp, activeBorder, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (enabled) "$valuePercent%" else "MUTE",
+                    color = if (enabled) accentColor else Color(0xFF94A3B8),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Slider(
+                value = valuePercent.toFloat(),
+                onValueChange = { onValueChange(it.toInt().coerceIn(0, 100)) },
+                valueRange = 0f..100f,
+                enabled = enabled,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun OrganizedLibrarySheetContent(
+    categories: List<LibraryThemeCategory>,
+    activeSlotIndex: Int,
+    activeLayerCount: Int,
+    onSingleTapPreview: (String) -> Unit,
+    onDoubleTapApplyAndReturn: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedCategoryId by remember { mutableStateOf(categories.firstOrNull()?.id ?: "all") }
+    val visibleCategories = remember(categories, selectedCategoryId) {
+        if (selectedCategoryId == "all") categories
+        else categories.filter { it.id == selectedCategoryId }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "Livraria • Slot ${activeSlotIndex + 1} (${activeLayerCount} ativos)",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp
+        )
+        Text(
+            text = "1 toque: ativa e ouve na hora • 2 toques: aplica e volta ao piano",
+            color = Color(0xFF94A3B8),
+            fontSize = 11.sp
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf("all" to "Todos") + categories.map { it.id to it.title }
+            val chips = listOf("all" to "Todos") + categories.map { it.id to it.title }
+            chips.forEach { (id, label) ->
+                val isSelected = selectedCategoryId == id
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (isSelected) Color(0xFF0284C7) else Color(0xFF151E2E))
+                        .clickable { selectedCategoryId = id }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1)
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(visibleCategories, key = { it.id }) { cat ->
+                val accent = Color(cat.accentHex)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = cat.title,
+                        color = accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    cat.items.forEach { timbre ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0xFF131B2A))
+                                .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .combinedClickable(
+                                    onClick = { onSingleTapPreview(timbre) },
+                                    onDoubleClick = { onDoubleTapApplyAndReturn(timbre) }
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Text(timbre, color = Color(0xFFF1F5F9), fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
         }
     }
 }
