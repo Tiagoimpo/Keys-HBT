@@ -83,6 +83,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.Orientation
 private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 
 @Composable
@@ -1522,29 +1525,18 @@ fun StageKnobMuteCard(
                     },
                     shape = CircleShape
                 )
-                .pointerInput(slotIndex, enabled) {
-                    androidx.compose.foundation.gestures.awaitEachGesture {
-                        val down = androidx.compose.foundation.gestures.awaitFirstDown(requireUnconsumed = false)
-                        if (!enabled) return@awaitEachGesture
-                        draggingKnob = true
-                        var prevY = down.position.y
-                        try {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val ptr: PointerInputChange = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!ptr.pressed) break
-                                val dy = ptr.position.y - prevY
-                                prevY = ptr.position.y
-                                ptr.consume()
-                                val delta = (-dy * 0.7f).toInt()
-                                if (delta != 0) {
-                                    onValueChange((valuePercent + delta).coerceIn(0, 100))
-                                }
-                            }
-                        } finally {
-                            draggingKnob = false
+                .draggable(
+                    orientation = androidx.compose.foundation.gestures.Orientation.Vertical,
+                    enabled = enabled,
+                    state = androidx.compose.foundation.gestures.rememberDraggableState { dragAmount: Float ->
+                        val delta = (-dragAmount * 0.7f).toInt()
+                        if (delta != 0) {
+                            onValueChange((valuePercent + delta).coerceIn(0, 100))
                         }
-                    }
+                    },
+                    onDragStarted = { draggingKnob = true },
+                    onDragStopped = { draggingKnob = false }
+                )
                 },
             contentAlignment = Alignment.Center
         ) {
