@@ -53,8 +53,6 @@ class MainActivity : ComponentActivity() {
             KeysHbtAppTheme(themeId = sync.appTheme) {
                 Scaffold(
                     // bottomBar removido: navegação movida para o seletor expansível no topo
-                        }
-                    }
                 ) { innerPadding ->
                     val mod = Modifier.padding(innerPadding)
                     TopNavAccordionBar(
