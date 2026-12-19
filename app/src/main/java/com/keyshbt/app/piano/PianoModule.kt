@@ -80,6 +80,8 @@ import com.keyshbt.app.soundlibrary.SoundLibraryStore
 import com.keyshbt.app.soundlibrary.TimbreIconBadge
 import java.io.File
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
 private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 
 @Composable
