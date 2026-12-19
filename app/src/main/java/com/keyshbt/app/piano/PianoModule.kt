@@ -456,14 +456,14 @@ fun PianoModule(
         visible = showKeysHbtHub,
         activeInstrumentName = activeSlot?.label ?: "Slot ativo",
         onDismiss = { showKeysHbtHub = false },
-        { showLibraryModal = true } = {
-            showKeysHbtHub = false
-            showLibraryModal = true
-        },
-        { showKbThemeDrawer = true } = {
-            showKeysHbtHub = false
-            showKbThemeDrawer = true
-        },
+        onOpenLibrary = {
+                showKeysHbtHub = false
+                showLibraryModal = true
+            },
+        onOpenKnobTheme = {
+                showKeysHbtHub = false
+                showKbThemeDrawer = true
+            },
         onOpenKeyboardTheme = {
             showKeysHbtHub = false
             showKbThemeDrawer = true
@@ -484,7 +484,10 @@ fun PianoModule(
                 showMediaAudioSheet = false
                 showKeysHbtHub = true
             },
-            { showLibraryModal = true } = { showLibraryModal = true },
+            onOpenLibrary = {
+                showKeysHbtHub = false
+                showLibraryModal = true
+            },
             onDismiss = { showMediaAudioSheet = false }
         )
     }
