@@ -1,5 +1,10 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
+import androidx.compose.foundation.layout.weight
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -1012,6 +1017,226 @@ fun ExpandedSecondKeyboardSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CentralOledTelemetryVisor(
+    activeInstrumentName: String,
+    activeKnobLabel: String,
+    activeKnobPercent: Int,
+    accentColor: Color,
+    onOpenHub: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFF0A0F18), Color(0xFF131C2B), Color(0xFF0A0F18))
+                )
+            )
+            .border(1.dp, accentColor.copy(alpha = 0.75f), RoundedCornerShape(999.dp))
+            .clickable(onClick = onOpenHub)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(accentColor)
+        )
+        Text(
+            text = activeInstrumentName,
+            color = Color(0xFFF8FAFC),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Text(
+            text = "$activeKnobLabel $activeKnobPercent%",
+            color = accentColor,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun TeclasInsideControlsPanel(
+    expanded: Boolean,
+    octave: Int,
+    sustainEnabled: Boolean,
+    rgbMode: KeyboardRgbMode,
+    glowPercent: Float,
+    secondKeyboardExpanded: Boolean,
+    onOctaveDown: () -> Unit,
+    onOctaveUp: () -> Unit,
+    onToggleSustain: () -> Unit,
+    onOpenKeyboardTheme: () -> Unit,
+    onSelectRgbMode: (KeyboardRgbMode) -> Unit,
+    onGlowChange: (Float) -> Unit,
+    onToggleSecondKeyboard: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(visible = expanded) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0D131D))
+                .border(1.dp, Color(0xFF263248), RoundedCornerShape(12.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF172030))
+                        .clickable(onClick = onOctaveDown)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) { Text("Oct-", color = Color.White, fontSize = 12.sp, maxLines = 1) }
+
+                Text(
+                    text = "$octave",
+                    color = Color(0xFF93C5FD),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF172030))
+                        .clickable(onClick = onOctaveUp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) { Text("Oct+", color = Color.White, fontSize = 12.sp, maxLines = 1) }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (sustainEnabled) Color(0xFF1D4ED8) else Color(0xFF172030))
+                        .clickable(onClick = onToggleSustain)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) { Text("Sus", color = Color.White, fontSize = 12.sp, maxLines = 1) }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF172030))
+                        .clickable(onClick = onOpenKeyboardTheme)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) { Text("Tema KB", color = Color(0xFFE2E8F0), fontSize = 12.sp, maxLines = 1) }
+
+                SecondKeyboardToggleChip(
+                    expanded = secondKeyboardExpanded,
+                    onToggle = onToggleSecondKeyboard
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                KeyboardRgbMode.entries.forEach { mode ->
+                    val selected = mode == rgbMode
+                    val label = when (mode) {
+                        KeyboardRgbMode.RGB_FAIXA -> "RGB Faixa"
+                        KeyboardRgbMode.SPLIT_ZONAS -> "Split"
+                        KeyboardRgbMode.REATIVO_NOTA -> "Reativo"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (selected) Color(0xFF0EA5E9) else Color(0xFF151C28))
+                            .clickable { onSelectRgbMode(mode) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Glow", color = Color(0xFFCBD5E1), fontSize = 11.sp, maxLines = 1)
+                Slider(
+                    value = glowPercent,
+                    onValueChange = onGlowChange,
+                    valueRange = 0f..100f,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("${glowPercent.toInt()}%", color = Color(0xFF38BDF8), fontSize = 11.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KeysHbtSettingsHubSheet(
+    visible: Boolean,
+    activeInstrumentName: String,
+    onDismiss: () -> Unit,
+    onOpenLibrary: () -> Unit,
+    onOpenKnobTheme: () -> Unit,
+    onOpenKeyboardTheme: () -> Unit,
+    onToggleSecondKeyboard: () -> Unit
+) {
+    if (!visible) return
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Color(0xFF0C111A),
+        contentColor = Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Keys-HBT • Central", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Ativo: $activeInstrumentName", color = Color(0xFF94A3B8), fontSize = 12.sp)
+            listOf(
+                "Piano & Oitavas" to onDismiss,
+                "Knobs & Tema Knob" to onOpenKnobTheme,
+                "Timbres / Livraria" to onOpenLibrary,
+                "Tema KB & RGB" to onOpenKeyboardTheme,
+                "2º Teclado Expansível" to onToggleSecondKeyboard
+            ).forEach { (title, action) ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF151E2E))
+                        .clickable {
+                            action()
+                            onDismiss()
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
