@@ -91,9 +91,6 @@ fun PianoModule(
     onSharedSlotsChange: (List<PianoTimbreSlot>) -> Unit = {},
     faderKnobState: com.keyshbt.app.fadersknobs.FaderKnobState = com.keyshbt.app.fadersknobs.FaderKnobState(),
     onFaderKnobStateChange: (com.keyshbt.app.fadersknobs.FaderKnobState) -> Unit = {},
-    ccNumber: Int = 7,
-    midiLearning: Boolean = false,
-    onRequestMidiLearn: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var invertSustain by remember { mutableStateOf(false) }
@@ -1450,6 +1447,9 @@ fun StageKnobMuteCard(
     onValueChange: (Int) -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onSelectSlot: () -> Unit,
+    ccNumber: Int = 7,
+    midiLearning: Boolean = false,
+    onRequestMidiLearn: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val activeBorder = if (enabled) accentColor else Color(0xFF334155)
@@ -1496,7 +1496,7 @@ fun StageKnobMuteCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            var draggingKnob by remember { mutableStateOf(false) }
+            var draggingKnob by remember { androidx.compose.runtime.mutableStateOf(false) }
         val knobScale by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (draggingKnob) 1.75f else 1f,
             label = "stageKnobScale"
@@ -1504,7 +1504,10 @@ fun StageKnobMuteCard(
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .graphicsLayer(scaleX = knobScale, scaleY = knobScale)
+                .graphicsLayer {
+                    scaleX = knobScale
+                    scaleY = knobScale
+                }
                 .clip(CircleShape)
                 .background(if (midiLearning) Color(0xFF3A1D00) else Color(0xFF152033))
                 .border(
@@ -1521,7 +1524,7 @@ fun StageKnobMuteCard(
                         onDragStart = { if (enabled) draggingKnob = true },
                         onDragEnd = { draggingKnob = false },
                         onDragCancel = { draggingKnob = false },
-                        onVerticalDrag = { change, dragAmount ->
+                        onVerticalDrag = { change: androidx.compose.ui.input.pointer.PointerInputChange, dragAmount: Float ->
                             if (enabled) {
                                 change.consume()
                                 val delta = (-dragAmount * 0.7f).toInt()
