@@ -287,7 +287,7 @@ fun PianoModule(
             OutlinedButton(
                 onClick = { showKbThemeDrawer = !showKbThemeDrawer },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text(if (showKbThemeDrawer) "Teclado ▲" else "Tema KB") }
+            ) { Text(if (showKbThemeDrawer) "Teclado ▲" else "Tema KB", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
             FilledTonalButton(
                 onClick = { engine.allNotesOff() },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
