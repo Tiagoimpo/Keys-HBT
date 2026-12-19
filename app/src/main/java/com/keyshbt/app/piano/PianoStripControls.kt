@@ -48,18 +48,18 @@ fun PianoStripControls(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-//             Text(
-//                 text = "Faders & Knobs • ${knobTheme.label}",
-//                 style = MaterialTheme.typography.labelMedium,
-//                 color = Color(knobTheme.primary),
+            Text(
+                // text = "Faders & Knobs • ${knobTheme.label}",
+                // style = MaterialTheme.typography.labelMedium,
+                // color = Color(knobTheme.primary),
                 fontWeight = FontWeight.SemiBold
             )
-//             OutlinedButton(
-//                 onClick = { showKnobThemeDrawer = !showKnobThemeDrawer },
-//                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-//             ) {
-//                 Text(if (showKnobThemeDrawer) "Tema knob ▲" else "Tema knob", style = MaterialTheme.typography.labelSmall)
-//             }
+            // OutlinedButton(
+                // onClick = { showKnobThemeDrawer = !showKnobThemeDrawer },
+                // contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+            // ) {
+                Text(if (showKnobThemeDrawer) "Tema knob ▲" else "Tema knob", style = MaterialTheme.typography.labelSmall)
+            }
         }
 
         AnimatedVisibility(visible = showKnobThemeDrawer) {
