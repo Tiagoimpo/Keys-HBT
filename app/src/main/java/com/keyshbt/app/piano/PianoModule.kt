@@ -410,7 +410,55 @@ fun PianoModule(
             }
         }
 
-        // Teclado encaixado no restante da tela com luzes suaves e release imediato
+                var visorHudTheme by remember { mutableStateOf(VisorHudTheme.CYBER_NEON) }
+        var hudVolume by remember { mutableStateOf(0.82f) }
+        var fxRev by remember { mutableStateOf(true) }
+        var fxDly by remember { mutableStateOf(true) }
+        var fxCho by remember { mutableStateOf(false) }
+        var fxDrv by remember { mutableStateOf(false) }
+        var fxEq by remember { mutableStateOf(true) }
+        var fxRot by remember { mutableStateOf(false) }
+        val activeSlotLabel = slots.firstOrNull { it.id == activeSlotId }?.label ?: "AEVOPianos"
+        val activePresetLabel = slots.firstOrNull { it.id == activeSlotId }?.let { s ->
+            val count = runCatching { AudioEngineAdapter.getPresetCount(0) }.getOrDefault(0)
+            if (count > 0) {
+                val pName = runCatching { AudioEngineAdapter.getPresetName(0, 0) }.getOrDefault("").trim()
+                if (pName.isNotEmpty()) "[000] $pName" else s.label
+            } else s.label
+        } ?: activeSlotLabel
+
+        VisorHudThreeColumnBar(
+            theme = visorHudTheme,
+            onSelectTheme = { visorHudTheme = it },
+            slotTitle = activeSlotLabel,
+            presetTitle = activePresetLabel,
+            volume = hudVolume,
+            onVolumeChange = { v ->
+                hudVolume = v
+                runCatching { engine.setMasterGain(v) }
+            },
+            fxStates = listOf(
+                "REV" to fxRev,
+                "DLY" to fxDly,
+                "CHO" to fxCho,
+                "DRV" to fxDrv,
+                "EQ" to fxEq,
+                "ROT" to fxRot
+            ),
+            onToggleFx = { code ->
+                when (code) {
+                    "REV" -> fxRev = !fxRev
+                    "DLY" -> fxDly = !fxDly
+                    "CHO" -> fxCho = !fxCho
+                    "DRV" -> fxDrv = !fxDrv
+                    "EQ" -> fxEq = !fxEq
+                    "ROT" -> fxRot = !fxRot
+                }
+            },
+            onOpenLibrary = { showLibraryModal = true }
+        )
+        Spacer(Modifier.height(6.dp))
+// Teclado encaixado no restante da tela com luzes suaves e release imediato
         Box(modifier = Modifier.fillMaxWidth().height(keyHeightDp.dp)) {
             PianoKeyboardSurface(
                 baseOctave = (4 + config.octaveShift).coerceIn(1, 7),
@@ -935,6 +983,49 @@ private fun importSoundToLibrary(context: android.content.Context, uri: Uri): Fi
         }
         out
     }.getOrNull()
+}
+
+
+enum class VisorHudTheme(
+    val label: String,
+    val bgTop: Color,
+    val bgBottom: Color,
+    val border: Color,
+    val accent: Color,
+    val secondary: Color
+) {
+    CYBER_NEON(
+        label = "CYBER NEON",
+        bgTop = Color(0xFF0A1628),
+        bgBottom = Color(0xFF050A14),
+        border = Color(0xFF22D3EE),
+        accent = Color(0xFF38BDF8),
+        secondary = Color(0xFFF59E0B)
+    ),
+    OLED_HUD(
+        label = "OLED HUD",
+        bgTop = Color(0xFF0D1117),
+        bgBottom = Color(0xFF05070A),
+        border = Color(0xFF334155),
+        accent = Color(0xFFE2E8F0),
+        secondary = Color(0xFF10B981)
+    ),
+    SYNTH_MATRIX(
+        label = "SYNTH MATRIX",
+        bgTop = Color(0xFF071A14),
+        bgBottom = Color(0xFF030C09),
+        border = Color(0xFF10B981),
+        accent = Color(0xFF34D399),
+        secondary = Color(0xFFFBBF24)
+    ),
+    WARP_CORE(
+        label = "WARP CORE",
+        bgTop = Color(0xFF190B2E),
+        bgBottom = Color(0xFF090412),
+        border = Color(0xFFC084FC),
+        accent = Color(0xFFE879F9),
+        secondary = Color(0xFF38BDF8)
+    )
 }
 
 enum class KeyboardRgbMode { RGB_FAIXA, SPLIT_ZONAS, REATIVO_NOTA }
@@ -1848,4 +1939,194 @@ internal fun MediaAudioSettingsSheet(
             }
         }
     )
+}
+
+
+@Composable
+private fun VisorHudThreeColumnBar(
+    theme: VisorHudTheme,
+    onSelectTheme: (VisorHudTheme) -> Unit,
+    slotTitle: String,
+    presetTitle: String,
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
+    fxStates: List<Pair<String, Boolean>>,
+    onToggleFx: (String) -> Unit,
+    onOpenLibrary: () -> Unit
+) {
+    val dbApprox = if (volume <= 0.001f) "-inf" else {
+        val db = 20f * kotlin.math.log10(volume.coerceIn(0.001f, 1.5f))
+        String.format(java.util.Locale.US, "%+.1f dB", db)
+    }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(176.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.75f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Coluna esquerda: Fader / Volume
+            Column(
+                modifier = Modifier
+                    .width(92.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(6.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("VOLUME", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Slider(
+                    value = volume,
+                    onValueChange = onVolumeChange,
+                    valueRange = 0f..1.25f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(dbApprox, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(theme.accent.copy(alpha = 0.18f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text("CC 07", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            // Coluna central: Visor de timbres + seletor de temas
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SLOT 01 • $slotTitle",
+                        color = theme.accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = theme.secondary.copy(alpha = 0.18f),
+                        modifier = Modifier.clickable { onOpenLibrary() }
+                    ) {
+                        Text(
+                            text = "LIVRARIA",
+                            color = theme.secondary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = presetTitle,
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = "SF2 • X-Fade ativo • Visor ${theme.label}",
+                    color = Color(0xFF94A3B8),
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    items(VisorHudTheme.entries, key = { it.name }) { itemTheme ->
+                        val active = itemTheme == theme
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (active) itemTheme.border.copy(alpha = 0.28f) else Color(0xFF111827))
+                                .clickable { onSelectTheme(itemTheme) }
+                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = itemTheme.label,
+                                color = if (active) Color.White else Color(0xFF94A3B8),
+                                fontSize = 9.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Coluna direita: Botões de efeito
+            Column(
+                modifier = Modifier
+                    .width(126.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text("EFEITOS", color = theme.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                fxStates.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        rowItems.forEach { (code, isOn) ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(if (isOn) theme.accent.copy(alpha = 0.26f) else Color(0xFF1E293B))
+                                    .clickable { onToggleFx(code) }
+                                    .padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isOn) theme.secondary else Color(0xFF64748B))
+                                    )
+                                    Text(
+                                        text = code,
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
