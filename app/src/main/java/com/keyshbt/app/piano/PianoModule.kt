@@ -283,28 +283,32 @@ fun PianoModule(
 
     val activeSlot = pickerSlot
     if (activeSlot != null) {
+    val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
+    if (currentSlot != null) {
         PianoLibraryModal(
-            slot = activeSlot,
+            slot = currentSlot,
             canRemoveSlot = slots.size > 1,
-            onDismiss = { pickerSlot = null },
+            onDismiss = { },
             onRenameSlot = { newName ->
-                val updated = slots.map { if (it.id == activeSlot.id) it.copy(label = newName) else it }
+                val updated = slots.map { if (it.id == currentSlot.id) it.copy(label = newName) else it }
                 slots = updated
-                KeysHbtSyncHub.setSlots(ctx, updated)
+                KeyshbtSyncHub.setSlots(ctx, updated)
             },
             onRemoveSlot = {
-                val updated = slots.filterNot { it.id == activeSlot.id }
+                val updated = slots.filterNot { it.id == currentSlot.id }
                 slots = updated
-                KeysHbtSyncHub.setSlots(ctx, updated)
+                KeyshbtSyncHub.setSlots(ctx, updated)
                 val nextActive = updated.firstOrNull()?.id.orEmpty()
                 activeSlotId = nextActive
-                KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
+                KeyshbtSyncHub.setActiveSlot(ctx, nextActive)
             },
-            onAppliedSound = {
+            onApplySound = {
                 engine.allNotesOff()
                 slots = PianoSlotStore.loadSlots(ctx)
                 activeSlotId = PianoSlotStore.loadActiveId(ctx) ?: activeSlotId
             }
+        )
+    }
         )
     }
 }
