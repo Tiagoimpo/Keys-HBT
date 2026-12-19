@@ -822,7 +822,7 @@ private fun importSoundToLibrary(context: android.content.Context, uri: Uri): Fi
     }.getOrNull()
 }
 
-private enum class KeyboardRgbMode { RGB_FAIXA, SPLIT_ZONAS, REATIVO_NOTA }
+enum class KeyboardRgbMode { RGB_FAIXA, SPLIT_ZONAS, REATIVO_NOTA }
 
 private fun rgbKeyColorForNote(
     midiNote: Int,
@@ -875,7 +875,7 @@ fun SecondKeyboardToggleChip(
 }
 
 @Composable
-fun ExpandedSecondKeyboardSection(
+internal fun ExpandedSecondKeyboardSection(
     expanded: Boolean,
     baseOctaveOffset: Int = 12,
     keyWidthDp: Int = 38,
@@ -1062,7 +1062,7 @@ fun CentralOledTelemetryVisor(
 }
 
 @Composable
-fun TeclasInsideControlsPanel(
+internal fun TeclasInsideControlsPanel(
     expanded: Boolean,
     octave: Int,
     sustainEnabled: Boolean,
