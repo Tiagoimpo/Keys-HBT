@@ -1,6 +1,5 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
-import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
