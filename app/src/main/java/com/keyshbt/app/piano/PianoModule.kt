@@ -293,22 +293,21 @@ fun PianoModule(
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
             ) { Text("Panic", maxLines = 1, softWrap = false) }
         }
-                    item(key = "keys_hbt_hub_btn") {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (showKeysHbtHub) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-                            modifier = Modifier.clickable { showKeysHbtHub = true }
-                        ) {
-                            Text(
-                                text = "HBT",
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
-                        }
-                    }
+                Spacer(modifier = Modifier.width(6.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (showKeysHbtHub) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+                    modifier = Modifier.clickable { showKeysHbtHub = true }
+                ) {
+                    Text(
+                        text = "HBT",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
 
         // Botões de timbres configuráveis logo acima do teclado
         LazyRow(
