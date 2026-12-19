@@ -296,12 +296,7 @@ fun PianoModule(
 
         // Botões de timbres configuráveis logo acima do teclado
         LazyRow(
-            modifier = Modifier.fillMaxWidth()
-                    FilterChip(
-                        selected = showKeysHbtHub,
-                        onClick = { showKeysHbtHub = true },
-                        label = { Text("HBT", maxLines = 1, softWrap = false) }
-                    ),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
