@@ -641,67 +641,11 @@ private fun PianoKeyQuickControls(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(999.dp),
-            tonalElevation = 6.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-            modifier = androidx.compose.ui.Modifier.clickable { onToggle() }
-        ) {
-            Text(
-                text = if (expanded) "Teclas ▴" else "Teclas ▾",
-                modifier = androidx.compose.ui.Modifier
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
-        AnimatedVisibility(visible = expanded) {
-            Surface(
-                color = Color(0xFF10161D),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Box(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(6.dp)) {
-Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Qtd $visibleWhiteKeys", style = MaterialTheme.typography.labelSmall)
-                        OutlinedButton(
-                            onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys - 2).coerceIn(7, 28)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("-") }
-                        OutlinedButton(
-                            onClick = { onVisibleWhiteKeysChange((visibleWhiteKeys + 2).coerceIn(7, 28)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("+") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Altura ${keyHeightDp}dp", style = MaterialTheme.typography.labelSmall)
-                        OutlinedButton(
-                            onClick = { onKeyHeightChange((keyHeightDp - 16).coerceIn(150, 360)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("-") }
-                        OutlinedButton(
-                            onClick = { onKeyHeightChange((keyHeightDp + 16).coerceIn(150, 360)) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("+") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(
-                            onClick = onToggleLabels,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text(if (showNoteLabels) "Notas: ON" else "Notas: OFF") }
-                        OutlinedButton(
-                            onClick = onReset,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = androidx.compose.ui.Modifier.height(28.dp)
-                        ) { Text("Reset") }
-                }
-            }
-        }
-                }
+            androidx.compose.material3.FilledTonalButton(
+                onClick = { onToggle() },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+            ) { Text("Teclas", maxLines = 1, softWrap = false) }
             }
         }
 
