@@ -58,6 +58,8 @@ fun PianoModule(
     val syncSnap by KeysHbtSyncHub.state.collectAsState()
     val activeSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
     val activeSlotIdx = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0)
+    var showLibraryModal by remember { mutableStateOf(false) }
+
 
     val keyboardTheme = syncSnap.keyboardTheme
     val knobTheme = syncSnap.knobTheme
@@ -280,13 +282,13 @@ fun PianoModule(
                 .background(Color(keyboardTheme.blackBase))
                 .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
             )
-            if (activeSlot != null) {
+            if (showLibraryModal && activeSlot != null) {
                 val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
                 if (currentSlot != null) {
                     PianoLibraryModal(
                         slot = currentSlot,
                         canRemoveSlot = slots.size > 1,
-                        onDismiss = { },
+                        onDismiss = { showLibraryModal = false },
                         onRenameSlot = { newName ->
                             val updated = slots.map { if (it.id == currentSlot.id) it.copy(label = newName) else it }
                             slots = updated
