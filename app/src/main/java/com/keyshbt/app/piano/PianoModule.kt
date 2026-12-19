@@ -93,6 +93,9 @@ fun PianoModule(
     onFaderKnobStateChange: (com.keyshbt.app.fadersknobs.FaderKnobState) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var invertSustain by remember { mutableStateOf(false) }
+    var showGeneralSettingsSheet by remember { mutableStateOf(false) }
+
     var secondKeyboardExpanded by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     var slots by remember { mutableStateOf(PianoSlotStore.loadSlots(ctx)) }
