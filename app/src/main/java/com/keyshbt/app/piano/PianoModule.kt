@@ -279,31 +279,31 @@ fun PianoModule(
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color(keyboardTheme.blackBase))
                 .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-    if (activeSlot != null) {
-    val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
-    if (currentSlot != null) {
-        PianoLibraryModal(
-            slot = currentSlot,
-            canRemoveSlot = slots.size > 1,
-            onDismiss = { },
-            onRenameSlot = { newName ->
-                val updated = slots.map { if (it.id == currentSlot.id) it.copy(label = newName) else it }
-                slots = updated
-                KeysHbtSyncHub.setSlots(ctx, updated)
-            },
-            onRemoveSlot = {
-                val updated = slots.filterNot { it.id == currentSlot.id }
-                slots = updated
-                KeysHbtSyncHub.setSlots(ctx, updated)
-                val nextActive = updated.firstOrNull()?.id.orEmpty()
-                activeSlotId = nextActive
-                KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
+            )
+            if (activeSlot != null) {
+                val currentSlot = slots.firstOrNull { it.id == activeSlotId } ?: slots.firstOrNull()
+                if (currentSlot != null) {
+                    PianoLibraryModal(
+                        slot = currentSlot,
+                        canRemoveSlot = slots.size > 1,
+                        onDismiss = { },
+                        onRenameSlot = { newName ->
+                            val updated = slots.map { if (it.id == currentSlot.id) it.copy(label = newName) else it }
+                            slots = updated
+                            KeysHbtSyncHub.setSlots(ctx, updated)
+                        },
+                        onRemoveSlot = {
+                            val updated = slots.filterNot { it.id == currentSlot.id }
+                            slots = updated
+                            KeysHbtSyncHub.setSlots(ctx, updated)
+                            val nextActive = updated.firstOrNull()?.id.orEmpty()
+                            activeSlotId = nextActive
+                            KeysHbtSyncHub.setActiveSlot(ctx, nextActive)
+                        }
+                    )
+                }
             }
-        )
-    }
-        )
-    }
-}
+        }
 
 }
 
