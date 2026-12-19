@@ -1,5 +1,15 @@
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.piano
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
@@ -68,6 +78,7 @@ fun PianoModule(
     onFaderKnobStateChange: (com.keyshbt.app.fadersknobs.FaderKnobState) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var secondKeyboardExpanded by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     var slots by remember { mutableStateOf(PianoSlotStore.loadSlots(ctx)) }
     var activeSlotId by remember {
@@ -804,4 +815,195 @@ private fun importSoundToLibrary(context: android.content.Context, uri: Uri): Fi
         }
         out
     }.getOrNull()
+}
+
+private enum class KeyboardRgbMode { RGB_FAIXA, SPLIT_ZONAS, REATIVO_NOTA }
+
+private fun rgbKeyColorForNote(
+    midiNote: Int,
+    minNote: Int,
+    maxNote: Int,
+    mode: KeyboardRgbMode
+): Color {
+    val span = (maxNote - minNote).coerceAtLeast(1).toFloat()
+    val t = ((midiNote - minNote) / span).coerceIn(0f, 1f)
+    return when (mode) {
+        KeyboardRgbMode.RGB_FAIXA -> {
+            val hue = (275f - t * 255f + 360f) % 360f
+            Color.hsv(hue = hue, saturation = 0.85f, value = 1f)
+        }
+        KeyboardRgbMode.SPLIT_ZONAS -> {
+            if (midiNote < 60) Color(0xFF00E5FF) else Color(0xFFFF4081)
+        }
+        KeyboardRgbMode.REATIVO_NOTA -> {
+            val hue = ((midiNote % 12) * 30f)
+            Color.hsv(hue = hue, saturation = 0.75f, value = 1f)
+        }
+    }
+}
+
+@Composable
+fun SecondKeyboardToggleChip(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val bg = if (expanded) Color(0xFF1D4ED8) else Color(0xFF141821)
+    val border = if (expanded) Color(0xFF60A5FA) else Color(0xFF2B3344)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(999.dp))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (expanded) "2º Teclado ▴" else "2º Teclado",
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun ExpandedSecondKeyboardSection(
+    expanded: Boolean,
+    baseOctaveOffset: Int = 12,
+    keyWidthDp: Int = 38,
+    rgbMode: KeyboardRgbMode = KeyboardRgbMode.RGB_FAIXA,
+    onNoteDown: (Int) -> Unit = {},
+    onNoteUp: (Int) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    var octaveShift by rememberSaveable { mutableIntStateOf(baseOctaveOffset) }
+    var activeNote by remember { mutableStateOf<Int?>(null) }
+    val scrollState = rememberScrollState()
+
+    AnimatedVisibility(visible = expanded) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF0B0E14))
+                .border(1.dp, Color(0xFF242C3D), RoundedCornerShape(14.dp))
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "2º Teclado • Expansão RGB",
+                    color = Color(0xFFE2E8F0),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF161B26))
+                            .clickable { octaveShift = (octaveShift - 12).coerceAtLeast(-24) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("Oit -", color = Color(0xFF93C5FD), fontSize = 11.sp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF161B26))
+                            .clickable { octaveShift = (octaveShift + 12).coerceAtMost(24) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("Oit +", color = Color(0xFF93C5FD), fontSize = 11.sp)
+                    }
+                }
+            }
+
+            // Faixa de luz superior no estilo da imagem
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color(0xFFA855F7),
+                                Color(0xFF38BDF8),
+                                Color(0xFF22C55E),
+                                Color(0xFFFACC15),
+                                Color(0xFFFB7185)
+                            )
+                        )
+                    )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .horizontalScroll(scrollState),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                val minNote = 48 + octaveShift
+                val maxNote = 72 + octaveShift
+                val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+                for (note in minNote..maxNote) {
+                    val isBlack = (note % 12) in setOf(1, 3, 6, 8, 10)
+                    val isPressed = activeNote == note
+                    val rgbColor = rgbKeyColorForNote(note, minNote, maxNote, rgbMode)
+                    val keyBrush = if (isBlack) {
+                        Brush.verticalGradient(
+                            listOf(
+                                if (isPressed) rgbColor else Color(0xFF1A1F2B),
+                                Color(0xFF0A0C10)
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xFFF1F5F9),
+                                rgbColor.copy(alpha = if (isPressed) 0.92f else 0.58f)
+                            )
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(if (isBlack) (keyWidthDp * 0.68f).dp else keyWidthDp.dp)
+                            .fillMaxHeight(if (isBlack) 0.62f else 1f)
+                            .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+                            .background(keyBrush)
+                            .border(
+                                1.dp,
+                                if (isPressed) Color.White else Color(0xFF1E293B),
+                                RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp)
+                            )
+                            .clickable {
+                                activeNote = note
+                                onNoteDown(note)
+                                onNoteUp(note)
+                            }
+                            .padding(bottom = 6.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        if (!isBlack && (note % 12 == 0 || note % 12 == 5)) {
+                            Text(
+                                text = "${noteNames[note % 12]}${(note / 12) - 1}",
+                                color = Color(0xFF0F172A),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
