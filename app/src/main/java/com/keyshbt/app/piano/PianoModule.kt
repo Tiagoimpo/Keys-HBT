@@ -260,7 +260,7 @@ fun PianoModule(
     ) {
         AnimatedVisibility(visible = showKbThemeDrawer) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(KeyboardThemeStyle.entries) { _, kbStyle ->
+                itemsIndexed(KeyboardThemeStyle.values().toList()) { _, kbStyle ->
                     FilterChip(
                         selected = keyboardTheme == kbStyle,
                         onClick = {
@@ -1945,6 +1945,46 @@ private fun VisorHudThreeColumnBar(
     onToggleFx: (String) -> Unit,
     onOpenLibrary: () -> Unit
 ) {
+    val borderColor = remember(theme) {
+        when (theme.name) {
+            "CYBER_NEON" -> Color(0xFF22D3EE)
+            "OLED_HUD" -> Color(0xFF334155)
+            "SYNTH_MATRIX" -> Color(0xFF10B981)
+            else -> Color(0xFFC084FC)
+        }
+    }
+    val bgTopColor = remember(theme) {
+        when (theme.name) {
+            "CYBER_NEON" -> Color(0xFF0A1628)
+            "OLED_HUD" -> Color(0xFF0D1117)
+            "SYNTH_MATRIX" -> Color(0xFF071A14)
+            else -> Color(0xFF190B2E)
+        }
+    }
+    val bgBottomColor = remember(theme) {
+        when (theme.name) {
+            "CYBER_NEON" -> Color(0xFF050A14)
+            "OLED_HUD" -> Color(0xFF05070A)
+            "SYNTH_MATRIX" -> Color(0xFF030C09)
+            else -> Color(0xFF090412)
+        }
+    }
+    val accentColor = remember(theme) {
+        when (theme.name) {
+            "CYBER_NEON" -> Color(0xFF38BDF8)
+            "OLED_HUD" -> Color(0xFFE2E8F0)
+            "SYNTH_MATRIX" -> Color(0xFF34D399)
+            else -> Color(0xFFE879F9)
+        }
+    }
+    val secondaryColor = remember(theme) {
+        when (theme.name) {
+            "CYBER_NEON" -> Color(0xFFF59E0B)
+            "OLED_HUD" -> Color(0xFF10B981)
+            "SYNTH_MATRIX" -> Color(0xFFFBBF24)
+            else -> Color(0xFF38BDF8)
+        }
+    }
     val dbApprox = if (volume <= 0.001f) "-inf" else {
         val db = 20f * kotlin.math.log10(volume.coerceIn(0.001f, 1.5f))
         String.format(java.util.Locale.US, "%+.1f dB", db)
@@ -1955,12 +1995,12 @@ private fun VisorHudThreeColumnBar(
             .height(152.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))
+        border = BorderStroke(1.2.dp, borderColor.copy(alpha = 0.8f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))
+                .background(Brush.verticalGradient(listOf(bgTopColor, bgBottomColor)))
                 .padding(7.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -1975,7 +2015,7 @@ private fun VisorHudThreeColumnBar(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("VOL", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Text("VOL", color = accentColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 Slider(
                     value = volume,
                     onValueChange = onVolumeChange,
@@ -1986,10 +2026,10 @@ private fun VisorHudThreeColumnBar(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(theme.accent.copy(alpha = 0.18f))
+                        .background(accentColor.copy(alpha = 0.18f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text("CC 07", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    Text("CC 07", color = accentColor, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
 
@@ -2010,7 +2050,7 @@ private fun VisorHudThreeColumnBar(
                 ) {
                     Text(
                         text = "SLOT ${String.format(java.util.Locale.US, "%02d", slotIndex + 1)} • $slotTitle",
-                        color = theme.accent,
+                        color = accentColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -2020,12 +2060,12 @@ private fun VisorHudThreeColumnBar(
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = theme.secondary.copy(alpha = 0.2f),
+                        color = secondaryColor.copy(alpha = 0.2f),
                         modifier = Modifier.clickable { onOpenLibrary() }
                     ) {
                         Text(
                             text = "LIVRARIA",
-                            color = theme.secondary,
+                            color = secondaryColor,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -2087,7 +2127,7 @@ private fun VisorHudThreeColumnBar(
                     .padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("FX", color = theme.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Text("FX", color = secondaryColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 fxStates.chunked(2).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2098,7 +2138,7 @@ private fun VisorHudThreeColumnBar(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(if (isOn) theme.accent.copy(alpha = 0.28f) else Color(0xFF1E293B))
+                                    .background(if (isOn) accentColor.copy(alpha = 0.28f) else Color(0xFF1E293B))
                                     .clickable { onToggleFx(code) }
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
@@ -2111,7 +2151,7 @@ private fun VisorHudThreeColumnBar(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(if (isOn) theme.secondary else Color(0xFF64748B))
+                                            .background(if (isOn) secondaryColor else Color(0xFF64748B))
                                     )
                                     Text(
                                         text = code,
