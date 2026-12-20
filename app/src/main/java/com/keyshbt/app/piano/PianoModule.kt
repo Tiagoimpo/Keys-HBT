@@ -1903,7 +1903,7 @@ private fun VisorHudThreeColumnBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(152.dp),
+            .heightIn(min = 168.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
         border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))
@@ -1984,6 +1984,22 @@ private fun VisorHudThreeColumnBar(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
+// === LANDSCAPE_VISOR_TIMBRES ===
+LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    itemsIndexed(slots) { i, s ->
+        val active = s.id == activeSlotId
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (active) borderColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.06f))
+                .clickable { onSelectSlot(s.id) }
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text("${i + 1}. ${s.label}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, color = Color.White)
+        }
+    }
+}
+
                 }
 
                 Text(
