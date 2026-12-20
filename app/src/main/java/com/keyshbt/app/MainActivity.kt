@@ -92,6 +92,8 @@ when (currentTab) {
                             modifier = mod
 ,
                         onDoubleTapClose = { currentTab = AppTab.PIANO }
+                    ,
+                        onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
                     )
                     }
                 }
