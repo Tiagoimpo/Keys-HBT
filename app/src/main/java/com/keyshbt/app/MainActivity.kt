@@ -64,7 +64,7 @@ when (currentTab) {
                     AppTab.PIANO -> PianoCleanHost(
                         activeTimbreLabel = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label ?: "Livraria / SF2",
                         onOpenLibrary = { currentTab = AppTab.LIBRARY },
-                        onPanicAudio = { KeysHbtSynchHub.refreshSlotsFromStore(ctx) }
+                        onPanicAudio = {}
                     )
                         AppTab.FADERS -> FaderKnobModule(
                             state = sync.faderKnobState,
