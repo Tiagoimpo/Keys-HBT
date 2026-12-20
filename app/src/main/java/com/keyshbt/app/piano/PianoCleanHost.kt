@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,7 +19,45 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+enum class CleanStageTab(val label: String) {
+    PALCO("Palco"),
+    TIMBRES("Timbres"),
+    FX("FX"),
+    VS_MIXER("VS / Mixer")
+}
+
+@Composable
+fun StageTabsCleanBar(
+    selectedTab: CleanStageTab,
+    onSelectTab: (CleanStageTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        CleanStageTab.entries.forEach { tab ->
+            FilterChip(
+                selected = tab == selectedTab,
+                onClick = { onSelectTab(tab) },
+                modifier = Modifier.weight(1f),
+                label = {
+                    Text(
+                        text = tab.label,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            )
+        }
+    }
+}
 
 @Composable
 fun PianoCleanHost(
