@@ -977,30 +977,6 @@ private fun importSoundToLibrary(context: android.content.Context, uri: Uri): Fi
 
 
 
-enum class KeyboardRgbMode { RGB_FAIXA, SPLIT_ZONAS, REATIVO_NOTA }
-
-private fun rgbKeyColorForNote(
-    midiNote: Int,
-    minNote: Int,
-    maxNote: Int,
-    mode: KeyboardRgbMode
-): Color {
-    val span = (maxNote - minNote).coerceAtLeast(1).toFloat()
-    val t = ((midiNote - minNote) / span).coerceIn(0f, 1f)
-    return when (mode) {
-        KeyboardRgbMode.RGB_FAIXA -> {
-            val hue = (275f - t * 255f + 360f) % 360f
-            Color.hsv(hue = hue, saturation = 0.85f, value = 1f)
-        }
-        KeyboardRgbMode.SPLIT_ZONAS -> {
-            if (midiNote < 60) Color(0xFF00E5FF) else Color(0xFFFF4081)
-        }
-        KeyboardRgbMode.REATIVO_NOTA -> {
-            val hue = ((midiNote % 12) * 30f)
-            Color.hsv(hue = hue, saturation = 0.75f, value = 1f)
-        }
-    }
-}
 
 @Composable
 fun SecondKeyboardToggleChip(
@@ -1904,46 +1880,19 @@ private fun VisorHudThreeColumnBar(
     onToggleFx: (String) -> Unit,
     onOpenLibrary: () -> Unit
 ) {
-    val borderColor = remember(theme) {
+    val palette = remember(theme.name) {
         when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF22D3EE)
-            "OLED_HUD" -> Color(0xFF334155)
-            "SYNTH_MATRIX" -> Color(0xFF10B981)
-            else -> Color(0xFFC084FC)
+            "CYBER_NEON" -> listOf(Color(0xFF22D3EE), Color(0xFF0A1628), Color(0xFF050A14), Color(0xFF38BDF8), Color(0xFFF59E0B))
+            "OLED_HUD" -> listOf(Color(0xFF334155), Color(0xFF0D1117), Color(0xFF05070A), Color(0xFFE2E8F0), Color(0xFF10B981))
+            "SYNTH_MATRIX" -> listOf(Color(0xFF10B981), Color(0xFF071A14), Color(0xFF030C09), Color(0xFF34D399), Color(0xFFFBBF24))
+            else -> listOf(Color(0xFFC084FC), Color(0xFF190B2E), Color(0xFF090412), Color(0xFFE879F9), Color(0xFF38BDF8))
         }
     }
-    val bgTopColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF0A1628)
-            "OLED_HUD" -> Color(0xFF0D1117)
-            "SYNTH_MATRIX" -> Color(0xFF071A14)
-            else -> Color(0xFF190B2E)
-        }
-    }
-    val bgBottomColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF050A14)
-            "OLED_HUD" -> Color(0xFF05070A)
-            "SYNTH_MATRIX" -> Color(0xFF030C09)
-            else -> Color(0xFF090412)
-        }
-    }
-    val accentColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF38BDF8)
-            "OLED_HUD" -> Color(0xFFE2E8F0)
-            "SYNTH_MATRIX" -> Color(0xFF34D399)
-            else -> Color(0xFFE879F9)
-        }
-    }
-    val secondaryColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFFF59E0B)
-            "OLED_HUD" -> Color(0xFF10B981)
-            "SYNTH_MATRIX" -> Color(0xFFFBBF24)
-            else -> Color(0xFF38BDF8)
-        }
-    }
+    val borderColor = palette[0]
+    val bgTopColor = palette[1]
+    val bgBottomColor = palette[2]
+    val accentColor = palette[3]
+    val secondaryColor = palette[4]
     val dbApprox = if (volume <= 0.001f) "-inf" else {
         val db = 20f * kotlin.math.log10(volume.coerceIn(0.001f, 1.5f))
         String.format(java.util.Locale.US, "%+.1f dB", db)
