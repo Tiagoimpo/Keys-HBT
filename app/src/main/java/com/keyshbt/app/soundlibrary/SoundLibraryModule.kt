@@ -162,6 +162,7 @@ fun SoundLibraryModule(
                     ) {
                         Text(if (isImporting) "Importando..." else "+ Importar SF2")
                     }
+                OutlinedButton(onClick = onDoubleTapClose) { Text("← Voltar", maxLines = 1) }
                 }
                 Text(
                     text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado",
