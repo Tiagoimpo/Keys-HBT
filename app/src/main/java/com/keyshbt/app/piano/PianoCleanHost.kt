@@ -29,6 +29,7 @@ fun PianoCleanHost(
     modifier: Modifier = Modifier
 ) {
     var mediaMuted by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf(CleanStageTab.PALCO) }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -48,6 +49,15 @@ fun PianoCleanHost(
             Text(
                 text = "Timbre ativo: $activeTimbreLabel",
                 style = MaterialTheme.typography.bodyMedium
+            )
+            StageTabsCleanBar(
+                selectedTab = selectedTab,
+                onSelectTab = { tab ->
+                    selectedTab = tab
+                    if (tab == CleanStageTab.TIMBRES) {
+                        onOpenLibrary()
+                    }
+                }
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -71,7 +81,12 @@ fun PianoCleanHost(
             }
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "Area reservada para reconstruir abas, visor e teclado.",
+                text = when (selectedTab) {
+                    CleanStageTab.PALCO -> "Palco limpo pronto para teclado e visor."
+                    CleanStageTab.TIMBRES -> "A abrir livraria de timbres..."
+                    CleanStageTab.FX -> "Camada FX reservada para reconstrucao."
+                    CleanStageTab.VS_MIXER -> "VS / Mixer reservado para reconstrucao."
+                },
                 style = MaterialTheme.typography.bodySmall
             )
         }
