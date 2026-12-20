@@ -1985,22 +1985,6 @@ private fun VisorHudThreeColumnBar(
                         )
                     }
 
-            Text("${i + 1}. ${s.label}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, color = Color.White)
-        }
-    }
-}
-
-                }
-
-                Text(
-                    text = presetTitle,
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
 
                 Text(
                     text = "SF2 • X-Fade • ${theme.label}",
