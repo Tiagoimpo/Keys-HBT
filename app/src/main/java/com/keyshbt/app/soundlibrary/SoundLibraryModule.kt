@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -201,7 +203,8 @@ fun SoundLibraryModule(
                 }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Versão do visor", style = MaterialTheme.typography.labelLarge)
+            if (!isLandscape && showAppearanceControls) {
+                Text("Versão do visor", style = MaterialTheme.typography.labelLarge)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(LibraryDisplayMode.entries) { _, mode ->
                     FilterChip(
@@ -226,6 +229,7 @@ fun SoundLibraryModule(
                         onClick = { onThemeChange(theme) },
                         label = { Text(theme.label, maxLines = 1) }
                     )
+                }
                 }
             }
         }
