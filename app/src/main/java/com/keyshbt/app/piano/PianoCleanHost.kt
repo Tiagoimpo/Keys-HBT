@@ -208,6 +208,8 @@ fun PianoCleanHost(
     onOpenLibrary: () -> Unit,
     onPanicAudio: () -> Unit,
     onToggleMediaMuted: (Boolean) -> Unit = {},
+    onNoteDown: (Int) -> Unit = {},
+    onNoteUp: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var mediaMuted by remember { mutableStateOf(false) }
@@ -215,6 +217,9 @@ fun PianoCleanHost(
     var octaveShift by remember { mutableIntStateOf(0) }
     var transposeSemitones by remember { mutableIntStateOf(0) }
     var activeNote by remember { mutableStateOf<Int?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { activeNote?.let { onNoteUp(it) } }
+    }
     var lastNoteLabel by remember { mutableStateOf("--") }
 
     Surface(
@@ -249,6 +254,7 @@ fun PianoCleanHost(
                     Text("Livraria de Timbres")
                 }
                 Button(onClick = {
+                    activeNote?.let { onNoteUp(it) }
                     activeNote = null
                     onPanicAudio()
                 }) {
@@ -279,8 +285,12 @@ fun PianoCleanHost(
                         baseMidiNote = 60 + (octaveShift * 12) + transposeSemitones,
                         activeNote = activeNote,
                         onNotePress = { midi, label ->
+                            if (activeNote != null && activeNote != midi) {
+                                onNoteUp(activeNote!!)
+                            }
                             activeNote = midi
                             lastNoteLabel = "$label ($midi)"
+                            onNoteDown(midi)
                         },
                         modifier = Modifier
                             .fillMaxWidth()

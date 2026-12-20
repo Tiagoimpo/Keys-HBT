@@ -30,6 +30,7 @@ import com.keyshbt.app.piano.PianoModule
 import com.keyshbt.app.piano.PianoCleanHost
 import com.keyshbt.app.piano.PianoAudioPlayer
 import com.keyshbt.app.piano.AudioEngineAdapter
+import com.keyshbt.app.piano.PianoNoteEngine
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
@@ -70,7 +71,9 @@ when (currentTab) {
                             runCatching {
                                 val player = PianoAudioPlayer()
                                 AudioEngineAdapter.allNotesOff(player)
-                            }
+                            },
+                        onNoteDown = { midi -> runCatching { PianoNoteEngine.noteOn(midi, 100) } },
+                        onNoteUp = { midi -> runCatching { PianoNoteEngine.noteOff(midi) } }
                         }
                     )
                         AppTab.FADERS -> FaderKnobModule(
