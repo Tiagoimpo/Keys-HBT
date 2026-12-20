@@ -1984,17 +1984,7 @@ private fun VisorHudThreeColumnBar(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
-// === LANDSCAPE_VISOR_TIMBRES ===
-LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    itemsIndexed(slots) { i, s ->
-        val active = s.id == activeSlotId
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (active) borderColor.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.06f))
-                .clickable { onSelectSlot(s.id) }
-                .padding(horizontal = 6.dp, vertical = 2.dp)
-        ) {
+
             Text("${i + 1}. ${s.label}", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontSize = 10.sp, color = Color.White)
         }
     }
@@ -2040,26 +2030,7 @@ LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 softWrap = false
                             )
                         }
-// === VISOR_SLOTS_STRIP ===
-            Spacer(modifier = Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                itemsIndexed(slots) { idx, slot ->
-                    val isSelected = slot.id == activeSlotId
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (isSelected) borderColor.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f))
-                            .clickable { onSelectSlot(slot.id) }
-                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = "${idx + 1}. ${slot.label}",
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            fontSize = 10.sp,
-                            color = if (isSelected) Color.White else Color(0xFFCBD5E1)
-                        )
+
                     }
                 }
             }
