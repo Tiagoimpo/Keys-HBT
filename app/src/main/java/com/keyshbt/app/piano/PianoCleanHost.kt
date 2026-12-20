@@ -79,6 +79,7 @@ private fun CleanCompactVisor(
     onOctaveDelta: (Int) -> Unit,
     onTransposeDelta: (Int) -> Unit
 ) {
+    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 4.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -108,33 +109,41 @@ private fun CleanCompactVisor(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
                     onClick = { onOctaveDelta(-1) },
+                    contentPadding = pad,
                     modifier = Modifier.weight(1f)
-                ) { Text("Oct -") }
+                ) { Text("Oct -", maxLines = 1, softWrap = false) }
                 Text(
-                    text = "Oct ${if (octaveShift >= 0) "+$octaveShift" else "$octaveShift"}",
-                    style = MaterialTheme.typography.labelLarge
+                    text = if (octaveShift >= 0) "+$octaveShift" else "$octaveShift",
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 OutlinedButton(
                     onClick = { onOctaveDelta(+1) },
+                    contentPadding = pad,
                     modifier = Modifier.weight(1f)
-                ) { Text("Oct +") }
+                ) { Text("Oct +", maxLines = 1, softWrap = false) }
                 OutlinedButton(
                     onClick = { onTransposeDelta(-1) },
+                    contentPadding = pad,
                     modifier = Modifier.weight(1f)
-                ) { Text("Tr -") }
+                ) { Text("Tr -", maxLines = 1, softWrap = false) }
                 Text(
-                    text = "Tr ${if (transposeSemitones >= 0) "+$transposeSemitones" else "$transposeSemitones"}",
-                    style = MaterialTheme.typography.labelLarge
+                    text = if (transposeSemitones >= 0) "+$transposeSemitones" else "$transposeSemitones",
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 OutlinedButton(
                     onClick = { onTransposeDelta(+1) },
+                    contentPadding = pad,
                     modifier = Modifier.weight(1f)
-                ) { Text("Tr +") }
+                ) { Text("Tr +", maxLines = 1, softWrap = false) }
             }
         }
     }
