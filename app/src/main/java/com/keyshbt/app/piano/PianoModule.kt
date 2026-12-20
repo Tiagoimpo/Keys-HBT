@@ -296,27 +296,6 @@ fun PianoModule(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = activeSlot?.label ?: "Piano",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier            )
-            OutlinedButton(
-                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift - 1).coerceIn(-3, 3))) },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text("Oct-") }
-            Text("${config.octaveShift}", fontWeight = FontWeight.Bold)
-            OutlinedButton(
-                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift + 1).coerceIn(-3, 3))) },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text("Oct+") }
-            FilterChip(
-                selected = config.sustainEnabled,
-                onClick = { onConfigChange(config.copy(sustainEnabled = !config.sustainEnabled)) },
-                label = { Text("Sus") }
-            )
             OutlinedButton(
                 onClick = { showKbThemeDrawer = !showKbThemeDrawer },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -572,6 +551,11 @@ fun PianoModule(
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
             ) {
                 Text("Configurações & Diagnóstico", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Instrumento ativo: ${activeSlot?.label ?: \"Piano\"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF94A3B8)
+                    )
                 androidx.compose.foundation.layout.Row(
                     modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
