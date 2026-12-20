@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
@@ -21,15 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/**
- * Base limpa para recomecar o palco:
- * mantem apenas acesso a livraria de timbres e acoes essenciais de audio/midia.
- */
 @Composable
 fun PianoCleanHost(
     activeTimbreLabel: String,
     onOpenLibrary: () -> Unit,
     onPanicAudio: () -> Unit,
+    onToggleMediaMuted: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var mediaMuted by remember { mutableStateOf(false) }
@@ -65,7 +61,10 @@ fun PianoCleanHost(
                 }
             }
             Button(
-                onClick = { mediaMuted = !mediaMuted },
+                onClick = {
+                    mediaMuted = !mediaMuted
+                    onToggleMediaMuted(mediaMuted)
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (mediaMuted) "Midia: Silenciada" else "Midia: Ativa")
