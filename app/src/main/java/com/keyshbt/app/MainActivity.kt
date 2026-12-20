@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.keyshbt.app.fadersknobs.FaderKnobModule
 import com.keyshbt.app.piano.PianoConfig
 import com.keyshbt.app.piano.PianoModule
+import com.keyshbt.app.piano.PianoCleanHost
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
@@ -60,16 +61,11 @@ class MainActivity : ComponentActivity() {
     onSelectTab = { currentTab = it }
 )
 when (currentTab) {
-                        AppTab.PIANO -> PianoModule(
-                            config = pianoConfig,
-                            onConfigChange = { pianoConfig = it },
-                            sharedActiveSlotId = sync.activeSlotId,
-                            onSharedActiveSlotChange = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
-                            onSharedSlotsChange = { updated -> KeysHbtSyncHub.setSlots(ctx, updated) },
-                            faderKnobState = sync.faderKnobState,
-                            onFaderKnobStateChange = { st -> KeysHbtSyncHub.setFaderKnobState(ctx, st) },
-                            modifier = mod
-                        )
+                    AppTab.PIANO -> PianoCleanHost(
+                        activeTimbreLabel = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label ?: "Livraria / SF2",
+                        onOpenLibrary = { currentTab = AppTab.LIBRARY },
+                        onPanicAudio = { KeySbtSynchHub.refreshSlotsFromStore(ctx) }
+                    )
                         AppTab.FADERS -> FaderKnobModule(
                             state = sync.faderKnobState,
                             onStateChange = { st -> KeysHbtSyncHub.setFaderKnobState(ctx, st) },
