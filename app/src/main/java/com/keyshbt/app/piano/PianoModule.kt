@@ -430,6 +430,7 @@ fun PianoModule(
         VisorHudThreeColumnBar(
             theme = visorHudTheme,
             onSelectTheme = { visorHudTheme = it },
+            slotIndex = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0),
             slotTitle = activeSlotLabel,
             presetTitle = activePresetLabel,
             volume = hudVolume,
@@ -1000,7 +1001,7 @@ enum class VisorHudTheme(
     val secondary: Color
 ) {
     CYBER_NEON(
-        label = "CYBER NEON",
+        label = "NEON",
         bgTop = Color(0xFF0A1628),
         bgBottom = Color(0xFF050A14),
         border = Color(0xFF22D3EE),
@@ -1008,7 +1009,7 @@ enum class VisorHudTheme(
         secondary = Color(0xFFF59E0B)
     ),
     OLED_HUD(
-        label = "OLED HUD",
+        label = "OLED",
         bgTop = Color(0xFF0D1117),
         bgBottom = Color(0xFF05070A),
         border = Color(0xFF334155),
@@ -1016,7 +1017,7 @@ enum class VisorHudTheme(
         secondary = Color(0xFF10B981)
     ),
     SYNTH_MATRIX(
-        label = "SYNTH MATRIX",
+        label = "MATRIX",
         bgTop = Color(0xFF071A14),
         bgBottom = Color(0xFF030C09),
         border = Color(0xFF10B981),
@@ -1024,7 +1025,7 @@ enum class VisorHudTheme(
         secondary = Color(0xFFFBBF24)
     ),
     WARP_CORE(
-        label = "WARP CORE",
+        label = "WARP",
         bgTop = Color(0xFF190B2E),
         bgBottom = Color(0xFF090412),
         border = Color(0xFFC084FC),
@@ -1951,6 +1952,7 @@ internal fun MediaAudioSettingsSheet(
 private fun VisorHudThreeColumnBar(
     theme: VisorHudTheme,
     onSelectTheme: (VisorHudTheme) -> Unit,
+    slotIndex: Int,
     slotTitle: String,
     presetTitle: String,
     volume: Float,
@@ -1966,22 +1968,22 @@ private fun VisorHudThreeColumnBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(176.dp),
+            .height(152.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.75f))
+        border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            // Coluna esquerda: Fader / Volume
+            // Esquerda: Volume / Fader
             Column(
                 modifier = Modifier
-                    .width(92.dp)
+                    .width(86.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.Black.copy(alpha = 0.35f))
@@ -1989,50 +1991,52 @@ private fun VisorHudThreeColumnBar(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("VOLUME", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("VOL", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 Slider(
                     value = volume,
                     onValueChange = onVolumeChange,
                     valueRange = 0f..1.25f,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text(dbApprox, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                Text(dbApprox, color = Color.White, fontSize = 10.sp, maxLines = 1, softWrap = false)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(theme.accent.copy(alpha = 0.18f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text("CC 07", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                    Text("CC 07", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
 
-            // Coluna central: Visor de timbres + seletor de temas
+            // Centro: Visor de timbres + seletor de temas
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.42f))
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .background(Color.Black.copy(alpha = 0.44f))
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "SLOT 01 • $slotTitle",
+                        text = "SLOT ${String.format(java.util.Locale.US, "%02d", slotIndex + 1)} • $slotTitle",
                         color = theme.accent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = theme.secondary.copy(alpha = 0.18f),
+                        color = theme.secondary.copy(alpha = 0.2f),
                         modifier = Modifier.clickable { onOpenLibrary() }
                     ) {
                         Text(
@@ -2040,6 +2044,8 @@ private fun VisorHudThreeColumnBar(
                             color = theme.secondary,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
@@ -2048,66 +2054,69 @@ private fun VisorHudThreeColumnBar(
                 Text(
                     text = presetTitle,
                     color = Color.White,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis
                 )
 
                 Text(
-                    text = "SF2 • X-Fade ativo • Visor ${theme.label}",
+                    text = "SF2 • X-Fade • ${theme.label}",
                     color = Color(0xFF94A3B8),
                     fontSize = 10.sp,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(VisorHudTheme.entries, key = { it.name }) { itemTheme ->
                         val active = itemTheme == theme
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(if (active) itemTheme.border.copy(alpha = 0.28f) else Color(0xFF111827))
+                                .background(if (active) itemTheme.border.copy(alpha = 0.30f) else Color(0xFF111827))
                                 .clickable { onSelectTheme(itemTheme) }
-                                .padding(horizontal = 7.dp, vertical = 4.dp)
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = itemTheme.label,
                                 color = if (active) Color.White else Color(0xFF94A3B8),
                                 fontSize = 9.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
                 }
             }
 
-            // Coluna direita: Botões de efeito
+            // Direita: Botões de efeito
             Column(
                 modifier = Modifier
-                    .width(126.dp)
+                    .width(122.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.Black.copy(alpha = 0.35f))
                     .padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("EFEITOS", color = theme.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("FX", color = theme.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 fxStates.chunked(2).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         rowItems.forEach { (code, isOn) ->
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(if (isOn) theme.accent.copy(alpha = 0.26f) else Color(0xFF1E293B))
+                                    .background(if (isOn) theme.accent.copy(alpha = 0.28f) else Color(0xFF1E293B))
                                     .clickable { onToggleFx(code) }
-                                    .padding(vertical = 7.dp),
+                                    .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -2124,7 +2133,9 @@ private fun VisorHudThreeColumnBar(
                                         text = code,
                                         color = Color.White,
                                         fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
