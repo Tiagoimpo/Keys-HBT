@@ -1339,7 +1339,7 @@ internal fun TeclasInsideControlsPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                KeyboardRgbMode.entries.forEach { mode ->
+                listOf(KeyboardRgbMode.RGB_FAIXA, KeyboardRgbMode.SPLIT_ZONAS, KeyboardRgbMode.REATIVO_NOTA).forEach { mode ->
                     val selected = mode == rgbMode
                     val label = when (mode) {
                         KeyboardRgbMode.RGB_FAIXA -> "RGB Faixa"
@@ -2055,7 +2055,7 @@ private fun VisorHudThreeColumnBar(
                 )
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(VisorHudTheme.entries, key = { it.name }) { itemTheme ->
+                    items(listOf(VisorHudTheme.CYBER_NEON, VisorHudTheme.OLED_HUD, VisorHudTheme.SYNTH_MATRIX, VisorHudTheme.WARP_CORE), key = { it.name }) { itemTheme ->
                         val active = itemTheme == theme
                         Box(
                             modifier = Modifier
