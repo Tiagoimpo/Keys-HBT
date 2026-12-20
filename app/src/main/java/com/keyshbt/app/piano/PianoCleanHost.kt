@@ -1,11 +1,13 @@
 package com.keyshbt.app.piano
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,9 +51,7 @@ fun StageTabsCleanBar(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 2.dp),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         CleanStageTab.entries.forEach { tab ->
@@ -77,17 +79,18 @@ private fun CleanCompactVisor(
     transposeSemitones: Int,
     lastNoteLabel: String,
     onOctaveDelta: (Int) -> Unit,
-    onTransposeDelta: (Int) -> Unit
+    onTransposeDelta: (Int) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 4.dp)
+    val pad = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -104,7 +107,9 @@ private fun CleanCompactVisor(
                 )
                 Text(
                     text = "Nota: $lastNoteLabel",
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
             Row(
@@ -168,7 +173,7 @@ private fun CleanTouchKeyboard(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(8.dp),
+                .padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             whiteNotes.forEach { (offset, label) ->
@@ -212,15 +217,21 @@ fun PianoCleanHost(
     onNoteUp: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     var mediaMuted by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(CleanStageTab.PALCO) }
     var octaveShift by remember { mutableIntStateOf(0) }
     var transposeSemitones by remember { mutableIntStateOf(0) }
     var activeNote by remember { mutableStateOf<Int?>(null) }
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    var lastNoteLabel by remember { mutableStateOf("--") }
+
+    DisposableEffect(Unit) {
         onDispose { activeNote?.let { onNoteUp(it) } }
     }
-    var lastNoteLabel by remember { mutableStateOf("--") }
+
+    val btnPad = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -230,45 +241,81 @@ fun PianoCleanHost(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = if (isLandscape) 12.dp else 16.dp, vertical = if (isLandscape) 8.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)
         ) {
-            Text(
-                text = "Keys-HBT • Base Limpa",
-                style = MaterialTheme.typography.titleLarge
-            )
-            StageTabsCleanBar(
-                selectedTab = selectedTab,
-                onSelectTab = { tab ->
-                    selectedTab = tab
-                    if (tab == CleanStageTab.TIMBRES) {
-                        onOpenLibrary()
+            if (isLandscape) {
+                // Paisagem: abas + ações principais na mesma linha compacta
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StageTabsCleanBar(
+                        selectedTab = selectedTab,
+                        onSelectTab = { tab ->
+                            selectedTab = tab
+                            if (tab == CleanStageTab.TIMBRES) onOpenLibrary()
+                        },
+                        modifier = Modifier.weight(1.3f)
+                    )
+                    Button(
+                        onClick = onOpenLibrary,
+                        contentPadding = btnPad
+                    ) { Text("Livraria", maxLines = 1, softWrap = false) }
+                    Button(
+                        onClick = {
+                            activeNote?.let { onNoteUp(it) }
+                            activeNote = null
+                            onPanicAudio()
+                        },
+                        contentPadding = btnPad
+                    ) { Text("Panic", maxLines = 1, softWrap = false) }
+                    OutlinedButton(
+                        onClick = {
+                            mediaMuted = !mediaMuted
+                            onToggleMediaMuted(mediaMuted)
+                        },
+                        contentPadding = btnPad
+                    ) { Text(if (mediaMuted) "Mídia OFF" else "Mídia ON", maxLines = 1, softWrap = false) }
+                }
+            } else {
+                // Retrato: layout vertical confortável
+                Text(
+                    text = "Keys-HBT • Base Limpa",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                StageTabsCleanBar(
+                    selectedTab = selectedTab,
+                    onSelectTab = { tab ->
+                        selectedTab = tab
+                        if (tab == CleanStageTab.TIMBRES) onOpenLibrary()
+                    }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(onClick = onOpenLibrary, modifier = Modifier.weight(1f)) {
+                        Text("Livraria de Timbres", maxLines = 1, softWrap = false)
+                    }
+                    Button(onClick = {
+                        activeNote?.let { onNoteUp(it) }
+                        activeNote = null
+                        onPanicAudio()
+                    }) {
+                        Text("Panic", maxLines = 1, softWrap = false)
                     }
                 }
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(onClick = onOpenLibrary, modifier = Modifier.weight(1f)) {
-                    Text("Livraria de Timbres")
+                Button(
+                    onClick = {
+                        mediaMuted = !mediaMuted
+                        onToggleMediaMuted(mediaMuted)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (mediaMuted) "Midia: Silenciada" else "Midia: Ativa")
                 }
-                Button(onClick = {
-                    activeNote?.let { onNoteUp(it) }
-                    activeNote = null
-                    onPanicAudio()
-                }) {
-                    Text("Panic")
-                }
-            }
-            Button(
-                onClick = {
-                    mediaMuted = !mediaMuted
-                    onToggleMediaMuted(mediaMuted)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (mediaMuted) "Midia: Silenciada" else "Midia: Ativa")
             }
 
             when (selectedTab) {
@@ -292,9 +339,15 @@ fun PianoCleanHost(
                             lastNoteLabel = "$label ($midi)"
                             onNoteDown(midi)
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(190.dp)
+                        modifier = if (isLandscape) {
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        } else {
+                            Modifier
+                                .fillMaxWidth()
+                                .height(210.dp)
+                        }
                     )
                 }
                 CleanStageTab.TIMBRES -> {
