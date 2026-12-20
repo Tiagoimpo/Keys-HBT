@@ -26,7 +26,7 @@ enum class CleanStageTab(val label: String) {
     PALCO("Palco"),
     TIMBRES("Timbres"),
     FX("FX"),
-    VS_MIXER("VS / Mixer")
+    VS_MIXER("VS")
 }
 
 @Composable
