@@ -134,7 +134,7 @@ private fun TopNavAccordionBar(
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(text = "Keys-HBT • ${currentTab.shortTitle()}")
+                if (currentTab != AppTab.LIBRARY) { Text(text = "Keys-HBT • ${currentTab.shortTitle()}") }
                 Text(text = if (expanded) "▴" else "▾")
             }
         }
