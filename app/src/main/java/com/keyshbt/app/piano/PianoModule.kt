@@ -1903,7 +1903,7 @@ private fun VisorHudThreeColumnBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 168.dp),
+            .heightIn(min = 136.dp, max = 168.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
         border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))
@@ -1918,7 +1918,7 @@ private fun VisorHudThreeColumnBar(
             // Esquerda: Volume / Fader
             Column(
                 modifier = Modifier
-                    .width(86.dp)
+                    .width(74.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.Black.copy(alpha = 0.35f))
@@ -1951,7 +1951,7 @@ private fun VisorHudThreeColumnBar(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.Black.copy(alpha = 0.44f))
-                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                    .padding(horizontal = 7.dp, vertical = 5.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -2025,7 +2025,7 @@ private fun VisorHudThreeColumnBar(
             // Direita: Botões de efeito
             Column(
                 modifier = Modifier
-                    .width(122.dp)
+                    .width(108.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color.Black.copy(alpha = 0.35f))
