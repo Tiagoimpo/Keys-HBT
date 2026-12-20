@@ -3,6 +3,7 @@ package com.keyshbt.app.piano
 import com.keyshbt.app.knobs_faders.KnobFaderSlotCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import com.keyshbt.app.piano.PianoTimbreSlot
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -1889,6 +1890,10 @@ private fun VisorHudThreeColumnBar(
     onSelectTheme: (VisorHudTheme) -> Unit,
     slotIndex: Int,
     slotTitle: String,
+    slots: List<PianoTimbreSlot> = emptyList(),
+    activeSlotId: String = "",
+    onSelectSlot: (String) -> Unit = {},
+    onMuteToggle: () -> Unit = {},
     presetTitle: String,
     volume: Float,
     onVolumeChange: (Float) -> Unit,
