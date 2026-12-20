@@ -1,4 +1,9 @@
 package com.keyshbt.app.piano
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.platform.LocalContext
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -363,7 +368,7 @@ fun PianoCleanHost(
         }
 
         val ctxHost = LocalContext.current
-        val prefsHost = remember { ctxHost.getSharedPreferences("keys_hbt_layers", android.content.Context.MODE_PRIVATE) }
+        val prefsHost: SharedPreferences = remember { ctxHost.getSharedPreferences("keys_hbt_layers", Context.MODE_PRIVATE) }
         val layerEnabled = remember {
             mutableStateListOf(
                 prefsHost.getBoolean("l0_on", true),
