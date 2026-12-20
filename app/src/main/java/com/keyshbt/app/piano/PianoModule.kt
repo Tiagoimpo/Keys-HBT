@@ -2024,6 +2024,29 @@ private fun VisorHudThreeColumnBar(
                                 softWrap = false
                             )
                         }
+// === VISOR_SLOTS_STRIP ===
+            Spacer(modifier = Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                itemsIndexed(slots) { idx, slot ->
+                    val isSelected = slot.id == activeSlotId
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) borderColor.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f))
+                            .clickable { onSelectSlot(slot.id) }
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "${idx + 1}. ${slot.label}",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 10.sp,
+                            color = if (isSelected) Color.White else Color(0xFFCBD5E1)
+                        )
+                    }
+                }
+            }
                     }
                 }
             }
