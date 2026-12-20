@@ -260,7 +260,7 @@ fun PianoModule(
     ) {
         AnimatedVisibility(visible = showKbThemeDrawer) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(KeyboardThemeStyle.values().toList()) { _, kbStyle ->
+                itemsIndexed(KeyboardThemeStyle.entries) { _, kbStyle ->
                     FilterChip(
                         selected = keyboardTheme == kbStyle,
                         onClick = {
@@ -551,11 +551,6 @@ fun PianoModule(
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
             ) {
                 Text("Configurações & Diagnóstico", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "Instrumento ativo: ${activeSlot?.label ?: \"Piano\"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF94A3B8)
-                    )
                 androidx.compose.foundation.layout.Row(
                     modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
@@ -976,6 +971,47 @@ private fun importSoundToLibrary(context: android.content.Context, uri: Uri): Fi
 }
 
 
+enum class VisorHudTheme(
+    val label: String,
+    val bgTop: Color,
+    val bgBottom: Color,
+    val border: Color,
+    val accent: Color,
+    val secondary: Color
+) {
+    CYBER_NEON(
+        label = "NEON",
+        bgTop = Color(0xFF0A1628),
+        bgBottom = Color(0xFF050A14),
+        border = Color(0xFF22D3EE),
+        accent = Color(0xFF38BDF8),
+        secondary = Color(0xFFF59E0B)
+    ),
+    OLED_HUD(
+        label = "OLED",
+        bgTop = Color(0xFF0D1117),
+        bgBottom = Color(0xFF05070A),
+        border = Color(0xFF334155),
+        accent = Color(0xFFE2E8F0),
+        secondary = Color(0xFF10B981)
+    ),
+    SYNTH_MATRIX(
+        label = "MATRIX",
+        bgTop = Color(0xFF071A14),
+        bgBottom = Color(0xFF030C09),
+        border = Color(0xFF10B981),
+        accent = Color(0xFF34D399),
+        secondary = Color(0xFFFBBF24)
+    ),
+    WARP_CORE(
+        label = "WARP",
+        bgTop = Color(0xFF190B2E),
+        bgBottom = Color(0xFF090412),
+        border = Color(0xFFC084FC),
+        accent = Color(0xFFE879F9),
+        secondary = Color(0xFF38BDF8)
+    )
+}
 
 
 private fun rgbKeyColorForNote(
@@ -1297,7 +1333,7 @@ internal fun TeclasInsideControlsPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf(KeyboardRgbMode.RGB_FAIXA, KeyboardRgbMode.SPLIT_ZONAS, KeyboardRgbMode.REATIVO_NOTA).forEach { mode ->
+                KeyboardRgbMode.entries.forEach { mode ->
                     val selected = mode == rgbMode
                     val label = when (mode) {
                         KeyboardRgbMode.RGB_FAIXA -> "RGB Faixa"
@@ -1903,46 +1939,6 @@ private fun VisorHudThreeColumnBar(
     onToggleFx: (String) -> Unit,
     onOpenLibrary: () -> Unit
 ) {
-    val borderColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF22D3EE)
-            "OLED_HUD" -> Color(0xFF334155)
-            "SYNTH_MATRIX" -> Color(0xFF10B981)
-            else -> Color(0xFFC084FC)
-        }
-    }
-    val bgTopColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF0A1628)
-            "OLED_HUD" -> Color(0xFF0D1117)
-            "SYNTH_MATRIX" -> Color(0xFF071A14)
-            else -> Color(0xFF190B2E)
-        }
-    }
-    val bgBottomColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF050A14)
-            "OLED_HUD" -> Color(0xFF05070A)
-            "SYNTH_MATRIX" -> Color(0xFF030C09)
-            else -> Color(0xFF090412)
-        }
-    }
-    val accentColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFF38BDF8)
-            "OLED_HUD" -> Color(0xFFE2E8F0)
-            "SYNTH_MATRIX" -> Color(0xFF34D399)
-            else -> Color(0xFFE879F9)
-        }
-    }
-    val secondaryColor = remember(theme) {
-        when (theme.name) {
-            "CYBER_NEON" -> Color(0xFFF59E0B)
-            "OLED_HUD" -> Color(0xFF10B981)
-            "SYNTH_MATRIX" -> Color(0xFFFBBF24)
-            else -> Color(0xFF38BDF8)
-        }
-    }
     val dbApprox = if (volume <= 0.001f) "-inf" else {
         val db = 20f * kotlin.math.log10(volume.coerceIn(0.001f, 1.5f))
         String.format(java.util.Locale.US, "%+.1f dB", db)
@@ -1953,12 +1949,12 @@ private fun VisorHudThreeColumnBar(
             .height(152.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.2.dp, borderColor.copy(alpha = 0.8f))
+        border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(bgTopColor, bgBottomColor)))
+                .background(Brush.verticalGradient(listOf(theme.bgTop, theme.bgBottom)))
                 .padding(7.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -1973,7 +1969,7 @@ private fun VisorHudThreeColumnBar(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("VOL", color = accentColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Text("VOL", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 Slider(
                     value = volume,
                     onValueChange = onVolumeChange,
@@ -1984,10 +1980,10 @@ private fun VisorHudThreeColumnBar(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(accentColor.copy(alpha = 0.18f))
+                        .background(theme.accent.copy(alpha = 0.18f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text("CC 07", color = accentColor, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+                    Text("CC 07", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                 }
             }
 
@@ -2008,7 +2004,7 @@ private fun VisorHudThreeColumnBar(
                 ) {
                     Text(
                         text = "SLOT ${String.format(java.util.Locale.US, "%02d", slotIndex + 1)} • $slotTitle",
-                        color = accentColor,
+                        color = theme.accent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -2018,12 +2014,12 @@ private fun VisorHudThreeColumnBar(
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = secondaryColor.copy(alpha = 0.2f),
+                        color = theme.secondary.copy(alpha = 0.2f),
                         modifier = Modifier.clickable { onOpenLibrary() }
                     ) {
                         Text(
                             text = "LIVRARIA",
-                            color = secondaryColor,
+                            color = theme.secondary,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -2053,7 +2049,7 @@ private fun VisorHudThreeColumnBar(
                 )
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(listOf(VisorHudTheme.CYBER_NEON, VisorHudTheme.OLED_HUD, VisorHudTheme.SYNTH_MATRIX, VisorHudTheme.WARP_CORE), key = { it.name }) { itemTheme ->
+                    items(VisorHudTheme.entries, key = { it.name }) { itemTheme ->
                         val active = itemTheme == theme
                         Box(
                             modifier = Modifier
@@ -2085,7 +2081,7 @@ private fun VisorHudThreeColumnBar(
                     .padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("FX", color = secondaryColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                Text("FX", color = theme.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 fxStates.chunked(2).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2096,7 +2092,7 @@ private fun VisorHudThreeColumnBar(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(7.dp))
-                                    .background(if (isOn) accentColor.copy(alpha = 0.28f) else Color(0xFF1E293B))
+                                    .background(if (isOn) theme.accent.copy(alpha = 0.28f) else Color(0xFF1E293B))
                                     .clickable { onToggleFx(code) }
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
@@ -2109,7 +2105,7 @@ private fun VisorHudThreeColumnBar(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(if (isOn) secondaryColor else Color(0xFF64748B))
+                                            .background(if (isOn) theme.secondary else Color(0xFF64748B))
                                     )
                                     Text(
                                         text = code,
