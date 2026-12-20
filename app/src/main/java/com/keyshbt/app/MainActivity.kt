@@ -90,7 +90,9 @@ when (currentTab) {
                             onSoundActivated = { KeysHbtSyncHub.refreshSlotsFromStore(ctx) },
                             onThemeChange = { theme -> KeysHbtSyncHub.setAppTheme(ctx, theme) },
                             modifier = mod
-                        )
+,
+                        onDoubleTapClose = { currentTab = AppTab.PIANO }
+                    )
                     }
                 }
             }

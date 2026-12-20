@@ -54,6 +54,7 @@ import com.keyshbt.app.piano.AudioEngineAdapter
 import com.keyshbt.app.piano.PianoAudioPlayer
 @Composable
 fun SoundLibraryModule(
+    onDoubleTapClose: () -> Unit = {},
     selectedTheme: AppThemeId,
     onThemeChange: (AppThemeId) -> Unit,
     onSoundActivated: (LibrarySoundItem) -> Unit = {},
