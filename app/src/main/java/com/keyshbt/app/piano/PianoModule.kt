@@ -412,6 +412,9 @@ fun PianoModule(
             onSelectTheme = { visorHudTheme = it },
             slotIndex = slots.indexOfFirst { it.id == activeSlotId }.coerceAtLeast(0),
             slotTitle = activeSlotLabel,
+            slots = slots,
+            activeSlotId = activeSlotId,
+            onSelectSlot = { id -> activeSlotId = id },
             presetTitle = activePresetLabel,
             volume = hudVolume,
             onVolumeChange = { v ->
