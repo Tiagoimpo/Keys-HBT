@@ -136,12 +136,22 @@ fun SoundLibraryModule(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    @OptIn(ExperimentalFoundationApi::class)
+                    Box(
+                        modifier = Modifier
+                            .combinedClickable(
+                                onDoubleClick = onDoubleTapClose,
+                                onClick = {}
+                            )
+                            .padding(vertical = 6.dp, horizontal = 4.dp)
+                    ) {
                     Text(
                         text = "LIVRARIA DE SONS • ${displayMode.label.uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                         fontWeight = FontWeight.Bold
                     )
+                    }
                     Button(
                         onClick = { importLauncher.launch(arrayOf("*/*")) },
                         enabled = !isImporting,
