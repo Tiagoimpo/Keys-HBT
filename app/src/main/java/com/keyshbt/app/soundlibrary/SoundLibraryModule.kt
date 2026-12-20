@@ -25,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import android.content.res.Configuration
+import android.os.SystemClock
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -517,4 +518,22 @@ private fun syncActiveSoundToPianoSlot(context: Context, item: LibrarySoundItem)
         }
     }
     PianoSlotStore.saveSlots(context, updated)
+}
+
+
+private fun handleSf2DoubleTapToClose(
+    itemId: String,
+    isAlreadyActive: Boolean,
+    lastId: String?,
+    lastMs: Long,
+    onRecord: (String, Long) -> Unit,
+    onClose: () -> Unit
+) {
+    val now = SystemClock.elapsedRealtime()
+    if (isAlreadyActive && lastId == itemId && (now - lastMs) in 1..480) {
+        onRecord("", 0L)
+        onClose()
+    } else {
+        onRecord(itemId, now)
+    }
 }
