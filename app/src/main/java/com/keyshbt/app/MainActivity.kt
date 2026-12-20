@@ -67,10 +67,11 @@ when (currentTab) {
                         activeTimbreLabel = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label ?: "Livraria / SF2",
                         onOpenLibrary = { currentTab = AppTab.LIBRARY },
                         onPanicAudio = {
-                            runCatching { AudioEngineAdapter.allNotesOff(PianoAudioPlayer()) }
-                                .onFailure { runCatching { AudioEngineAdapter.allNotesOff() } }
-                        },
-                        onToggleMediaMuted = { muted -> runCatching { AudioDeviceRouter.setMediaMuted(muted) } }
+                            runCatching {
+                                val player = PianoAudioPlayer()
+                                AudioEngineAdapter.allNotesOff(player)
+                            }
+                        }
                     )
                         AppTab.FADERS -> FaderKnobModule(
                             state = sync.faderKnobState,
