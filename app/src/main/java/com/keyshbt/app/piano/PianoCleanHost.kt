@@ -1,9 +1,4 @@
 package com.keyshbt.app.piano
-import android.content.Context
-import android.content.SharedPreferences
-import androidx.compose.material3.Slider
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.platform.LocalContext
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
@@ -364,98 +359,6 @@ fun PianoCleanHost(
                 CleanStageTab.VS_MIXER -> {
                     Text("VS / Mixer pronto para ligacao de faixas e volumes.", style = MaterialTheme.typography.bodyMedium)
                 }
-            }
-        }
-
-        val ctxHost = LocalContext.current
-        val prefsHost: SharedPreferences = remember { ctxHost.getSharedPreferences("keys_hbt_layers", Context.MODE_PRIVATE) }
-        val layerEnabled = remember {
-            mutableStateListOf(
-                prefsHost.getBoolean("l0_on", true),
-                prefsHost.getBoolean("l1_on", false),
-                prefsHost.getBoolean("l2_on", false)
-            )
-        }
-        val layerVolumes = remember {
-            mutableStateListOf(
-                prefsHost.getFloat("l0_vol", 1f),
-                prefsHost.getFloat("l1_vol", 0.8f),
-                prefsHost.getFloat("l2_vol", 0.8f)
-            )
-        }
-        LayerMixerBar(
-            layerEnabled = BooleanArray(layerEnabled.size) { layerEnabled[it] },
-            layerVolumes = FloatArray(layerVolumes.size) { layerVolumes[it] },
-            onToggleLayer = { idx ->
-                layerEnabled[idx] = !layerEnabled[idx]
-                prefsHost.edit().putBoolean("l${idx}_on", layerEnabled[idx]).apply()
-            },
-            onChangeVolume = { idx, v ->
-                layerVolumes[idx] = v.coerceIn(0f, 1f)
-                prefsHost.edit().putFloat("l${idx}_vol", layerVolumes[idx]).apply()
-            },
-            onCreateLayer = {
-                val nextOff = layerEnabled.indexOfFirst { !it }
-                val targetIdx = if (nextOff >= 0) nextOff else 1
-                layerEnabled[targetIdx] = true
-                prefsHost.edit().putBoolean("l${targetIdx}_on", true).apply()
-            }
-        )
-
-    }
-}
-
-
-@Composable
-private fun LayerMixerBar(
-    layerEnabled: BooleanArray,
-    layerVolumes: FloatArray,
-    onToggleLayer: (Int) -> Unit,
-    onChangeVolume: (Int, Float) -> Unit,
-    onCreateLayer: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            for (i in 0 until layerEnabled.size) {
-                val active = layerEnabled[i]
-                OutlinedButton(
-                    onClick = { onToggleLayer(i) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
-                ) {
-                    Text(if (active) "T${i + 1} ON" else "T${i + 1} OFF", maxLines = 1)
-                }
-            }
-            OutlinedButton(
-                onClick = onCreateLayer,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text("+ Timbre", maxLines = 1)
-            }
-        }
-        for (i in 0 until layerVolumes.size) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("Vol T${i + 1}", modifier = Modifier.width(56.dp), maxLines = 1)
-                Slider(
-                    value = layerVolumes[i],
-                    onValueChange = { onChangeVolume(i, it) },
-                    valueRange = 0f..1f,
-                    modifier = Modifier.weight(1f)
-                )
-                Text("${(layerVolumes[i] * 100).toInt()}%", modifier = Modifier.width(42.dp), maxLines = 1)
             }
         }
     }
