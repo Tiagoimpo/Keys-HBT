@@ -71,10 +71,10 @@ when (currentTab) {
                             runCatching {
                                 val player = PianoAudioPlayer()
                                 AudioEngineAdapter.allNotesOff(player)
-                            },
+                            }
+                        },
                         onNoteDown = { _ -> },
                         onNoteUp = { _ -> }
-                        }
                     )
                         AppTab.FADERS -> FaderKnobModule(
                             state = sync.faderKnobState,
