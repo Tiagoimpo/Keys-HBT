@@ -2021,6 +2021,29 @@ private fun VisorHudThreeColumnBar(
                         }
 
                     }
+                    // === WIRED_TIMBRE_SLOTS ===
+                    if (slots.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            slots.take(3).forEachIndexed { i, slot ->
+                                val isAct = slot.id == activeSlotId || (activeSlotId.isBlank() && i == slotIndex)
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = if (isAct) theme.accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
+                                    modifier = Modifier.fillMaxWidth().clickable { onSelectSlot(slot.id) }
+                                ) {
+                                    Text(
+                                        text = "${i + 1}. ${slot.label}",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontSize = 10.sp,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
                     }
