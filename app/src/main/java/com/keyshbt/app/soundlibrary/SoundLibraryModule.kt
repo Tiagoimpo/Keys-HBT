@@ -1,9 +1,3 @@
-
-private class Sf2TapTracker(
-    var lastId: String? = null,
-    var lastMs: Long = 0L
-)
-
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.soundlibrary
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -106,10 +100,6 @@ fun SoundLibraryModule(
     }
 
     fun activateItem(item: LibrarySoundItem) {
-        val nowTap = SystemClock.elapsedRealtime()
-        val isDoubleOnActive = (item.id == activeId && lastSf2TapId == item.id && (nowTap - lastSf2TapMs) in 1..500)
-        lastSf2TapId = item.id
-        lastSf2TapMs = nowTap
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
         syncActiveSoundToPianoSlot(ctx, item)
@@ -153,7 +143,7 @@ fun SoundLibraryModule(
                     Box(
                         modifier = Modifier
                             .combinedClickable(
-                                onDoubleClick = { onDoubleTapClose() },
+                                onDoubleClick = onDoubleTapClose,
                                 onClick = {}
                             )
                             .padding(vertical = 6.dp, horizontal = 4.dp)
