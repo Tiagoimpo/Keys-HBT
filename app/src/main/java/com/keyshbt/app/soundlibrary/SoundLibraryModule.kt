@@ -260,7 +260,7 @@ private fun WorkstationOledView(
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
                 modifier = Modifier.fillMaxWidth().combinedClickable(
                     onClick = { onActivate(item) },
-                    onDoubleClick = { onSoundDoubleTap(item) }
+                    onDoubleClick = { onSoundDoubleTap(item); onDoubleTapClose() }
                 )
             ) {
                 Row(
@@ -387,7 +387,7 @@ private fun SynthMatrixView(
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else color.copy(0.3f)),
                 modifier = Modifier.height(92.dp).combinedClickable(
                     onClick = { onActivate(item) },
-                    onDoubleClick = { onSoundDoubleTap(item) }
+                    onDoubleClick = { onSoundDoubleTap(item); onDoubleTapClose() }
                 )
             ) {
                 Column(
@@ -422,7 +422,7 @@ private fun MixerOledView(
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
                 modifier = Modifier.width(104.dp).fillMaxHeight().combinedClickable(
                     onClick = { onActivate(item) },
-                    onDoubleClick = { onSoundDoubleTap(item) }
+                    onDoubleClick = { onSoundDoubleTap(item); onDoubleTapClose() }
                 )
             ) {
                 Column(
