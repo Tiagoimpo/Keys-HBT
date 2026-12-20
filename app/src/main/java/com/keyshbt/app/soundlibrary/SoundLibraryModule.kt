@@ -1,3 +1,9 @@
+
+private class Sf2TapTracker(
+    var lastId: String? = null,
+    var lastMs: Long = 0L
+)
+
 @file:OptIn(ExperimentalFoundationApi::class)
 package com.keyshbt.app.soundlibrary
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -109,7 +115,6 @@ fun SoundLibraryModule(
         syncActiveSoundToPianoSlot(ctx, item)
         onSoundActivated(item)
         statusText = "Ativo em tempo real: ${item.name}"
-        if (isDoubleOnActive) onDoubleTapClose()
     }
 
     val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
