@@ -407,6 +407,13 @@ fun PianoModule(
             } else s.label
         } ?: activeSlotLabel
 
+            // === WIRED_STAGE_TABS_VISIBLE ===
+            var stageTab by rememberSaveable { mutableStateOf(PianoStageTab.PALCO) }
+            StageTabsBar(
+                selected = stageTab,
+                onSelect = { stageTab = it },
+                accentColor = Color(0xFF00E5FF)
+            )
         VisorHudThreeColumnBar(
             theme = visorHudTheme,
             onSelectTheme = { visorHudTheme = it },
