@@ -72,8 +72,8 @@ when (currentTab) {
                                 val player = PianoAudioPlayer()
                                 AudioEngineAdapter.allNotesOff(player)
                             },
-                        onNoteDown = { midi -> runCatching { PianoNoteEngine.noteOn(midi, 100) } },
-                        onNoteUp = { midi -> runCatching { PianoNoteEngine.noteOff(midi) } }
+                        onNoteDown = { _ -> },
+                        onNoteUp = { _ -> }
                         }
                     )
                         AppTab.FADERS -> FaderKnobModule(
