@@ -138,15 +138,22 @@ fun PianoModule(
     var keysHbtGlowPercent by remember { mutableFloatStateOf(0.75f) }
 
     val audioPlayer = remember { PianoAudioPlayer() }
+    val activeLayerIndices by rememberUpdatedState(
+        keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots)
+    )
     val engine = remember {
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx -> AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer) }
+                activeLayerIndices.forEach { layerIdx ->
+                    AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer)
+                }
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx -> AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer) }
+                activeLayerIndices.forEach { layerIdx ->
+                    AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer)
+                }
             }
         )
     }
@@ -198,26 +205,12 @@ fun PianoModule(
             context = midiCtx,
 
             onNoteOn = { note: Int, vel: Float ->
-                runCatching {
-                    val slotSf2 = activeSlot?.localPath.orEmpty()
-                    if (slotSf2.isNotBlank()) {
-                        AudioEngineAdapter.noteOn(activeSlotIdx, note, vel, audioPlayer)
-                    } else {
-                        audioPlayer.noteOn(note, vel)
-                    }
-                }
+                runCatching { engine.press(Long.MIN_VALUE + note, note, vel) }
             },
 
             onNoteOff = { note: Int ->
-                    runCatching {
-                        val slotSf2 = activeSlot?.localPath.orEmpty()
-                        if (slotSf2.isNotBlank()) {
-                            AudioEngineAdapter.noteOff(activeSlotIdx, note, audioPlayer)
-                        } else {
-                            audioPlayer.noteOff(note)
-                        }
-                    }
-                },
+                runCatching { engine.releasePointer(Long.MIN_VALUE + note) }
+            },
 
             onSustain = { down ->
                     runCatching {
