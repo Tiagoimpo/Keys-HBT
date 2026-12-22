@@ -111,7 +111,8 @@ private fun AppTab.shortTitle(): String = when (this) {
     AppTab.PIANO -> "Piano"
     AppTab.FADERS -> "Fader e Knob"
     AppTab.SETTINGS -> "Configurações"
-    AppTab.LIBRARY -> "Livraria de Sons"
+    AppTab.LIBRARY -> "Livraria de Sons",
+    AppTab.TM_WEB -> "TM Web"
 }
 
 @Composable
