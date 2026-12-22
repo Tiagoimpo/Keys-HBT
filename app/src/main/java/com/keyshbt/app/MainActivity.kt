@@ -90,13 +90,13 @@ when (currentTab) {
                         )
                         AppTab.SETTINGS -> SettingsAudioMidiModule(audioMidiConfig, { audioMidiConfig = it }, mod)
                         AppTab.LIBRARY -> SoundLibraryModule(
-                            selectedTheme = sync.appTheme,
-                            onSoundActivated = { KeysHbtSyncHub.refreshSlotsFromStore(ctx) },
-                            onThemeChange = { theme -> KeysHbtSyncHub.setAppTheme(ctx, theme) },
-                            modifier = mod
-                        onDoubleTapClose = { currentTab = AppTab.PIANO }
-                        onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
-                    )
+                    selectedTheme = sync.appTheme,
+                    onSoundActivated = { KeyshbtSyncHub.refreshSlotsFromStore(ctx) },
+                    onThemeChange = { theme -> KeyshbtSyncHub.setAppTheme(ctx, theme) },
+                    modifier = mod,
+                    onDoubleTapClose = { currentTab = AppTab.PIANO },
+                    onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
+                )
                     }
                 }
             }
