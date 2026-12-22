@@ -35,12 +35,15 @@ import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
+import com.keyshbt.app.audio.NativeAudioEngine
+import com.keyshbt.app.ui.TMWebWorkstationScreen
 
 private enum class AppTab(val label: String) {
     PIANO("Piano"),
     FADERS("Fader e Knob"),
     SETTINGS("Configurações"),
-    LIBRARY("Livraria de Sons")
+    LIBRARY("Livraria de Sons"),
+    TM_WEB("TM Web")
 }
 
 class MainActivity : ComponentActivity() {
@@ -64,6 +67,7 @@ class MainActivity : ComponentActivity() {
     onSelectTab = { currentTab = it }
 )
 when (currentTab) {
+    AppTab.TM_WEB -> TMWebWorkstationScreen(engine = NativeAudioEngine, modifier = mod)
                     AppTab.PIANO -> PianoCleanHost(
                         activeTimbreLabel = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label ?: "Livraria / SF2",
                         onOpenLibrary = { currentTab = AppTab.LIBRARY },
