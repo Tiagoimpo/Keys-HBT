@@ -27,10 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.keyshbt.app.fadersknobs.FaderKnobModule
 import com.keyshbt.app.piano.PianoConfig
 import com.keyshbt.app.piano.PianoModule
-import com.keyshbt.app.piano.PianoCleanHost
-import com.keyshbt.app.piano.PianoAudioPlayer
-import com.keyshbt.app.piano.AudioEngineAdapter
-import com.keyshbt.app.piano.PianoNoteEngine
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
@@ -68,17 +64,17 @@ class MainActivity : ComponentActivity() {
 )
 when (currentTab) {
     AppTab.TM_WEB -> TMWebWorkstationScreen(engine = NativeAudioEngine, modifier = mod)
-                    AppTab.PIANO -> PianoCleanHost(
-                        activeTimbreLabel = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label ?: "Livraria / SF2",
-                        onOpenLibrary = { currentTab = AppTab.LIBRARY },
-                        onPanicAudio = {
-                            runCatching {
-                                val player = PianoAudioPlayer()
-                                AudioEngineAdapter.allNotesOff(player)
-                            }
+                    AppTab.PIANO -> PianoModule(
+                        config = pianoConfig,
+                        onConfigChange = { pianoConfig = it },
+                        sharedActiveSlotId = sync.activeSlotId,
+                        onSharedActiveSlotChange = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
+                        onSharedSlotsChange = { slots -> KeysHbtSyncHub.setSlots(ctx, slots) },
+                        faderKnobState = sync.faderKnobState,
+                        onFaderKnobStateChange = { state ->
+                            KeysHbtSyncHub.setFaderKnobState(ctx, state)
                         },
-                        onNoteDown = { _ -> },
-                        onNoteUp = { _ -> }
+                        modifier = mod
                     )
                         AppTab.FADERS -> FaderKnobModule(
                             state = sync.faderKnobState,
