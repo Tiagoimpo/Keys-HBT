@@ -91,8 +91,8 @@ when (currentTab) {
                         AppTab.SETTINGS -> SettingsAudioMidiModule(audioMidiConfig, { audioMidiConfig = it }, mod)
                         AppTab.LIBRARY -> SoundLibraryModule(
                     selectedTheme = sync.appTheme,
-                    onSoundActivated = { KeyshbtSyncHub.refreshSlotsFromStore(ctx) },
-                    onThemeChange = { theme -> KeyshbtSyncHub.setAppTheme(ctx, theme) },
+                    onSoundActivated = { KeysHbtSyncHub.refreshSlotsFromStore(ctx) },
+                    onThemeChange = { theme -> KeysHbtSyncHub.setAppTheme(ctx, theme) },
                     modifier = mod,
                     onDoubleTapClose = { currentTab = AppTab.PIANO },
                     onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
@@ -109,7 +109,7 @@ private fun AppTab.shortTitle(): String = when (this) {
     AppTab.PIANO -> "Piano"
     AppTab.FADERS -> "Fader e Knob"
     AppTab.SETTINGS -> "Configurações"
-    AppTab.LIBRARY -> "Livraria de Sons",
+    AppTab.LIBRARY -> "Livraria de Sons"
     AppTab.TM_WEB -> "TM Web"
 }
 
