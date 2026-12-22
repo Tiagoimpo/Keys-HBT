@@ -1,0 +1,40 @@
+package com.keyshbt.app.ui
+
+import android.annotation.SuppressLint
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import com.keyshbt.app.audio.NativeAudioEngine
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun TMWebWorkstationScreen(
+    engine: NativeAudioEngine,
+    modifier: Modifier = Modifier
+) {
+    val bridge = remember(engine) { TMWebBridge(engine) }
+
+    AndroidView(
+        modifier = modifier.fillMaxSize(),
+        factory = { context ->
+            WebView(context).apply {
+                webViewClient = WebViewClient()
+                settings.apply {
+                    javaScriptEnabled = true
+                    domStorageEnabled = true
+                    allowFileAccess = true
+                    allowContentAccess = true
+                    cacheMode = WebSettings.LOAD_DEFAULT
+                    mediaPlaybackRequiresUserGesture = false
+                }
+                addJavascriptInterface(bridge, "TMBridge")
+                loadUrl("file:///android_asset/tm_timbres_workstation.html")
+            }
+        }
+    )
+}
