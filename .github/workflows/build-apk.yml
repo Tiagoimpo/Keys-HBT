@@ -2,7 +2,7 @@ name: Build Keys-HBT APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "audit/keys-hbt-stability" ]
   workflow_dispatch:
 
 permissions:
