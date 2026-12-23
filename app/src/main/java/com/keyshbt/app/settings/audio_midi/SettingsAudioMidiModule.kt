@@ -38,7 +38,7 @@ fun SettingsAudioMidiModule(
     var learningTarget by remember { mutableStateOf<MappableTarget?>(null) }
 
     // Observa hot-plug de MIDI e atualiza placas de áudio conhecidas sem derrubar seleção
-    DisposableEffect(ctx) {
+    DisposableEffect(ctx, onAudioDeviceSelected) {
         AudioDeviceRouter.rememberKnownDevices(ctx, audioDevices)
         val unregisterMidi = MidiDeviceHub.registerHotPlugCallback(ctx) { updatedMidi: List<MidiEndpointItem> ->
             midiDevices = updatedMidi
@@ -57,10 +57,18 @@ fun SettingsAudioMidiModule(
                 val resolved = AudioDeviceRouter.resolvePreferredDevice(ctx, fresh)
                 if (resolved != null && selectedAudioKey == null && autoLockAudio) {
                     selectedAudioKey = resolved.stableKey
+                    onAudioDeviceSelected(resolved.id)
                 }
             }
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-                audioDevices = AudioDeviceRouter.listOutputDevices(ctx)
+                val fresh = AudioDeviceRouter.listOutputDevices(ctx)
+                audioDevices = fresh
+                val resolved = AudioDeviceRouter.resolvePreferredDevice(ctx, fresh)
+                if (resolved != null) {
+                    selectedAudioKey = resolved.stableKey
+                    AudioDeviceRouter.saveSelectedKey(ctx, resolved.stableKey)
+                    onAudioDeviceSelected(resolved.id)
+                }
             }
         }
         am.registerAudioDeviceCallback(audioCb, handler)
