@@ -53,6 +53,15 @@ class MainActivity : ComponentActivity() {
             onNoteOn = { note, velocity ->
                 val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
                 midiNoteSlots[note] = slot
+                val engineRunning = AudioEngineAdapter.isRunning()
+                val presetCount = AudioEngineAdapter.getPresetCount(slot)
+                onStatus(
+                    when {
+                        !engineRunning -> "MIDI recebeu nota $note • motor de áudio parado"
+                        presetCount <= 0 -> "MIDI recebeu nota $note • PART " + (slot + 1) + " sem SF2"
+                        else -> "MIDI ativo • nota $note • PART " + (slot + 1)
+                    }
+                )
                 NativeAudioEngine.safeCall {
                     NativeAudioEngine.nativeNoteOn(slot, note, (velocity * 127f).toInt().coerceIn(1, 127))
                 }
