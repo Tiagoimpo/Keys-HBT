@@ -39,13 +39,6 @@ jobs:
             "cmake;3.22.1" \
             "ndk;27.0.12077973"
 
-      - name: Ensure TinySoundFont header exists
-        run: |
-          mkdir -p app/src/main/cpp/third_party
-          if [ ! -f app/src/main/cpp/third_party/tsf.h ]; then
-            curl -fsSL https://raw.githubusercontent.com/schellingb/TinySoundFont/master/tsf.h -o app/src/main/cpp/third_party/tsf.h
-          fi
-
       - name: Install official FluidSynth 2.6.4 Android shared libraries
         run: |
           set -euo pipefail
