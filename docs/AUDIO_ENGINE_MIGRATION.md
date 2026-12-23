@@ -1,38 +1,38 @@
-# KEYS HBT — Audio engine and factory SoundFont plan
+# KEYS HBT — Audio engine and SoundFont library
 
 ## Current implementation
 
-- Oboe remains the low-latency Android audio output.
-- TinySoundFont (TSF) currently renders the loaded SF2 files.
-- The engine keeps eight independent parts with volume, pan, mute/solo, key range, velocity curve, transpose, global effects and per-part DSP.
-- The Stage UI now exposes only per-part parameters that the current DSP actually applies: cutoff/tone, low EQ, high EQ, reverb send and chorus send. ADSR and resonance are intentionally not presented as functional controls yet; TSF does not provide the required full SoundFont modulator behavior.
+- Android audio output remains on Oboe in low-latency mode.
+- The native synthesizer has been migrated from TinySoundFont to the official FluidSynth 2.6.4 shared libraries.
+- The engine uses one FluidSynth instance with eight MIDI channels, one channel per Stage slot. Each slot can load a different SF2 SoundFont and select its own bank/program preset.
+- Presets are enumerated from the loaded SoundFont. Note-on/off, sustain, pitch bend, volume, pan, filter cutoff, resonance, attack, release, reverb send and chorus send are routed through FluidSynth.
+- FluidSynth renders stereo float audio inside the existing Oboe callback using `fluid_synth_write_float`. The app does not open a second audio output stream.
+- The Stage interface keeps its eight-channel mixer and master output controls. Per-slot EQ and TSF-specific crossfade behavior were removed; master EQ and limiter remain.
+- CI downloads the official Android 2.6.4 package and packages shared libraries for `arm64-v8a` and `armeabi-v7a`. FluidSynth is dynamically linked.
+- The app includes the FluidSynth LGPL-2.1 license notice and third-party notices.
 
-## Why the factory bank is on hold
+## SoundFont library
 
-GeneralUser GS makes substantial use of SoundFont modulators. Its author warns that TinySoundFont does not implement those modulators reliably, so bundling the bank before changing the synthesizer would produce incorrect or inconsistent presets.
+- SF2 import uses Android's document picker, copies the file into the app's private `files/sound_library` folder, and checks the RIFF/SFBK header before adding it to the library.
+- The in-app Sound Store currently has four CC0 SF2 downloads: Upright Piano KW, Drawbar Organ, FM Piano 1 and Synth Pad Choir.
+- Downloads are stored locally and activated after validation.
+- The app opens the SoundFont library on first launch if no SF2 is installed and restores the previously active SF2 on later launches.
+- Imported and downloaded banks are not redistributed in the APK; users choose what to install.
 
-The bank's license permits software use, but its author also notes uncertainty about the provenance of some inherited samples. That provenance should be reviewed before redistributing it in a commercial product.
+## Remaining validation before a public release
 
-## Target engine: FluidSynth
-
-The current upstream release evaluated for this migration is FluidSynth 2.6.4. FluidSynth documents Android support, including Oboe output, SoundFont 2.04 modulator support and a current NDK/vcpkg build process.
-
-Planned migration sequence:
-
-1. Build and package official shared FluidSynth binaries for both supported ABIs: arm64-v8a and armeabi-v7a.
-2. Keep FluidSynth dynamically linked and ship its notices, corresponding LGPL-2.1 license text, source offer/source changes if any, and the required relinking/replaceability compliance.
-3. Put a thin FluidSynth adapter behind the existing native engine boundary; do not change the Compose/WebView Stage UI or its eight-part mixer contract.
-4. Map each Stage part to an isolated FluidSynth instance or an equivalently isolated channel/routing arrangement. Verify that part effects, presets, note lifecycle and crossfades do not interfere.
-5. Render into the existing Oboe callback path; do not open a second independent audio output stream.
-6. Test real hardware for latency, CPU, memory, polyphony, note-off/sustain behavior, sample-rate changes and 16 KB ELF alignment.
-7. Only after the engine passes those tests, select and bundle a factory SoundFont whose complete sample provenance and redistribution terms are suitable. Include its exact license and attribution.
-8. Add the in-app Sound Store only after the offline factory bank and import flow are stable.
+1. Install the generated APK on physical Android devices and verify that FluidSynth loads at runtime, plays notes, and restores the active SF2 after relaunch.
+2. Measure actual audio latency, CPU and memory use with small and large SoundFonts, including several simultaneously loaded banks and high polyphony.
+3. Test sustain, pitch bend, note-off, channel mute/solo, bank/program selection, filter and envelope controls on a MIDI keyboard and the on-screen keyboard.
+4. Test Android 15+ 16 KB page-size compatibility for every packaged shared library.
+5. Test malformed, truncated and very large SF2 files, interrupted downloads, no-network first launch, and low-storage conditions.
+6. Confirm the target device sample rate and add an explicit FluidSynth recreation/resampling strategy if the Oboe stream does not run at 48 kHz.
+7. Complete LGPL and dependency license/relinking review before commercial distribution.
 
 ## References
 
-- FluidSynth Android support: https://github.com/FluidSynth/fluidsynth/blob/v2.6.4/doc/android/README.md
+- FluidSynth 2.6.4 Android support: https://github.com/FluidSynth/fluidsynth/blob/v2.6.4/doc/android/README.md
 - FluidSynth Android build guide: https://www.fluidsynth.org/wiki/BuildingForAndroid/
 - FluidSynth 2.6.4 release: https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.4
 - FluidSynth LGPL-2.1 licensing FAQ: https://www.fluidsynth.org/wiki/LicensingFAQ/
-- GeneralUser GS official page: https://www.schristiancollins.com/generaluser.php
-- TinySoundFont upstream implementation: https://github.com/schellingb/TinySoundFont/blob/master/tsf.h
+- SoundFont catalog and CC0 details: https://simplesoundbank.com/soundfonts/
