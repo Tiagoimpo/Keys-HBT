@@ -46,6 +46,21 @@ jobs:
             curl -fsSL https://raw.githubusercontent.com/schellingb/TinySoundFont/master/tsf.h -o app/src/main/cpp/third_party/tsf.h
           fi
 
+      - name: Install official FluidSynth 2.6.4 Android shared libraries
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.4/fluidsynth-v2.6.4-android24.zip -o /tmp/fluidsynth-android.zip
+          rm -rf /tmp/fluidsynth-package
+          mkdir -p /tmp/fluidsynth-package
+          unzip -q /tmp/fluidsynth-android.zip -d /tmp/fluidsynth-package
+          mkdir -p app/src/main/cpp/third_party/fluidsynth
+          cp -a /tmp/fluidsynth-package/include/. app/src/main/cpp/third_party/fluidsynth/
+          for ABI in arm64-v8a armeabi-v7a; do
+            mkdir -p "app/src/main/jniLibs/$ABI"
+            cp /tmp/fluidsynth-package/lib/$ABI/*.so "app/src/main/jniLibs/$ABI/"
+          done
+          echo "Installed FluidSynth headers and Android shared libraries."
+
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
