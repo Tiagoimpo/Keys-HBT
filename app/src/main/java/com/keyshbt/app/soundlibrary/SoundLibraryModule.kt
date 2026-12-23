@@ -107,40 +107,6 @@ fun SoundLibraryModule(
         statusText = "Ativo em tempo real: ${item.name}"
     }
 
-    // O banco de fábrica é copiado do APK para a biblioteca privada na primeira abertura.
-    // Depois disso, ele continua disponível offline e aparece junto aos SF2 importados.
-    LaunchedEffect(ctx) {
-        val factoryFile = withContext(Dispatchers.IO) {
-            FactorySoundFontInstaller.installBundled(ctx)
-        }
-        if (factoryFile != null) {
-            val stored = SoundLibraryCatalogStore.loadItems(ctx)
-            val factoryItem = stored.firstOrNull { it.filePath == factoryFile.absolutePath }
-                ?: LibrarySoundItem(
-                    id = "factory-generaluser-gs-2.0.3",
-                    name = "GeneralUser GS • Factory",
-                    fileName = factoryFile.name,
-                    filePath = factoryFile.absolutePath,
-                    format = "SF2",
-                    accentHex = 0xFF00E5FF
-                )
-            val merged = listOf(factoryItem) + stored.filterNot { it.filePath == factoryFile.absolutePath }
-            SoundLibraryCatalogStore.saveItems(ctx, merged)
-            items = merged
-            if (activeId.isBlank()) {
-                activeId = factoryItem.id
-                SoundLibraryCatalogStore.saveActiveId(ctx, factoryItem.id)
-                syncActiveSoundToPianoSlot(ctx, factoryItem)
-                onSoundActivated(factoryItem)
-                statusText = "Factory Sounds pronto • disponível offline"
-            } else {
-                statusText = "Factory Sounds instalado • disponível offline"
-            }
-        } else {
-            statusText = "Banco Factory ausente neste APK • importe um SF2"
-        }
-    }
-
     val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
     val accent = Color(activeItem?.accentHex ?: MaterialTheme.colorScheme.primary.value.toLong())
 
@@ -226,7 +192,7 @@ fun SoundLibraryModule(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
-                                Text("Preparando o banco Factory Sounds ou toque em + Importar SF2.")
+                                Text("Toque em + Importar SF2 para salvar seus timbres aqui.")
                             }
                         }
                     } else {
