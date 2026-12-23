@@ -8,51 +8,77 @@ class TMWebBridge(
 ) {
     @JavascriptInterface
     fun setMasterVolume(volume: Float) {
-        engine.safeCall {
-            engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.5f))
-        }
+        engine.safeCall { engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.5f)) }
+    }
+
+    @JavascriptInterface
+    fun setSlotVolume(slot: Int, volume: Float) {
+        if (slot !in 0..7) return
+        engine.safeCall { engine.nativeSetSlotVolume(slot, volume.coerceIn(0f, 1f)) }
+    }
+
+    @JavascriptInterface
+    fun setSlotPan(slot: Int, pan: Float) {
+        if (slot !in 0..7) return
+        engine.safeCall { engine.nativeSetSlotPan(slot, pan.coerceIn(-1f, 1f)) }
+    }
+
+    @JavascriptInterface
+    fun setSlotEnabled(slot: Int, enabled: Boolean) {
+        if (slot !in 0..7) return
+        engine.safeCall { engine.nativeSetSlotEnabled(slot, enabled) }
+    }
+
+    @JavascriptInterface
+    fun setSlotSolo(slot: Int, solo: Boolean) {
+        if (slot !in 0..7) return
+        engine.safeCall { engine.nativeSetSlotSolo(slot, solo) }
+    }
+
+    @JavascriptInterface
+    fun noteOn(slot: Int, note: Int, velocity: Int) {
+        if (slot !in 0..7 || note !in 0..127) return
+        engine.safeCall { engine.nativeNoteOn(slot, note, velocity.coerceIn(1, 127)) }
+    }
+
+    @JavascriptInterface
+    fun noteOff(slot: Int, note: Int) {
+        if (slot !in 0..7 || note !in 0..127) return
+        engine.safeCall { engine.nativeNoteOff(slot, note) }
     }
 
     @JavascriptInterface
     fun setReverb(amount: Float) {
-        engine.safeCall {
-            engine.nativeSetReverbAmount(amount.coerceIn(0f, 1f))
-        }
+        engine.safeCall { engine.nativeSetReverbAmount(amount.coerceIn(0f, 1f)) }
     }
 
     @JavascriptInterface
     fun setChorus(amount: Float) {
-        engine.safeCall {
-            engine.nativeSetChorusAmount(amount.coerceIn(0f, 1f))
-        }
+        engine.safeCall { engine.nativeSetChorusAmount(amount.coerceIn(0f, 1f)) }
     }
 
     @JavascriptInterface
     fun setMasterEq(lowDb: Float, highDb: Float) {
-        engine.safeCall {
-            engine.nativeSetMasterEq(lowDb, highDb)
-        }
+        engine.safeCall { engine.nativeSetMasterEq(lowDb.coerceIn(-12f, 12f), highDb.coerceIn(-12f, 12f)) }
     }
 
     @JavascriptInterface
     fun setLimiter(enabled: Boolean) {
-        engine.safeCall {
-            engine.nativeSetLimiterEnabled(enabled)
-        }
+        engine.safeCall { engine.nativeSetLimiterEnabled(enabled) }
     }
 
     @JavascriptInterface
     fun setSlotKeyRange(slot: Int, minNote: Int, maxNote: Int) {
+        if (slot !in 0..7) return
         engine.safeCall {
-            engine.nativeSetSlotKeyRange(slot, minNote, maxNote)
+            engine.nativeSetSlotKeyRange(slot, minNote.coerceIn(0, 127), maxNote.coerceIn(0, 127))
         }
     }
 
     @JavascriptInterface
     fun setSlotVelocityCurve(slot: Int, curve: Int) {
-        engine.safeCall {
-            engine.nativeSetSlotVelocityCurve(slot, curve)
-        }
+        if (slot !in 0..7) return
+        engine.safeCall { engine.nativeSetSlotVelocityCurve(slot, curve.coerceIn(0, 4)) }
     }
 
     @JavascriptInterface
