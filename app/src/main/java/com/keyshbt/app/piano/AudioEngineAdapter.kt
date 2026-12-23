@@ -57,7 +57,7 @@ object AudioEngineAdapter {
             true
         } else {
             runCatching { engine.nativeAllNotesOff() }
-            fallback.allNotesOff()
+            runCatching { fallback.allNotesOff() }
             val ok = runCatching {
                 engine.nativeLoadSoundFont(slotIndex, path, presetIndex)
             }.getOrDefault(false)
@@ -91,7 +91,7 @@ object AudioEngineAdapter {
             }.getOrDefault(false)
             if (!ok && !loadedSf2BySlot.containsKey(slotIndex)) fallback.noteOn(note, velocity)
         } else {
-            fallback.noteOn(note, velocity)
+            runCatching { fallback.noteOn(note, velocity) }
         }
     }
 
@@ -104,7 +104,7 @@ object AudioEngineAdapter {
         if (nativeReady && hasSf2) {
             runCatching { engine.nativeNoteOff(slotIndex, note) }
         }
-        fallback.noteOff(note)
+        runCatching { fallback.noteOff(note) }
     }
 
     fun allNotesOff(fallback: PianoAudioPlayer) {
