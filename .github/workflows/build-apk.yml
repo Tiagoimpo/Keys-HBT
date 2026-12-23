@@ -3,10 +3,11 @@ name: Build Keys-HBT APK
 on:
   push:
     branches: [ "main", "audit/keys-hbt-stability" ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -119,13 +120,22 @@ jobs:
           echo "KEY_ALIAS=keyshbt" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build APK
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            gradle assembleRelease --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
       - name: Verify all APK native libraries use 16 KB ELF alignment
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
+          else
+            APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
+          fi
           test -n "$APK"
           mkdir -p /tmp/keyshbt-apk
           unzip -q "$APK" -d /tmp/keyshbt-apk
@@ -149,9 +159,22 @@ jobs:
           PY
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
 
-      - name: Upload Debug APK Artifact
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
+          gh release create "$GITHUB_REF_NAME" "$APK" \
+            --title "KEYS HBT $GITHUB_REF_NAME" \
+            --notes "Version-Code: $GITHUB_RUN_NUMBER
+
+          Atualização oficial do KEYS HBT.
+          Instale pelo atualizador dentro do aplicativo."
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Keys-HBT-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Keys-HBT-apk
+          path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
