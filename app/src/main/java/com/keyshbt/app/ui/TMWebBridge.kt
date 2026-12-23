@@ -85,6 +85,34 @@ class TMWebBridge(
     }
 
     @JavascriptInterface
+    fun setSlotParams(
+        slot: Int,
+        cutoff: Float,
+        resonance: Float,
+        attack: Float,
+        release: Float,
+        reverbSend: Float,
+        chorusSend: Float,
+        eqLow: Float,
+        eqHigh: Float
+    ) {
+        if (slot !in 0..7) return
+        engine.safeCall {
+            engine.nativeSetSlotParams(
+                slot,
+                cutoff.coerceIn(0.05f, 1f),
+                resonance.coerceIn(0f, 1f),
+                attack.coerceIn(0f, 1f),
+                release.coerceIn(0f, 1f),
+                reverbSend.coerceIn(0f, 1f),
+                chorusSend.coerceIn(0f, 1f),
+                eqLow.coerceIn(-12f, 12f),
+                eqHigh.coerceIn(-12f, 12f)
+            )
+        }
+    }
+
+    @JavascriptInterface
     fun setSlotKeyRange(slot: Int, minNote: Int, maxNote: Int) {
         if (slot !in 0..7) return
         engine.safeCall {
