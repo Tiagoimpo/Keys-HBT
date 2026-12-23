@@ -22,8 +22,9 @@ The Android package also contains shared dependencies. Their license texts are p
 | libsndfile | LGPL-2.1 |
 | Vorbis / VorbisFile / VorbisEnc | Xiph BSD |
 | Oboe | Apache-2.0 |
+| libc++_shared | Apache-2.0 with LLVM exceptions |
 
-Each dependency remains subject to its own upstream license and copyright notices. Source projects: https://github.com/xiph/flac, https://github.com/xiph/ogg, https://github.com/xiph/opus, https://github.com/libsndfile/libsndfile, https://github.com/xiph/vorbis and https://github.com/google/oboe.
+Each dependency remains subject to its own upstream license and copyright notices. Source projects: https://github.com/xiph/flac, https://github.com/xiph/ogg, https://github.com/xiph/opus, https://github.com/libsndfile/libsndfile, https://github.com/xiph/vorbis and https://github.com/google/oboe and https://github.com/llvm/llvm-project/tree/main/libcxx.
 
 ## Downloadable SoundFonts
 
