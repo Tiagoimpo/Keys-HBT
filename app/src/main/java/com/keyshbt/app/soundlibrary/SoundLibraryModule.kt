@@ -126,7 +126,7 @@ fun SoundLibraryModule(
                 statusText = "Falha ao carregar ${item.name}. O timbre anterior foi mantido."
             }
             loadingSoundId = null
-            if (loaded && closeAfterLoad) onSoundDoubleTap(item)
+            if (closeAfterLoad) onSoundDoubleTap(item)
         }
     }
 
