@@ -16,7 +16,7 @@
 - SF2 import uses Android's document picker, copies the file into the app's private `files/sound_library` folder, and checks the RIFF/SFBK header before adding it to the library.
 - The in-app Sound Store currently has eleven CC0 SF2 downloads covering piano, organ, electric piano, synth pad, strings, guitar, kalimba, bass and percussion.
 - Downloads are stored locally and activated after validation.
-- The app opens the SoundFont library on first launch if no SF2 is installed and restores the previously active SF2 on later launches.
+- The app opens the SoundFont library on first launch if no SF2 is installed, lets the user assign a bank to any of the eight Stage parts, and restores those per-part assignments on later launches.
 - Imported and downloaded banks are not redistributed in the APK; users choose what to install.
 
 ## Remaining validation before a public release
@@ -24,7 +24,7 @@
 1. Install the generated APK on physical Android devices and verify that FluidSynth loads at runtime, plays notes, and restores the active SF2 after relaunch.
 2. Measure actual audio latency, CPU and memory use with small and large SoundFonts, including several simultaneously loaded banks and high polyphony.
 3. Test sustain, pitch bend, note-off, channel mute/solo, bank/program selection, filter and envelope controls on a MIDI keyboard and the on-screen keyboard.
-4. CI now checks every packaged FluidSynth shared library for 16 KB ELF LOAD-segment alignment (0x4000 or higher); still verify startup on Android 15+ devices with 16 KB page sizes.
+4. CI enables flexible 16 KB page sizes in the NDK and checks every shared library inside the final APK for ELF LOAD-segment alignment of 0x4000 or higher; still verify startup on Android 15+ devices with 16 KB page sizes.
 5. Test malformed, truncated and very large SF2 files, interrupted downloads, no-network first launch, and low-storage conditions.
 6. Confirm the target device sample rate and add an explicit FluidSynth recreation/resampling strategy if the Oboe stream does not run at 48 kHz.
 7. Complete LGPL and dependency license/relinking review before commercial distribution.
