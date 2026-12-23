@@ -270,9 +270,9 @@ function build(){
 }
 
 function mountRotaryControls(root=document){
- const selector='#soundArea input[type="range"],#fxArea input[type="range"],#engineArea input[type="range"],#partKnobs input[type="range"]';
+ const selector='input[type="range"]';
  root.querySelectorAll(selector).forEach(input=>{
-  if(input.dataset.rotaryReady==="1")return;
+  if(!input.closest('#soundArea,#fxArea,#engineArea,#partKnobs')||input.dataset.rotaryReady==="1")return;
   input.dataset.rotaryReady="1";
   input.classList.add("rotary-source");
   const min=Number(input.min||0),max=Number(input.max||100),step=Number(input.step||1);
