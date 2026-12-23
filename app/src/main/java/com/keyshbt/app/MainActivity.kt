@@ -124,17 +124,16 @@ class MainActivity : ComponentActivity() {
             }
             val updateScope = rememberCoroutineScope()
 
-            val downloadAndInstallUpdate: () -> Unit = {
-                val update = availableUpdate
-                if (update != null && !updateDownloading) {
+            val downloadAndInstallUpdate: (ReleaseUpdate) -> Unit = { update ->
+                if (!updateDownloading) {
                     updateScope.launch {
                         updateDownloading = true
-                        updateStatus = "Baixando atualização..."
+                        updateStatus = "Baixando ${update.versionName}..."
                         try {
                             val apk = withContext(Dispatchers.IO) {
                                 AppUpdateManager.downloadApk(this@MainActivity, update)
                             }
-                            updateStatus = "Download concluído. Abrindo instalador..."
+                            updateStatus = "Download concluído. Abrindo instalador do Android..."
                             AppUpdateManager.installApk(this@MainActivity, apk)
                         } catch (error: Exception) {
                             updateStatus = error.message ?: "Não foi possível baixar a atualização."
@@ -149,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 contract = ActivityResultContracts.StartActivityForResult()
             ) {
                 if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
-                    downloadAndInstallUpdate()
+                    availableUpdate?.let { downloadAndInstallUpdate(it) }
                 } else {
                     updateStatus = "Permissão não concedida. Autorize a instalação para continuar."
                 }
@@ -237,6 +236,16 @@ class MainActivity : ComponentActivity() {
                                                 availableUpdate = update
                                                 showUpdateDialog = true
                                                 updateStatus = null
+                                                if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                                                    installPermissionLauncher.launch(
+                                                        Intent(
+                                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                            Uri.parse("package:$packageName")
+                                                        )
+                                                    )
+                                                } else {
+                                                    downloadAndInstallUpdate(update)
+                                                }
                                             } else {
                                                 updateStatus = AppUpdateManager.lastCheckStatus
                                                 showUpdateResultDialog = true
@@ -298,7 +307,7 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             )
                                         } else {
-                                            downloadAndInstallUpdate()
+                                            downloadAndInstallUpdate(update)
                                         }
                                     }
                                 ) {
