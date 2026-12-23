@@ -3,8 +3,12 @@ name: Build Keys-HBT APK
 on:
   push:
     branches: [ "main", "audit/keys-hbt-stability" ]
-    tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Versão oficial (ex.: v1.0.1). Deixe vazio para build de teste."
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -103,6 +107,7 @@ jobs:
           PASS_FILE="$HOME/.android/keys-hbt/store.pass"
           if [ ! -f "$KS_FILE" ] || [ ! -f "$PASS_FILE" ]; then
             PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
             printf "%s" "$PASS" > "$PASS_FILE"
             keytool -genkeypair -v \
               -keystore "$KS_FILE" \
@@ -115,23 +120,33 @@ jobs:
               -dname "CN=Tiago Maia, OU=KeysHBT, O=Tiago Maia, L=Breu Branco, ST=Para, C=BR"
           fi
           PASS=$(cat "$PASS_FILE")
+          echo "::add-mask::$PASS"
+          echo "::add-mask::$KS_FILE"
           echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
           echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
           echo "KEY_ALIAS=keyshbt" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
       - name: Build APK
+        env:
+          APP_RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          if [[ -n "$APP_RELEASE_VERSION" ]]; then
+            if [[ ! "$APP_RELEASE_VERSION" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+              echo "Use o formato vMAJOR.MINOR.PATCH (ex.: v1.0.1)."
+              exit 1
+            fi
             gradle assembleRelease --stacktrace
           else
             gradle assembleDebug --stacktrace
           fi
 
       - name: Verify all APK native libraries use 16 KB ELF alignment
+        env:
+          APP_RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          if [[ -n "$APP_RELEASE_VERSION" ]]; then
             APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
           else
             APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
@@ -160,16 +175,20 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_version != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          APP_RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
+          set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
-          gh release create "$GITHUB_REF_NAME" "$APK" \
-            --title "KEYS HBT $GITHUB_REF_NAME" \
+          test -n "$APK"
+          gh release create "$APP_RELEASE_VERSION" "$APK" --target "$GITHUB_SHA" \
+            --title "KEYS HBT $APP_RELEASE_VERSION" \
             --notes "Version-Code: $GITHUB_RUN_NUMBER
 
           Atualização oficial do KEYS HBT.
+          Melhorias e correções desta versão.
           Instale pelo atualizador dentro do aplicativo."
 
       - name: Upload APK Artifact
