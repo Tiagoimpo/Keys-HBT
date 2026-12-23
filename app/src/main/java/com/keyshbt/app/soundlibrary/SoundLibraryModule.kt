@@ -606,7 +606,7 @@ private suspend fun downloadSoundFont(
         require(connection.responseCode in 200..299)
         require(URL(connection.url.toString()).host == "simplesoundbank.com")
         val declaredLength = connection.contentLengthLong
-        require(declaredLength in 1024L..250_000_000L)
+        require(declaredLength == -1L || declaredLength in 1024L..250_000_000L)
         connection.inputStream.use { input ->
             partial.outputStream().buffered().use { output ->
                 val buffer = ByteArray(64 * 1024)
