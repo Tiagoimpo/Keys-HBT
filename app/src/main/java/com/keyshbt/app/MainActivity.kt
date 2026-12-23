@@ -1,44 +1,35 @@
 package com.keyshbt.app
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.AnimatedVisibility
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.fadersknobs.FaderKnobModule
 import com.keyshbt.app.piano.PianoConfig
 import com.keyshbt.app.piano.PianoModule
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
+import com.keyshbt.app.soundlibrary.AppThemeId
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
-import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.ui.TMWebWorkstationScreen
 
 private enum class AppTab(val label: String) {
+    HOME("Início"),
     PIANO("Piano"),
-    FADERS("Fader e Knob"),
-    SETTINGS("Configurações"),
-    LIBRARY("Livraria de Sons"),
+    FADERS("Mixer"),
+    LIBRARY("Timbres"),
+    SETTINGS("Áudio / MIDI"),
     TM_WEB("TM Web")
 }
 
@@ -49,50 +40,64 @@ class MainActivity : ComponentActivity() {
         setContent {
             val ctx = LocalContext.current
             val sync by KeysHbtSyncHub.state.collectAsState()
-            var currentTab by remember { mutableStateOf(AppTab.PIANO) }
+            var currentTab by remember { mutableStateOf(AppTab.HOME) }
             var pianoConfig by remember { mutableStateOf(PianoConfig()) }
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
-                Scaffold(
-                    // bottomBar removido: navegação movida para o seletor expansível no topo
-                ) { innerPadding ->
+                Scaffold { innerPadding ->
                     val mod = Modifier.padding(innerPadding)
-                    TopNavAccordionBar(
-    currentTab = currentTab,
-    onSelectTab = { currentTab = it }
-)
-when (currentTab) {
-    AppTab.TM_WEB -> TMWebWorkstationScreen(engine = NativeAudioEngine, modifier = mod)
-                    AppTab.PIANO -> PianoModule(
-                        config = pianoConfig,
-                        onConfigChange = { pianoConfig = it },
-                        sharedActiveSlotId = sync.activeSlotId,
-                        onSharedActiveSlotChange = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
-                        onSharedSlotsChange = { slots -> KeysHbtSyncHub.setSlots(ctx, slots) },
-                        faderKnobState = sync.faderKnobState,
-                        onFaderKnobStateChange = { state ->
-                            KeysHbtSyncHub.setFaderKnobState(ctx, state)
-                        },
-                        modifier = mod
-                    )
-                        AppTab.FADERS -> FaderKnobModule(
-                            state = sync.faderKnobState,
-                            onStateChange = { st -> KeysHbtSyncHub.setFaderKnobState(ctx, st) },
-                            activeSlotId = sync.activeSlotId,
-                            onSelectSlot = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
-                            onSlotsUpdated = { updated -> KeysHbtSyncHub.setSlots(ctx, updated) },
-                            modifier = mod
-                        )
-                        AppTab.SETTINGS -> SettingsAudioMidiModule(audioMidiConfig, { audioMidiConfig = it }, mod)
-                        AppTab.LIBRARY -> SoundLibraryModule(
-                    selectedTheme = sync.appTheme,
-                    onSoundActivated = { KeysHbtSyncHub.refreshSlotsFromStore(ctx) },
-                    onThemeChange = { theme -> KeysHbtSyncHub.setAppTheme(ctx, theme) },
-                    modifier = mod,
-                    onDoubleTapClose = { currentTab = AppTab.PIANO },
-                    onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
-                )
+                    Column(Modifier.fillMaxSize()) {
+                        TopNavAccordionBar(currentTab = currentTab, onSelectTab = { currentTab = it })
+                        when (currentTab) {
+                            AppTab.HOME -> HomeDashboard(
+                                activeTimbre = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label
+                                    ?: sync.slots.firstOrNull()?.label.orEmpty(),
+                                selectedTheme = sync.appTheme,
+                                onThemeChange = { KeysHbtSyncHub.setAppTheme(ctx, it) },
+                                onAction = { action ->
+                                    when (action) {
+                                        HomeAction.PIANO -> currentTab = AppTab.PIANO
+                                        HomeAction.MIXER -> currentTab = AppTab.FADERS
+                                        HomeAction.SOUNDS -> currentTab = AppTab.LIBRARY
+                                        HomeAction.AUDIO_MIDI -> currentTab = AppTab.SETTINGS
+                                        HomeAction.TM_WEB -> currentTab = AppTab.TM_WEB
+                                        HomeAction.THEME_STAGE -> KeysHbtSyncHub.setAppTheme(ctx, AppThemeId.STAGE_NEON)
+                                        HomeAction.THEME_AMBER -> KeysHbtSyncHub.setAppTheme(ctx, AppThemeId.STUDIO_AMBER)
+                                        HomeAction.THEME_OCEAN -> KeysHbtSyncHub.setAppTheme(ctx, AppThemeId.OCEAN_PRO)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            AppTab.TM_WEB -> TMWebWorkstationScreen(engine = NativeAudioEngine, modifier = mod.weight(1f))
+                            AppTab.PIANO -> PianoModule(
+                                config = pianoConfig,
+                                onConfigChange = { pianoConfig = it },
+                                sharedActiveSlotId = sync.activeSlotId,
+                                onSharedActiveSlotChange = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
+                                onSharedSlotsChange = { slots -> KeysHbtSyncHub.setSlots(ctx, slots) },
+                                faderKnobState = sync.faderKnobState,
+                                onFaderKnobStateChange = { state -> KeysHbtSyncHub.setFaderKnobState(ctx, state) },
+                                modifier = mod.weight(1f)
+                            )
+                            AppTab.FADERS -> FaderKnobModule(
+                                state = sync.faderKnobState,
+                                onStateChange = { st -> KeysHbtSyncHub.setFaderKnobState(ctx, st) },
+                                activeSlotId = sync.activeSlotId,
+                                onSelectSlot = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
+                                onSlotsUpdated = { updated -> KeysHbtSyncHub.setSlots(ctx, updated) },
+                                modifier = mod.weight(1f)
+                            )
+                            AppTab.SETTINGS -> SettingsAudioMidiModule(audioMidiConfig, { audioMidiConfig = it }, mod.weight(1f))
+                            AppTab.LIBRARY -> SoundLibraryModule(
+                                selectedTheme = sync.appTheme,
+                                onSoundActivated = { KeysHbtSyncHub.refreshSlotsFromStore(ctx) },
+                                onThemeChange = { theme -> KeysHbtSyncHub.setAppTheme(ctx, theme) },
+                                modifier = mod.weight(1f),
+                                onDoubleTapClose = { currentTab = AppTab.HOME },
+                                onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
+                            )
+                        }
                     }
                 }
             }
@@ -100,78 +105,58 @@ when (currentTab) {
     }
 }
 
-
-private fun AppTab.shortTitle(): String = when (this) {
-    AppTab.PIANO -> "Piano"
-    AppTab.FADERS -> "Fader e Knob"
-    AppTab.SETTINGS -> "Configurações"
-    AppTab.LIBRARY -> "Livraria de Sons"
-    AppTab.TM_WEB -> "TM Web"
-}
+private fun AppTab.shortTitle(): String = label
 
 @Composable
 private fun TopNavAccordionBar(
     currentTab: AppTab,
     onSelectTab: (AppTab) -> Unit,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
+    modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val tabs = remember { AppTab.entries }
-
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
             tonalElevation = 4.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-            modifier = androidx.compose.ui.Modifier.clickable { expanded = !expanded }
+            modifier = Modifier.clickable { expanded = !expanded }
         ) {
             Row(
-                modifier = androidx.compose.ui.Modifier
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (currentTab != AppTab.LIBRARY) { Text(text = "Keys-HBT • ${currentTab.shortTitle()}") }
-                Text(text = if (expanded) "▴" else "▾")
+                Text("KEYS HBT  •  ${currentTab.shortTitle()}", style = MaterialTheme.typography.labelLarge)
+                Text(if (expanded) "▴" else "▾")
             }
         }
-
         AnimatedVisibility(visible = expanded) {
-            Row(
-                modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                tabs.forEach { tab ->
-                    val selected = tab == currentTab
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        tonalElevation = if (selected) 8.dp else 2.dp,
-                        border = BorderStroke(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                        ),
-                        modifier = androidx.compose.ui.Modifier
-                            .weight(1f)
-                            .clickable {
-                                onSelectTab(tab)
-                                expanded = false
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppTab.entries.chunked(3).forEach { rowTabs ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowTabs.forEach { tab ->
+                            val selected = tab == currentTab
+                            Surface(
+                                modifier = Modifier.weight(1f).clickable {
+                                    onSelectTab(tab)
+                                    expanded = false
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                )
+                            ) {
+                                Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(if (selected) "●" else "◦", color = MaterialTheme.colorScheme.primary)
+                                    Text(tab.shortTitle(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                }
                             }
-                    ) {
-                        Column(
-                            modifier = androidx.compose.ui.Modifier
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(text = if (selected) "●" else "◦")
-                            Text(text = tab.shortTitle(), maxLines = 1)
                         }
+                        if (rowTabs.size < 3) repeat(3 - rowTabs.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
