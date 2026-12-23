@@ -96,7 +96,7 @@ fun SoundLibraryModule(
     }
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var loadingSoundId by remember { mutableStateOf<String?>(null) }
-    var statusText by remember { mutableStateOf("Pronto • toque duas vezes no timbre para carregar e voltar") }
+    var statusText by remember { mutableStateOf("Pronto • toque uma vez no timbre para carregar e voltar") }
 
     fun activateItem(item: LibrarySoundItem, closeAfterLoad: Boolean = false) {
         if (loadingSoundId != null) return
