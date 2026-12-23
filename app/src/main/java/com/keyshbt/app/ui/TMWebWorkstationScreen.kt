@@ -11,11 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.keyshbt.app.audio.NativeAudioEngine
+import com.keyshbt.app.piano.PianoAudioPlayer
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun TMWebWorkstationScreen(
     engine: NativeAudioEngine,
+    fallbackPlayer: PianoAudioPlayer,
     onOpenSettings: () -> Unit,
     onOpenSoundLibrary: () -> Unit,
     onOpenSoundLibraryForSlot: (Int) -> Unit,
@@ -24,7 +26,7 @@ fun TMWebWorkstationScreen(
 ) {
     val context = LocalContext.current
     val bridge = remember(context, engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot, onActiveSlotChanged) {
-        TMWebBridge(context, engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot, onActiveSlotChanged)
+        TMWebBridge(context, engine, fallbackPlayer, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot, onActiveSlotChanged)
     }
 
     AndroidView(
