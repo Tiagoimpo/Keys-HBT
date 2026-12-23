@@ -185,7 +185,14 @@ jobs:
             --notes "Version-Code: $GITHUB_RUN_NUMBER
 
           Atualização oficial do KEYS HBT.
-          Melhorias e correções desta versão.
+
+          - Inicialização automática do motor de áudio e seleção da saída Oboe.
+          - Conexão MIDI, status do controlador e aprendizado real de MIDI CC.
+          - Oito controles individuais por PART e mixer com configurações persistentes.
+          - Visores dos oito PARTs com nome, ícone, categoria e preset restaurado.
+          - Biblioteca com busca, categorias e favoritos.
+          - Verificação automática de novas versões ao abrir o aplicativo.
+
           Instale pelo atualizador dentro do aplicativo."
 
       - name: Upload APK Artifact
