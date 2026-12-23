@@ -73,6 +73,7 @@ function setupFolders(){
  const nav=document.createElement('div');nav.id='folderNav';nav.className='folder-nav';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Seções do mixer');
  const panel=document.createElement('div');panel.id='folderPanel';panel.className='folder-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-label','Controles da seção selecionada');
  const folders=[
+  {id:'mixer',label:'MIXER',nodes:[partPanel,channelPanel]},
   {id:'piano',label:'PIANO',nodes:[piano]},
   {id:'synth',label:'SYNTH',nodes:[synth]},
   {id:'organ',label:'ORGAN',nodes:[organ]},
@@ -97,7 +98,7 @@ function setupFolders(){
   }else chosen.nodes.forEach(node=>panel.appendChild(node));
   nav.querySelectorAll('.folder-tab').forEach(b=>{const active=b.dataset.folder===chosen.id;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');b.tabIndex=active?0:-1;});panel.setAttribute('aria-labelledby','folderTab-'+chosen.id);
  };
- window.activateFolder('piano');
+ window.activateFolder('mixer');
 }
 
 function applyTheme(id){theme=id;localStorage.setItem('kh-theme',id);let t=themes[id];document.documentElement.style.setProperty('--bg',t[1]);document.documentElement.style.setProperty('--panel',t[2]);document.documentElement.style.setProperty('--panel2',t[2]);document.documentElement.style.setProperty('--accent',t[3]);document.documentElement.style.setProperty('--accent2',t[4]);}
