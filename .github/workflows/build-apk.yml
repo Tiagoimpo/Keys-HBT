@@ -126,9 +126,9 @@ jobs:
           import pathlib
           import subprocess
 
-          libraries = sorted(pathlib.Path("/tmp/keyshbt-apk/lib").rglob("*.so"))
+          libraries = sorted(pathlib.Path("/tmp/keyshbt-apk/lib/arm64-v8a").glob("*.so"))
           if not libraries:
-              raise SystemExit("APK contains no native shared libraries")
+              raise SystemExit("APK contains no arm64-v8a native shared libraries")
           for library in libraries:
               output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
               loads = [line for line in output.splitlines() if line.strip().startswith("LOAD ")]
@@ -140,6 +140,7 @@ jobs:
                       raise SystemExit(f"16 KB alignment failed: {library} ({alignment:#x})")
               print(f"16 KB aligned: {library}")
           PY
+          zipalign -c -P 16 -v 4 "$APK"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
