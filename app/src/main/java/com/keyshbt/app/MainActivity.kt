@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
             val sync by KeysHbtSyncHub.state.collectAsState()
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
             var settingsOpen by remember { mutableStateOf(false) }
-            var soundLibraryOpen by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(this@MainActivity).isEmpty()) }
+            var soundLibraryOpen by remember { mutableStateOf(false) }
             var libraryTargetSlot by remember { mutableStateOf(0) }
             var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
             var showUpdatePrompt by remember { mutableStateOf(false) }
