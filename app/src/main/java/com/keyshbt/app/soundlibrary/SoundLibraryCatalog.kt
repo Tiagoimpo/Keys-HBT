@@ -92,7 +92,10 @@ object SoundLibraryCatalogStore {
 
         // Varre arquivos já existentes na pasta sound_library para não perder nada
         val dir = SoundLibraryStore.libraryDir(context)
-        val diskFiles = dir.listFiles()?.filter { it.isFile }?.sortedBy { it.name.lowercase() }.orEmpty()
+        val diskFiles = dir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("sf2", ignoreCase = true) && it.length() >= 1024L }
+            ?.sortedBy { it.name.lowercase() }
+            .orEmpty()
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
         return diskFiles.mapIndexed { idx, file ->
             LibrarySoundItem(
