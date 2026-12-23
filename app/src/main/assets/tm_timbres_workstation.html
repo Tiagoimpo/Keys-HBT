@@ -201,6 +201,26 @@
  .rotary-value{font-size:8px}
 }
 
+/* CORRECAO DE LAYOUT: impede #mainScreen de colapsar no WebView Android */
+#mainScreen.screen.show{
+  display:flow-root!important;
+  height:auto!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  overflow:visible!important;
+  position:relative!important;
+}
+#mainScreen.screen.show>#faderArea.stage-section.stage-visible{
+  display:block!important;
+  height:auto!important;
+  min-height:calc(100vh - 16px)!important;
+  min-height:calc(100dvh - 16px)!important;
+  width:100%!important;
+  position:relative!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+
 /* FIX DEFINITIVO: a tela inicial FADER mostra somente o mixer */
 .shell.fader-only{
   max-width:none!important;
@@ -262,7 +282,7 @@ function openThemes(){previewId=theme;let root=document.getElementById('themeCho
 function previewTheme(id){previewId=id;let t=themes[id];document.getElementById('themePreview').style.background=t[1];document.getElementById('themePreview').style.borderColor=t[3];document.getElementById('previewName').textContent=({nord:'Nord Red',blue:'Cyber Blue',purple:'Neon Purple',gold:'Black Gold',green:'Emerald',silver:'Titanium'}[id]);document.getElementById('previewName').style.color=t[4]}
 function applyPreviewTheme(){applyTheme(previewId);closeThemes()}
 function closeThemes(){document.getElementById('themeModal').style.display='none'}
-function showStageSection(name){const ids={timbres:"soundArea",fader:"faderArea",fx:"fxArea",engine:"engineArea"};Object.entries(ids).forEach(([key,id])=>{let el=document.getElementById(id);if(el)el.classList.toggle("stage-visible",key===name)});document.querySelectorAll(".quick-nav [data-stage]").forEach(b=>b.classList.toggle("active",b.dataset.stage===name));document.querySelector(".shell")?.classList.toggle("fader-only",name==="fader");const labels={timbres:"CONTROLES DE TIMBRE",fader:"FADER · 8 CANAIS",fx:"FX / MASTER EQ",engine:"ENGINE · MOTOR DE ÁUDIO"};let title=document.querySelector(".displaybar strong");if(title)title.textContent="KEYS HBT · "+labels[name];window.scrollTo({top:0,behavior:"smooth"});}
+function showStageSection(name){const ids={timbres:"soundArea",fader:"faderArea",fx:"fxArea",engine:"engineArea"};Object.entries(ids).forEach(([key,id])=>{let el=document.getElementById(id);if(el){el.classList.toggle("stage-visible",key===name);if(key==="fader"&&name==="fader"){el.style.display="block";el.style.visibility="visible";el.style.opacity="1"}}});document.querySelectorAll(".quick-nav [data-stage]").forEach(b=>b.classList.toggle("active",b.dataset.stage===name));document.querySelector(".shell")?.classList.toggle("fader-only",name==="fader");const labels={timbres:"CONTROLES DE TIMBRE",fader:"FADER · 8 CANAIS",fx:"FX / MASTER EQ",engine:"ENGINE · MOTOR DE ÁUDIO"};let title=document.querySelector(".displaybar strong");if(title)title.textContent="KEYS HBT · "+labels[name];window.scrollTo({top:0,behavior:"smooth"});}
 function switchScreen(){screen=1-screen;document.getElementById('mainScreen').classList.toggle('show',screen===0);document.getElementById('keyboardScreen').classList.toggle('show',screen===1);document.getElementById('screenBtn').textContent=screen?'MAIN STAGE ↗':'KEYBOARD ↗';document.querySelector('.shell')?.classList.toggle('fader-only',screen===0)}
 const B=()=>window.TMBridge;function call(n,...a){try{if(B()&&typeof B()[n]==='function')B()[n](...a)}catch(e){}}
 let lastEngineState=null,lastMidiAnnouncement='';function announce(message){const live=document.getElementById('accessibilityAnnouncer');if(live)live.textContent=message;}
