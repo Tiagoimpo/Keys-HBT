@@ -254,7 +254,7 @@ const instrumentPhotos={
  world:'https://guitarsocialclub.com/_astro/cordes-hybrides-quand-la-guitare-rencontre-le-monde.0OOwVjSE_Z26tAQN.webp'
 };
 function instrumentCategory(name){
- const n=String(name||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ const n=String(name||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  if(/accordion|acordeon|sanfona|concertina|harmonica|gaita/.test(n))return 'accordion';
  if(/drum|bateria|kit|toms|snare|kick|surdo/.test(n))return 'drums';
  if(/percuss|conga|bongo|cajon|tambor|maraca|pandeiro|timbale|xylophone|marimba/.test(n))return 'percussion';
