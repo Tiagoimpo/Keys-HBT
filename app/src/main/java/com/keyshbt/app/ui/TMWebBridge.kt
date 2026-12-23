@@ -1,11 +1,18 @@
 package com.keyshbt.app.ui
 
 import android.webkit.JavascriptInterface
+import android.os.Handler
+import android.os.Looper
 import com.keyshbt.app.audio.NativeAudioEngine
 
 class TMWebBridge(
-    private val engine: NativeAudioEngine
+    private val engine: NativeAudioEngine,
+    private val onOpenSettings: () -> Unit
 ) {
+    @JavascriptInterface
+    fun openSettings() {
+        Handler(Looper.getMainLooper()).post { onOpenSettings() }
+    }
     @JavascriptInterface
     fun setMasterVolume(volume: Float) {
         engine.safeCall { engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.5f)) }
