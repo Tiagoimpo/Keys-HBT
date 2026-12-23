@@ -2,8 +2,6 @@ package com.keyshbt.app.settings.audio_midi
 
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import com.keyshbt.app.midi.MidiControllerManager
-import com.keyshbt.app.settings.audio_midi.MidiLearnState
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
