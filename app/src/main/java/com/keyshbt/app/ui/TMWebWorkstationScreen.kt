@@ -17,9 +17,10 @@ fun TMWebWorkstationScreen(
     engine: NativeAudioEngine,
     onOpenSettings: () -> Unit,
     onOpenSoundLibrary: () -> Unit,
+    onOpenSoundLibraryForSlot: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bridge = remember(engine, onOpenSettings, onOpenSoundLibrary) { TMWebBridge(engine, onOpenSettings, onOpenSoundLibrary) }
+    val bridge = remember(engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot) { TMWebBridge(engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot) }
 
     AndroidView(
         modifier = modifier.fillMaxSize(),
