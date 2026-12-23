@@ -1,28 +1,38 @@
-# KEYS HBT — Audio engine and SoundFont compatibility plan
+# KEYS HBT — Audio engine and factory SoundFont plan
 
-## Current state
+## Current implementation
 
-The Android app currently uses Oboe for low-latency audio output and TinySoundFont (TSF) for SF2 playback. TSF is lightweight and useful for basic SoundFont banks, but the upstream TSF source explicitly lists SoundFont modulators as not implemented.
+- Oboe remains the low-latency Android audio output.
+- TinySoundFont (TSF) currently renders the loaded SF2 files.
+- The engine keeps eight independent parts with volume, pan, mute/solo, key range, velocity curve, transpose, global effects and per-part DSP.
+- The Stage UI now exposes only per-part parameters that the current DSP actually applies: cutoff/tone, low EQ, high EQ, reverb send and chorus send. ADSR and resonance are intentionally not presented as functional controls yet; TSF does not provide the required full SoundFont modulator behavior.
 
-## Why the first proposed bank is on hold
+## Why the factory bank is on hold
 
-GeneralUser GS 2.0.3 relies on SoundFont 2.01 modulators and advanced filter behavior. Its author explicitly lists TinySoundFont as poorly compatible and warns that many presets will render incorrectly. Bundling that bank before changing the synth would create a misleading factory library and poor audio quality.
+GeneralUser GS makes substantial use of SoundFont modulators. Its author warns that TinySoundFont does not implement those modulators reliably, so bundling the bank before changing the synthesizer would produce incorrect or inconsistent presets.
 
-## Recommended direction
+The bank's license permits software use, but its author also notes uncertainty about the provenance of some inherited samples. That provenance should be reviewed before redistributing it in a commercial product.
 
-Evaluate FluidSynth 2.3 or newer as the primary SoundFont engine. The upstream project documents Android support with Oboe and provides an Android NDK/vcpkg build process. It also documents the required shared libraries and asset-loader options.
+## Target engine: FluidSynth
 
-Before adopting it:
-1. Build shared libraries for the app's supported ABIs (arm64-v8a and armeabi-v7a).
-2. Integrate the FluidSynth C API behind the existing JNI/AudioEngineAdapter boundary.
-3. Preserve the existing eight-slot mixer, note-on/off, sustain, pitch bend, volume, pan, transpose, and effects controls.
-4. Test real-time latency, CPU use, polyphony, memory use, and audio output on physical Android hardware.
-5. Review LGPL-2.1 obligations and dynamic-linking/distribution requirements before shipping.
-6. Only then bundle a factory SoundFont such as GeneralUser GS 2.0.3, with its license and attribution, and add the in-app Sound Store.
+The current upstream release evaluated for this migration is FluidSynth 2.6.4. FluidSynth documents Android support, including Oboe output, SoundFont 2.04 modulator support and a current NDK/vcpkg build process.
+
+Planned migration sequence:
+
+1. Build and package official shared FluidSynth binaries for both supported ABIs: arm64-v8a and armeabi-v7a.
+2. Keep FluidSynth dynamically linked and ship its notices, corresponding LGPL-2.1 license text, source offer/source changes if any, and the required relinking/replaceability compliance.
+3. Put a thin FluidSynth adapter behind the existing native engine boundary; do not change the Compose/WebView Stage UI or its eight-part mixer contract.
+4. Map each Stage part to an isolated FluidSynth instance or an equivalently isolated channel/routing arrangement. Verify that part effects, presets, note lifecycle and crossfades do not interfere.
+5. Render into the existing Oboe callback path; do not open a second independent audio output stream.
+6. Test real hardware for latency, CPU, memory, polyphony, note-off/sustain behavior, sample-rate changes and 16 KB ELF alignment.
+7. Only after the engine passes those tests, select and bundle a factory SoundFont whose complete sample provenance and redistribution terms are suitable. Include its exact license and attribution.
+8. Add the in-app Sound Store only after the offline factory bank and import flow are stable.
 
 ## References
 
-- FluidSynth Android support: https://github.com/FluidSynth/fluidsynth/blob/master/doc/android/README.md
+- FluidSynth Android support: https://github.com/FluidSynth/fluidsynth/blob/v2.6.4/doc/android/README.md
 - FluidSynth Android build guide: https://www.fluidsynth.org/wiki/BuildingForAndroid/
-- GeneralUser GS compatibility notes: https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/README.md
-- TinySoundFont upstream implementation status: https://github.com/schellingb/TinySoundFont/blob/main/tsf.h
+- FluidSynth 2.6.4 release: https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.4
+- FluidSynth LGPL-2.1 licensing FAQ: https://www.fluidsynth.org/wiki/LicensingFAQ/
+- GeneralUser GS official page: https://www.schristiancollins.com/generaluser.php
+- TinySoundFont upstream implementation: https://github.com/schellingb/TinySoundFont/blob/master/tsf.h
