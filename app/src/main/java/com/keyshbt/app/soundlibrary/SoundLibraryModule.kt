@@ -526,33 +526,37 @@ private suspend fun importSoundItem(
     uri: Uri,
     index: Int
 ): LibrarySoundItem? = withContext(Dispatchers.IO) {
-    runCatching {
-        val dir = SoundLibraryStore.libraryDir(context)
-        val originalName = queryDisplayName(context, uri)
-            ?: uri.lastPathSegment?.substringAfterLast('/')
-            ?: "sound_${System.currentTimeMillis()}.sf2"
-        val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        val dest = File(dir, safeName)
+    val dir = SoundLibraryStore.libraryDir(context)
+    val originalName = queryDisplayName(context, uri)
+        ?: uri.lastPathSegment?.substringAfterLast('/')
+        ?: "sound_${System.currentTimeMillis()}.sf2"
+    val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+    val destination = File(dir, safeName)
+    val imported = runCatching {
         context.contentResolver.openInputStream(uri)?.use { input ->
-            dest.outputStream().use { out -> input.copyTo(out) }
+            destination.outputStream().use { output -> input.copyTo(output) }
         } ?: return@runCatching null
-        require(dest.extension.equals("sf2", ignoreCase = true))
-        require(dest.length() >= 1024L)
+
+        require(destination.extension.equals("sf2", ignoreCase = true))
+        require(destination.length() in 1024L..250_000_000L)
         val header = ByteArray(12)
-        dest.inputStream().use { input -> require(input.read(header) == 12) }
+        destination.inputStream().use { input -> require(input.read(header) == 12) }
         require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF")
         require(String(header, 8, 4, Charsets.US_ASCII) == "sfbk")
+
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
-        val ext = "SF2"
         LibrarySoundItem(
             id = UUID.randomUUID().toString(),
-            name = dest.nameWithoutExtension.replace('_', ' ').take(26),
-            fileName = dest.name,
-            filePath = dest.absolutePath,
-            format = ext,
+            name = destination.nameWithoutExtension.replace('_', ' ').take(26),
+            fileName = destination.name,
+            filePath = destination.absolutePath,
+            format = "SF2",
             accentHex = palette[index % palette.size]
         )
     }.getOrNull()
+
+    if (imported == null) destination.delete()
+    imported
 }
 
 private suspend fun downloadSoundFont(
