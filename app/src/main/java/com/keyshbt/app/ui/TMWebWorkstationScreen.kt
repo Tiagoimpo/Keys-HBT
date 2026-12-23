@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.piano.PianoAudioPlayer
+import org.json.JSONObject
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -49,8 +50,24 @@ fun TMWebWorkstationScreen(
                     ) {
                         if (request.isForMainFrame) {
                             val message = error.description?.toString() ?: "Falha ao carregar a interface"
+                            val quotedMessage = JSONObject.quote(message)
                             view.evaluateJavascript(
-                                "document.body.innerHTML='<div style=\\"padding:20px;background:#17191c;color:white;font:16px sans-serif;min-height:100vh\\"><h2>KEYS HBT</h2><p>Não foi possível carregar a tela principal.</p><p>${message.replace("\\", "\\\\").replace("'", "\\'")}</p><button onclick=\\"location.reload()\\">TENTAR NOVAMENTE</button></div>'",
+                                """
+                                (function() {
+                                    document.body.innerHTML = '';
+                                    var box = document.createElement('div');
+                                    box.style.cssText = 'padding:20px;background:#17191c;color:white;font:16px sans-serif;min-height:100vh';
+                                    var title = document.createElement('h2');
+                                    title.textContent = 'KEYS HBT';
+                                    var detail = document.createElement('p');
+                                    detail.textContent = 'Não foi possível carregar a tela principal: ' + $quotedMessage;
+                                    var button = document.createElement('button');
+                                    button.textContent = 'TENTAR NOVAMENTE';
+                                    button.onclick = function() { location.reload(); };
+                                    box.append(title, detail, button);
+                                    document.body.appendChild(box);
+                                })();
+                                """.trimIndent(),
                                 null
                             )
                         }
@@ -58,7 +75,30 @@ fun TMWebWorkstationScreen(
 
                     override fun onPageFinished(view: WebView, url: String) {
                         view.evaluateJavascript(
-                            "(function(){var m=document.getElementById('mainScreen');var c=document.getElementById('channels');if(!m||!c){document.body.insertAdjacentHTML('beforeend','<div style=\\"position:fixed;z-index:999999;inset:8px;background:#17191c;color:white;border:2px solid #e34236;border-radius:10px;padding:16px;font:14px sans-serif\\"><b>KEYS HBT — INTERFACE INCOMPLETA</b><p>Não foi possível encontrar os elementos do mixer.</p><button onclick=\\"location.reload()\\">RECARREGAR</button></div>');return;}if(!c.children.length){document.body.insertAdjacentHTML('beforeend','<div style=\\"position:fixed;z-index:999999;inset:8px;background:#17191c;color:white;border:2px solid #e34236;border-radius:10px;padding:16px;font:14px sans-serif\\"><b>KEYS HBT — MIXER NÃO INICIALIZADO</b><p>O script não montou os oito canais. Recarregue o aplicativo.</p><button onclick=\\"location.reload()\\">RECARREGAR</button></div>');}})();",
+                            """
+                            (function() {
+                                var main = document.getElementById('mainScreen');
+                                var channels = document.getElementById('channels');
+                                var problem = '';
+                                if (!main || !channels) {
+                                    problem = 'Não foi possível encontrar os elementos do mixer.';
+                                } else if (!channels.children.length) {
+                                    problem = 'O script não montou os oito canais.';
+                                }
+                                if (!problem) return;
+                                var box = document.createElement('div');
+                                box.style.cssText = 'position:fixed;z-index:999999;inset:8px;background:#17191c;color:white;border:2px solid #e34236;border-radius:10px;padding:16px;font:14px sans-serif';
+                                var title = document.createElement('b');
+                                title.textContent = 'KEYS HBT — INTERFACE INCOMPLETA';
+                                var detail = document.createElement('p');
+                                detail.textContent = problem;
+                                var button = document.createElement('button');
+                                button.textContent = 'RECARREGAR';
+                                button.onclick = function() { location.reload(); };
+                                box.append(title, detail, button);
+                                document.body.appendChild(box);
+                            })();
+                            """.trimIndent(),
                             null
                         )
                     }
@@ -66,11 +106,26 @@ fun TMWebWorkstationScreen(
                 webChromeClient = object : WebChromeClient() {
                     override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                         if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                            val safe = message.message()
-                                .replace("\\", "\\\\")
-                                .replace("'", "\\'")
+                            val quotedMessage = JSONObject.quote(message.message())
                             evaluateJavascript(
-                                "document.getElementById('kh-webview-error')?.remove();document.body.insertAdjacentHTML('beforeend','<div id=\\"kh-webview-error\\" style=\\"position:fixed;z-index:999999;inset:8px;background:#17191c;color:white;border:2px solid #e34236;border-radius:10px;padding:16px;font:14px sans-serif;overflow:auto\\"><b>KEYS HBT — ERRO NO SCRIPT</b><p>$safe</p><button onclick=\\"location.reload()\\">RECARREGAR</button></div>')",
+                                """
+                                (function() {
+                                    var old = document.getElementById('kh-webview-error');
+                                    if (old) old.remove();
+                                    var box = document.createElement('div');
+                                    box.id = 'kh-webview-error';
+                                    box.style.cssText = 'position:fixed;z-index:999999;inset:8px;background:#17191c;color:white;border:2px solid #e34236;border-radius:10px;padding:16px;font:14px sans-serif;overflow:auto';
+                                    var title = document.createElement('b');
+                                    title.textContent = 'KEYS HBT — ERRO NO SCRIPT';
+                                    var detail = document.createElement('p');
+                                    detail.textContent = $quotedMessage;
+                                    var button = document.createElement('button');
+                                    button.textContent = 'RECARREGAR';
+                                    button.onclick = function() { location.reload(); };
+                                    box.append(title, detail, button);
+                                    document.body.appendChild(box);
+                                })();
+                                """.trimIndent(),
                                 null
                             )
                         }
