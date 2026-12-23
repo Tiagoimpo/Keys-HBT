@@ -220,6 +220,7 @@ class TMWebBridge(
         val cpu = engine.safeFloat(0f) { engine.nativeGetCpuLoadPercent() }
         val pkL = engine.safeFloat(0f) { engine.nativeGetPeakLeft() }
         val pkR = engine.safeFloat(0f) { engine.nativeGetPeakRight() }
-        return """{"sr":$sr,"buf":$buf,"lat":$lat,"cpu":$cpu,"pkL":$pkL,"pkR":$pkR}"""
+        val running = engine.safeBool(false) { engine.nativeIsRunning() }
+        return """{"sr":$sr,"buf":$buf,"lat":$lat,"cpu":$cpu,"pkL":$pkL,"pkR":$pkR,"running":$running}"""
     }
 }
