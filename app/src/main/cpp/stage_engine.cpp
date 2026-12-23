@@ -83,6 +83,8 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
     builder.setFramesPerCallback(preferredBufferFrames);
     builder.setUsage(oboe::Usage::Game);
     builder.setContentType(oboe::ContentType::Music);
+    const int preferredDeviceId = preferredDeviceId_.load(std::memory_order_acquire);
+    if (preferredDeviceId >= 0) builder.setDeviceId(preferredDeviceId);
     builder.setCallback(this);
 
     std::shared_ptr<oboe::AudioStream> tempStream;
@@ -129,6 +131,10 @@ bool StageAudioEngine::startEngine(bool preferExclusive, int preferredBufferFram
     const int clampedFrames = std::clamp(preferredBufferFrames, 32, 1024);
     if (preferExclusive && openStreamInternal(true, clampedFrames)) return true;
     if (openStreamInternal(false, clampedFrames)) return true;
+    if (preferredDeviceId_.exchange(-1, std::memory_order_acq_rel) >= 0) {
+        LOGW("Preferred output device unavailable; falling back to system default");
+        if (openStreamInternal(false, clampedFrames)) return true;
+    }
     return openStreamInternal(false, 256);
 }
 
@@ -367,6 +373,10 @@ void StageAudioEngine::setSlotVolume(int slotIndex, float volume) {
 void StageAudioEngine::setSlotPan(int slotIndex, float pan) {
     if (slotIndex < 0 || slotIndex >= kNumSlots) return;
     slotConfigs_[slotIndex].pan.store(std::clamp(pan, -1.0f, 1.0f), std::memory_order_release);
+}
+
+void StageAudioEngine::setPreferredDeviceId(int deviceId) {
+    preferredDeviceId_.store(deviceId >= 0 ? deviceId : -1, std::memory_order_release);
 }
 
 void StageAudioEngine::setSlotExpression(int slotIndex, float expression) {
