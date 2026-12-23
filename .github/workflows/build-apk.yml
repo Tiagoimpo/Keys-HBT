@@ -58,6 +58,23 @@ jobs:
             mkdir -p "app/src/main/jniLibs/$ABI"
             cp /tmp/fluidsynth-package/lib/$ABI/*.so "app/src/main/jniLibs/$ABI/"
           done
+          python3 - <<'PY'
+          import pathlib
+          import subprocess
+          import sys
+
+          for abi in ("arm64-v8a", "armeabi-v7a"):
+              for library in sorted(pathlib.Path("app/src/main/jniLibs", abi).glob("*.so")):
+                  output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
+                  loads = [line for line in output.splitlines() if line.strip().startswith("LOAD ")]
+                  if not loads:
+                      raise SystemExit(f"No ELF LOAD segments found: {library}")
+                  for line in loads:
+                      alignment = int(line.split()[-1], 16)
+                      if alignment < 0x4000:
+                          raise SystemExit(f"16 KB page alignment check failed: {library} ({alignment:#x})")
+                  print(f"16 KB aligned: {library}")
+          PY
           echo "Installed FluidSynth headers and Android shared libraries."
 
       - name: Setup Gradle 8.9
