@@ -267,7 +267,8 @@ fun PianoModule(
                 PianoSlotStore.saveActiveId(ctx, id)
                 onSharedActiveSlotChange(id)
             },
-            onStateChange = onFaderKnobStateChange
+            onStateChange = onFaderKnobStateChange,
+            panelCornerDp = panelStyle.cornerDp
         )
 
         // Barra superior compacta: oitava, sustain, pânico e adicionar slot
