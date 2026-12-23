@@ -87,7 +87,7 @@ fun SoundLibraryModule(
         }.getOrDefault("FluidSynth 2.6.4: LGPL-2.1. Os textos completos das licenças estão em assets/licenses/.")
     }
     var downloadingId by remember { mutableStateOf<String?>(null) }
-    var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
+    var statusText by remember { mutableStateOf("Pronto • selecione um timbre e toque duas vezes para carregar") }
 
     fun activateItem(item: LibrarySoundItem) {
         val destinationSlot = targetSlot
@@ -365,7 +365,7 @@ private fun WorkstationOledView(
                         Text("${item.format} • ${item.fileName}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
-                        text = if (isActive) "ATIVO" else "TOCAR",
+                        text = if (isActive) "SELECIONADO" else "TOQUE 2X",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isActive) color else MaterialTheme.colorScheme.onSurface.copy(0.7f),
                         fontWeight = FontWeight.Bold
