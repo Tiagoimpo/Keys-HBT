@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
             var settingsOpen by remember { mutableStateOf(false) }
             var soundLibraryOpen by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(this@MainActivity).isEmpty()) }
+            var libraryTargetSlot by remember { mutableStateOf(0) }
 
             LaunchedEffect(Unit) {
                 val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
@@ -70,6 +71,8 @@ class MainActivity : ComponentActivity() {
                     if (soundLibraryOpen) {
                         SoundLibraryModule(
                             onDoubleTapClose = { soundLibraryOpen = false },
+                            initialTargetSlot = libraryTargetSlot,
+                            onSoundDoubleTap = { soundLibraryOpen = false },
                             selectedTheme = sync.appTheme,
                             onThemeChange = { KeysHbtSyncHub.setAppTheme(this@MainActivity, it) },
                             modifier = Modifier.fillMaxSize()
@@ -78,7 +81,8 @@ class MainActivity : ComponentActivity() {
                         TMWebWorkstationScreen(
                             engine = NativeAudioEngine,
                             onOpenSettings = { settingsOpen = true },
-                            onOpenSoundLibrary = { soundLibraryOpen = true },
+                            onOpenSoundLibrary = { libraryTargetSlot = 0; soundLibraryOpen = true },
+                            onOpenSoundLibraryForSlot = { slot -> libraryTargetSlot = slot.coerceIn(0, 7); soundLibraryOpen = true },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
