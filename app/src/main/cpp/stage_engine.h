@@ -61,6 +61,7 @@ public:
     void setSlotVolume(int slotIndex, float volume);
     void setSlotPan(int slotIndex, float pan);
     void setSlotExpression(int slotIndex, float expression);
+    void setSlotParam(int slotIndex, int parameter, float value);
     void setPreferredDeviceId(int deviceId);
     void setSlotTranspose(int slotIndex, int semitones);
     void setSlotKeyRange(int slotIndex, int minNote, int maxNote);
