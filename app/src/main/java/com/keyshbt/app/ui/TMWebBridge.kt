@@ -3,14 +3,56 @@ package com.keyshbt.app.ui
 import android.webkit.JavascriptInterface
 import android.os.Handler
 import android.os.Looper
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import com.keyshbt.app.audio.NativeAudioEngine
+import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
+import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
+import com.keyshbt.app.soundlibrary.TimbreVisuals
 
 class TMWebBridge(
+    private val context: Context,
     private val engine: NativeAudioEngine,
     private val onOpenSettings: () -> Unit,
     private val onOpenSoundLibrary: () -> Unit,
-    private val onOpenSoundLibraryForSlot: (Int) -> Unit
+    private val onOpenSoundLibraryForSlot: (Int) -> Unit,
+    private val onActiveSlotChanged: (Int) -> Unit
 ) {
+    @JavascriptInterface
+    fun setActiveSlot(slot: Int) {
+        if (slot !in 0..7) return
+        MidiHardwareBridge.setActiveSlot(slot)
+        Handler(Looper.getMainLooper()).post { onActiveSlotChanged(slot) }
+    }
+
+    @JavascriptInterface
+    fun getMidiStatus(): String = MidiHardwareBridge.connectionStatus
+
+    @JavascriptInterface
+    fun getSlotDisplayData(): String {
+        val items = SoundLibraryCatalogStore.loadItems(context)
+        val result = JSONArray()
+        for (slot in 0..7) {
+            val soundId = SoundLibraryCatalogStore.loadSlotSoundId(context, slot)
+            val item = items.firstOrNull { it.id == soundId }
+            val entry = JSONObject().put("slot", slot)
+            if (item != null) {
+                val visual = TimbreVisuals.resolve(item.name)
+                entry.put("name", item.name)
+                entry.put("tag", visual.tag)
+                entry.put("icon", visual.icon)
+                entry.put("fileName", item.fileName)
+                entry.put("format", item.format)
+            } else {
+                entry.put("name", "SEM TIMBRE")
+                entry.put("tag", "VAZIO")
+                entry.put("icon", "＋")
+            }
+            result.put(entry)
+        }
+        return result.toString()
+    }
     @JavascriptInterface
     fun openSettings() {
         Handler(Looper.getMainLooper()).post { onOpenSettings() }
