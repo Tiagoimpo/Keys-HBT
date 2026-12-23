@@ -15,6 +15,7 @@ import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
+import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import com.keyshbt.app.ui.TMWebWorkstationScreen
 
 class MainActivity : ComponentActivity() {
@@ -25,14 +26,25 @@ class MainActivity : ComponentActivity() {
             val sync by KeysHbtSyncHub.state.collectAsState()
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
             var settingsOpen by remember { mutableStateOf(false) }
+            var soundLibraryOpen by remember { mutableStateOf(false) }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
                 Box(Modifier.fillMaxSize()) {
-                    TMWebWorkstationScreen(
-                        engine = NativeAudioEngine,
-                        onOpenSettings = { settingsOpen = true },
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    if (soundLibraryOpen) {
+                        SoundLibraryModule(
+                            onDoubleTapClose = { soundLibraryOpen = false },
+                            selectedTheme = sync.appTheme,
+                            onThemeChange = { KeysHbtSyncHub.setAppTheme(this@MainActivity, it) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        TMWebWorkstationScreen(
+                            engine = NativeAudioEngine,
+                            onOpenSettings = { settingsOpen = true },
+                            onOpenSoundLibrary = { soundLibraryOpen = true },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                     if (settingsOpen) {
                         Dialog(onDismissRequest = { settingsOpen = false }) {
                             Surface(
