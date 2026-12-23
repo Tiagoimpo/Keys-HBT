@@ -10,6 +10,7 @@ import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
 import com.keyshbt.app.soundlibrary.TimbreVisuals
+import com.keyshbt.app.update.AppUpdateManager
 
 class TMWebBridge(
     private val context: Context,
@@ -28,6 +29,9 @@ class TMWebBridge(
 
     @JavascriptInterface
     fun getMidiStatus(): String = MidiHardwareBridge.connectionStatus
+
+    @JavascriptInterface
+    fun getUpdateStatus(): String = AppUpdateManager.lastCheckStatus
 
     @JavascriptInterface
     fun getActiveSlot(): Int = MidiHardwareBridge.activeSlotIndex
