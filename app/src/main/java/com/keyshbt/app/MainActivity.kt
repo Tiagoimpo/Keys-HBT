@@ -312,12 +312,34 @@ class MainActivity : ComponentActivity() {
                                         onMidiDeviceSelected = { id -> reconnectMidi(id) },
                                         onAudioDeviceSelected = { deviceId ->
                                             updateScope.launch {
-                                                val restarted = withContext(Dispatchers.IO) {
+                                                val restartResult = withContext(Dispatchers.IO) {
                                                     AudioEngineAdapter.stopEngine()
                                                     AudioEngineAdapter.setPreferredDeviceId(deviceId ?: -1)
-                                                    AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                                                    val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                                                    var allSoundsRestored = true
+                                                    if (started) {
+                                                        val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
+                                                        for (slot in 0..7) {
+                                                            val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
+                                                            val item = savedItems.firstOrNull { it.id == soundId }
+                                                            if (item != null) {
+                                                                val restored = AudioEngineAdapter.syncSlotSoundFont(
+                                                                    slotIndex = slot,
+                                                                    localPath = item.filePath,
+                                                                    presetIndex = SoundLibraryCatalogStore.loadSlotPresetIndex(this@MainActivity, slot),
+                                                                    fallback = PianoAudioPlayer()
+                                                                )
+                                                                if (!restored) allSoundsRestored = false
+                                                            }
+                                                        }
+                                                    }
+                                                    started to allSoundsRestored
                                                 }
-                                                if (!restarted) midiStatus = "Falha ao abrir a saída de áudio selecionada"
+                                                if (!restartResult.first) {
+                                                    midiStatus = "Falha ao abrir a saída de áudio selecionada"
+                                                } else if (!restartResult.second) {
+                                                    midiStatus = "Áudio conectado; um ou mais timbres não puderam ser restaurados"
+                                                }
                                             }
                                         },
                                         modifier = Modifier.weight(1f)
