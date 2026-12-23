@@ -28,6 +28,7 @@ struct SlotConfig {
     std::atomic<float> release{0.0f};
     std::atomic<float> reverbSend{0.15f};
     std::atomic<float> chorusSend{0.05f};
+    std::atomic<float> expression{1.0f};
     std::atomic<float> eqLow{0.0f};
     std::atomic<float> eqHigh{0.0f};
     std::atomic<int> presetIndex{0};
@@ -59,6 +60,7 @@ public:
     void setSlotSolo(int slotIndex, bool solo);
     void setSlotVolume(int slotIndex, float volume);
     void setSlotPan(int slotIndex, float pan);
+    void setSlotExpression(int slotIndex, float expression);
     void setSlotTranspose(int slotIndex, int semitones);
     void setSlotKeyRange(int slotIndex, int minNote, int maxNote);
     void setSlotVelocityCurve(int slotIndex, int curve);
