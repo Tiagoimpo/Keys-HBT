@@ -11,19 +11,6 @@ data class MidiCcBinding(
 )
 
 object MidiControllerManager {
-    private data class PartParams(
-        var cutoff: Float = 1f,
-        var resonance: Float = 0f,
-        var attack: Float = 0f,
-        var release: Float = 0f,
-        var reverbSend: Float = 0.15f,
-        var chorusSend: Float = 0.05f,
-        var pan: Float = 0f,
-        var expression: Float = 1f
-    )
-
-    private val partParams = Array(8) { PartParams() }
-
     fun load(context: Context) {
         MidiMappingStore.loadRules(context)
     }
@@ -49,51 +36,23 @@ object MidiControllerManager {
                     NativeAudioEngine.nativeSetSlotEnabled(activeSlot, value >= 64)
                 }
             }
-            rule.targetKey == "knob_0" -> {
-                partParams[activeSlot].cutoff = 0.05f + normalized * 0.95f
-                applyPartParams(activeSlot)
-            }
-            rule.targetKey == "knob_1" -> {
-                partParams[activeSlot].resonance = normalized
-                applyPartParams(activeSlot)
-            }
-            rule.targetKey == "knob_2" -> {
-                partParams[activeSlot].attack = normalized
-                applyPartParams(activeSlot)
-            }
-            rule.targetKey == "knob_3" -> {
-                partParams[activeSlot].release = normalized
-                applyPartParams(activeSlot)
-            }
-            rule.targetKey == "knob_4" -> {
-                partParams[activeSlot].reverbSend = normalized
-                applyPartParams(activeSlot)
-            }
-            rule.targetKey == "knob_5" -> {
-                partParams[activeSlot].chorusSend = normalized
-                applyPartParams(activeSlot)
-            }
-            rule.targetKey == "knob_6" -> {
-                partParams[activeSlot].pan = normalized * 2f - 1f
-                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotPan(activeSlot, partParams[activeSlot].pan) }
-            }
-            rule.targetKey == "knob_7" -> {
-                partParams[activeSlot].expression = normalized
-                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotExpression(activeSlot, normalized) }
-            }
+            rule.targetKey == "knob_0" -> setPartParam(activeSlot, 0, 0.05f + normalized * 0.95f)
+            rule.targetKey == "knob_1" -> setPartParam(activeSlot, 1, normalized)
+            rule.targetKey == "knob_2" -> setPartParam(activeSlot, 2, normalized)
+            rule.targetKey == "knob_3" -> setPartParam(activeSlot, 3, normalized)
+            rule.targetKey == "knob_4" -> setPartParam(activeSlot, 4, normalized)
+            rule.targetKey == "knob_5" -> setPartParam(activeSlot, 5, normalized)
+            rule.targetKey == "knob_6" -> setPartParam(activeSlot, 6, normalized * 2f - 1f)
+            rule.targetKey == "knob_7" -> setPartParam(activeSlot, 7, normalized)
             rule.targetKey == "slot_next" -> MidiHardwareBridge.setActiveSlot((activeSlot + 1) % 8)
             rule.targetKey == "slot_prev" -> MidiHardwareBridge.setActiveSlot((activeSlot + 7) % 8)
             rule.targetKey == "panic" -> NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
         }
     }
 
-    private fun applyPartParams(slot: Int) {
-        val p = partParams[slot]
+    private fun setPartParam(slot: Int, parameter: Int, value: Float) {
         NativeAudioEngine.safeCall {
-            NativeAudioEngine.nativeSetSlotParams(
-                slot, p.cutoff, p.resonance, p.attack, p.release,
-                p.reverbSend, p.chorusSend, 0f, 0f
-            )
+            NativeAudioEngine.nativeSetSlotParam(slot, parameter, value)
         }
     }
 }
