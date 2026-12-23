@@ -44,8 +44,8 @@ object MidiControllerManager {
             rule.targetKey == "knob_5" -> setPartParam(activeSlot, 5, normalized)
             rule.targetKey == "knob_6" -> setPartParam(activeSlot, 6, normalized * 2f - 1f)
             rule.targetKey == "knob_7" -> setPartParam(activeSlot, 7, normalized)
-            rule.targetKey == "slot_next" -> MidiHardwareBridge.setActiveSlot((activeSlot + 1) % 8)
-            rule.targetKey == "slot_prev" -> MidiHardwareBridge.setActiveSlot((activeSlot + 7) % 8)
+            rule.targetKey == "slot_next" -> MidiHardwareBridge.setActiveSlot(context, (activeSlot + 1) % 8)
+            rule.targetKey == "slot_prev" -> MidiHardwareBridge.setActiveSlot(context, (activeSlot + 7) % 8)
             rule.targetKey == "panic" -> NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
         }
     }
