@@ -86,6 +86,12 @@ class TMWebBridge(
     }
 
     @JavascriptInterface
+    fun setSlotExpression(slot: Int, expression: Float) {
+        if (slot !in 0..7) return
+        engine.safeCall { engine.nativeSetSlotExpression(slot, expression.coerceIn(0f, 1f)) }
+    }
+
+    @JavascriptInterface
     fun setSlotEnabled(slot: Int, enabled: Boolean) {
         if (slot !in 0..7) return
         engine.safeCall { engine.nativeSetSlotEnabled(slot, enabled) }
