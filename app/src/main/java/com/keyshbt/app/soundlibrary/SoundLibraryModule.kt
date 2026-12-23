@@ -93,9 +93,7 @@ fun SoundLibraryModule(
                 SoundLibraryCatalogStore.saveItems(ctx, updated)
                 activeId = imported.id
                 SoundLibraryCatalogStore.saveActiveId(ctx, imported.id)
-                syncActiveSoundToPianoSlot(ctx, imported)
-                onSoundActivated(imported)
-                statusText = "Salvo e ativo: ${imported.name} (${imported.format})"
+                activateItem(imported)
             } else {
                 statusText = "Falha ao importar o arquivo selecionado."
             }
@@ -107,8 +105,16 @@ fun SoundLibraryModule(
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
         syncActiveSoundToPianoSlot(ctx, item)
+        val loaded = runCatching {
+            AudioEngineAdapter.syncSlotSoundFont(
+                slotIndex = 0,
+                localPath = item.filePath,
+                presetIndex = 0,
+                fallback = PianoAudioPlayer()
+            )
+        }.getOrDefault(false)
         onSoundActivated(item)
-        statusText = "Ativo em tempo real: ${item.name}"
+        statusText = if (loaded) "Carregado no motor: ${item.name}" else "Salvo, mas não foi possível carregar: ${item.name}"
     }
 
     val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
@@ -222,11 +228,7 @@ fun SoundLibraryModule(
                                             val updated = listOf(downloaded) + items.filterNot { it.filePath == downloaded.filePath }
                                             items = updated
                                             SoundLibraryCatalogStore.saveItems(ctx, updated)
-                                            activeId = downloaded.id
-                                            SoundLibraryCatalogStore.saveActiveId(ctx, downloaded.id)
-                                            syncActiveSoundToPianoSlot(ctx, downloaded)
-                                            onSoundActivated(downloaded)
-                                            statusText = "Baixado e ativado: ${downloaded.name}"
+                                            activateItem(downloaded)
                                         } else {
                                             statusText = "Falha no download de ${entry.name}. Tente novamente."
                                         }
