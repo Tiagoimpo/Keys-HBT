@@ -94,15 +94,14 @@ fun SoundLibraryModule(
         }.getOrDefault("FluidSynth 2.6.4: LGPL-2.1. Os textos completos das licenças estão em assets/licenses/.")
     }
     var downloadingId by remember { mutableStateOf<String?>(null) }
-    var statusText by remember { mutableStateOf("Pronto • selecione um timbre e toque duas vezes para carregar") }
+    var loadingSoundId by remember { mutableStateOf<String?>(null) }
+    var statusText by remember { mutableStateOf("Pronto • toque duas vezes no timbre para carregar e voltar") }
 
     fun activateItem(item: LibrarySoundItem, closeAfterLoad: Boolean = false) {
+        if (loadingSoundId != null) return
         val destinationSlot = targetSlot
         activeId = item.id
-        SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
-        SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
-        SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, item.name)
-        syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
+        loadingSoundId = item.id
         statusText = "Carregando ${item.name} na PART ${destinationSlot + 1}..."
         scope.launch {
             val loaded = withContext(Dispatchers.IO) {
@@ -117,14 +116,16 @@ fun SoundLibraryModule(
             }
             if (loaded) {
                 val presetName = AudioEngineAdapter.getPresetName(destinationSlot, 0).ifBlank { item.name }
+                SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
+                SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
                 SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, presetName)
-            }
-            onSoundActivated(item)
-            statusText = if (loaded) {
-                "${item.name} carregado na PART ${destinationSlot + 1}"
+                syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
+                onSoundActivated(item)
+                statusText = "${item.name} carregado na PART ${destinationSlot + 1}"
             } else {
-                "SF2 salvo, mas não carregou na PART ${destinationSlot + 1}"
+                statusText = "Falha ao carregar ${item.name}. O timbre anterior foi mantido."
             }
+            loadingSoundId = null
             if (loaded && closeAfterLoad) onSoundDoubleTap(item)
         }
     }
