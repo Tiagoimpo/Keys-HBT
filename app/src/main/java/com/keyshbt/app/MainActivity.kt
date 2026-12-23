@@ -111,7 +111,11 @@ class MainActivity : ComponentActivity() {
             var soundLibraryOpen by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(this@MainActivity).isEmpty()) }
             var libraryTargetSlot by remember { mutableStateOf(0) }
             var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
+            var showUpdatePrompt by remember { mutableStateOf(false) }
             var showUpdateDialog by remember { mutableStateOf(false) }
+            var showUpdateResultDialog by remember { mutableStateOf(false) }
+            var checkingUpdate by remember { mutableStateOf(false) }
+            var hasAskedUpdateThisSession by remember { mutableStateOf(false) }
             var updateDownloading by remember { mutableStateOf(false) }
             var updateStatus by remember { mutableStateOf<String?>(null) }
             var midiStatus by remember { mutableStateOf(MidiHardwareBridge.connectionStatus) }
@@ -152,15 +156,10 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(resumeTick) {
-                if (resumeTick > 0) {
-                    delay(700)
-                    val update = withContext(Dispatchers.IO) {
-                        AppUpdateManager.checkForUpdate(this@MainActivity)
-                    }
-                    if (update != null) {
-                        availableUpdate = update
-                        showUpdateDialog = true
-                    }
+                if (resumeTick > 0 && !hasAskedUpdateThisSession) {
+                    hasAskedUpdateThisSession = true
+                    delay(500)
+                    showUpdatePrompt = true
                 }
             }
 
@@ -210,6 +209,60 @@ class MainActivity : ComponentActivity() {
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
                 Box(Modifier.fillMaxSize()) {
+                    if (showUpdatePrompt) {
+                        AlertDialog(
+                            onDismissRequest = { if (!checkingUpdate) showUpdatePrompt = false },
+                            title = { Text("DESEJA ATUALIZAR O APP?", fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Vamos procurar a versão mais recente do KEYS HBT. Se houver uma atualização, você poderá baixar e instalar.")
+                                    if (checkingUpdate) {
+                                        CircularProgressIndicator()
+                                        Text("Verificando a versão mais recente...")
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = !checkingUpdate,
+                                    onClick = {
+                                        checkingUpdate = true
+                                        updateScope.launch {
+                                            val update = withContext(Dispatchers.IO) {
+                                                AppUpdateManager.checkForUpdate(this@MainActivity)
+                                            }
+                                            checkingUpdate = false
+                                            showUpdatePrompt = false
+                                            if (update != null) {
+                                                availableUpdate = update
+                                                showUpdateDialog = true
+                                                updateStatus = null
+                                            } else {
+                                                updateStatus = AppUpdateManager.lastCheckStatus
+                                                showUpdateResultDialog = true
+                                            }
+                                        }
+                                    }
+                                ) { Text(if (checkingUpdate) "VERIFICANDO..." else "SIM, VERIFICAR") }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    enabled = !checkingUpdate,
+                                    onClick = { showUpdatePrompt = false }
+                                ) { Text("NÃO AGORA") }
+                            }
+                        )
+                    }
+                    if (showUpdateResultDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showUpdateResultDialog = false },
+                            title = { Text("VERIFICAÇÃO CONCLUÍDA", fontWeight = FontWeight.Bold) },
+                            text = { Text(updateStatus ?: "Não foi possível confirmar se existe uma nova versão.") },
+                            confirmButton = {
+                                Button(onClick = { showUpdateResultDialog = false }) { Text("OK") }
+                            }
+                        )
+                    }
                     if (showUpdateDialog && availableUpdate != null) {
                         val update = availableUpdate!!
                         AlertDialog(
