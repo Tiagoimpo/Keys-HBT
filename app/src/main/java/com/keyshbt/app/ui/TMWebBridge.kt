@@ -36,6 +36,16 @@ class TMWebBridge(
     }
 
     @JavascriptInterface
+    fun allNotesOff() {
+        engine.safeCall { engine.nativeAllNotesOff() }
+    }
+
+    @JavascriptInterface
+    fun setSustain(down: Boolean) {
+        engine.safeCall { engine.nativeSetSustain(down) }
+    }
+
+    @JavascriptInterface
     fun noteOn(slot: Int, note: Int, velocity: Int) {
         if (slot !in 0..7 || note !in 0..127) return
         engine.safeCall { engine.nativeNoteOn(slot, note, velocity.coerceIn(1, 127)) }
