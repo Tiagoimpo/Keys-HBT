@@ -2,6 +2,8 @@ package com.keyshbt.app.settings.audio_midi
 
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import com.keyshbt.app.midi.MidiControllerManager
+import com.keyshbt.app.settings.audio_midi.MidiLearnState
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -241,15 +243,15 @@ fun SettingsAudioMidiModule(
                         Button(
                             onClick = {
                                 if (isLearning) {
+                                    MidiLearnState.cancel()
                                     learningTarget = null
                                 } else {
                                     learningTarget = target
-                                    // Simulação/registro rápido de CC padrão caso não haja evento bruto ainda
-                                    val defaultCc = 20 + MappableTarget.entries.indexOf(target)
-                                    val newRule = MidiMappingRule(target.key, "CC", 0, defaultCc)
-                                    MidiMappingStore.saveRule(ctx, newRule)
-                                    rules = MidiMappingStore.loadRules(ctx)
-                                    learningTarget = null
+                                    MidiLearnState.begin(target.key) { newRule ->
+                                        MidiMappingStore.saveRule(ctx, newRule)
+                                        rules = MidiMappingStore.loadRules(ctx)
+                                        learningTarget = null
+                                    }
                                 }
                             },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
