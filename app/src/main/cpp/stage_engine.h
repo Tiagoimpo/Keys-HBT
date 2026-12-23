@@ -11,6 +11,7 @@
 
 #include <oboe/Oboe.h>
 #include <fluidsynth.h>
+#include <fluidsynth/gen.h>
 
 struct SlotConfig {
     std::atomic<bool> enabled{true};
