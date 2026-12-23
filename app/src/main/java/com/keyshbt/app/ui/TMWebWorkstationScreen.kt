@@ -15,9 +15,10 @@ import com.keyshbt.app.audio.NativeAudioEngine
 @Composable
 fun TMWebWorkstationScreen(
     engine: NativeAudioEngine,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bridge = remember(engine) { TMWebBridge(engine) }
+    val bridge = remember(engine, onOpenSettings) { TMWebBridge(engine, onOpenSettings) }
 
     AndroidView(
         modifier = modifier.fillMaxSize(),
