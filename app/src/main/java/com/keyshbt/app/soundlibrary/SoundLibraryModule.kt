@@ -66,6 +66,7 @@ fun SoundLibraryModule(
     onThemeChange: (AppThemeId) -> Unit,
     onSoundActivated: (LibrarySoundItem) -> Unit = {},
     onSoundDoubleTap: (LibrarySoundItem) -> Unit = {},
+    initialTargetSlot: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -78,7 +79,8 @@ fun SoundLibraryModule(
     }
     var isImporting by remember { mutableStateOf(false) }
     var showStore by remember { mutableStateOf(false) }
-    var targetSlot by remember { mutableStateOf(0) }
+    var targetSlot by remember(initialTargetSlot) { mutableStateOf(initialTargetSlot.coerceIn(0, 7)) }
+    var searchQuery by remember { mutableStateOf("") }
     var showLicenses by remember { mutableStateOf(false) }
     val thirdPartyNotices = remember {
         runCatching {
@@ -179,7 +181,7 @@ fun SoundLibraryModule(
                             .padding(vertical = 6.dp, horizontal = 4.dp)
                     ) {
                     Text(
-                        text = "LIVRARIA DE SONS • ${displayMode.label.uppercase()}",
+                        text = "BIBLIOTECA DE TIMBRES", 
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                         fontWeight = FontWeight.Bold
@@ -199,8 +201,9 @@ fun SoundLibraryModule(
                     }
                     OutlinedButton(onClick = onDoubleTapClose) { Text("← Voltar", maxLines = 1) }
                 }
+                Text("DESTINO: PART ${targetSlot + 1}  •  TOQUE DUAS VEZES PARA CARREGAR", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
                 Text(
-                    text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado",
+                    text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado", 
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
@@ -242,6 +245,8 @@ fun SoundLibraryModule(
                 }
             }
         }
+
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Buscar timbre instalado") }, placeholder = { Text("Ex.: piano, organ, strings...") })
 
         AnimatedVisibility(visible = showStore) {
             Surface(
@@ -295,6 +300,7 @@ fun SoundLibraryModule(
         // Seletor de versão do visor (3 estilos inspirados em teclados/synths/mesas)
         // Área principal de sons salvos (muda conforme a versão escolhida)
                 Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    val visibleItems = items.filter { it.name.contains(searchQuery, ignoreCase = true) || it.fileName.contains(searchQuery, ignoreCase = true) }
                     if (items.isEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -307,9 +313,9 @@ fun SoundLibraryModule(
                         }
                     } else {
                         when (displayMode) {
-                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(items, activeId, ::activateItem)
-                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(items, activeId, ::activateItem)
-                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(items, activeId, ::activateItem)
+                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
+                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, ::activateItem)
+                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, ::activateItem)
                         }
                     }
                 }
