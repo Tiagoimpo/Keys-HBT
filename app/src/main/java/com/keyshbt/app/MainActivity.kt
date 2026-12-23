@@ -41,6 +41,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val resumeCounter = androidx.compose.runtime.mutableIntStateOf(0)
     private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    private val midiFallbackPlayer = PianoAudioPlayer()
 
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
         NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
@@ -62,13 +63,11 @@ class MainActivity : ComponentActivity() {
                         else -> "MIDI ativo • nota $note • PART " + (slot + 1)
                     }
                 )
-                NativeAudioEngine.safeCall {
-                    NativeAudioEngine.nativeNoteOn(slot, note, (velocity * 127f).toInt().coerceIn(1, 127))
-                }
+                AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
             },
             onNoteOff = { note ->
                 val slot = midiNoteSlots.remove(note) ?: MidiHardwareBridge.activeSlotIndex
-                NativeAudioEngine.safeCall { NativeAudioEngine.nativeNoteOff(slot.coerceIn(0, 7), note) }
+                AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
             },
             onSustain = { down ->
                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
@@ -97,6 +96,7 @@ class MainActivity : ComponentActivity() {
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
         AudioEngineAdapter.stopEngine()
+        midiFallbackPlayer.release()
         super.onDestroy()
     }
 
@@ -272,6 +272,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         TMWebWorkstationScreen(
                             engine = NativeAudioEngine,
+                            fallbackPlayer = midiFallbackPlayer,
                             onOpenSettings = { settingsOpen = true },
                             onOpenSoundLibrary = { libraryTargetSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7); soundLibraryOpen = true },
                             onOpenSoundLibraryForSlot = { slot ->
