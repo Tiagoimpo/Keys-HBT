@@ -7,6 +7,8 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import com.keyshbt.app.audio.NativeAudioEngine
+import com.keyshbt.app.piano.AudioEngineAdapter
+import com.keyshbt.app.piano.PianoAudioPlayer
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
 import com.keyshbt.app.soundlibrary.TimbreVisuals
@@ -15,6 +17,7 @@ import com.keyshbt.app.update.AppUpdateManager
 class TMWebBridge(
     private val context: Context,
     private val engine: NativeAudioEngine,
+    private val fallbackPlayer: PianoAudioPlayer,
     private val onOpenSettings: () -> Unit,
     private val onOpenSoundLibrary: () -> Unit,
     private val onOpenSoundLibraryForSlot: (Int) -> Unit,
@@ -124,13 +127,13 @@ class TMWebBridge(
     @JavascriptInterface
     fun noteOn(slot: Int, note: Int, velocity: Int) {
         if (slot !in 0..7 || note !in 0..127) return
-        engine.safeCall { engine.nativeNoteOn(slot, note, velocity.coerceIn(1, 127)) }
+        AudioEngineAdapter.noteOn(slot, note, velocity.coerceIn(1, 127) / 127f, fallbackPlayer)
     }
 
     @JavascriptInterface
     fun noteOff(slot: Int, note: Int) {
         if (slot !in 0..7 || note !in 0..127) return
-        engine.safeCall { engine.nativeNoteOff(slot, note) }
+        AudioEngineAdapter.noteOff(slot, note, fallbackPlayer)
     }
 
     @JavascriptInterface
