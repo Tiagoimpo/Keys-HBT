@@ -2,6 +2,9 @@ name: Inspect FluidSynth Android package
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ "audit/keys-hbt-stability" ]
+    paths: [ ".github/workflows/inspect-fluidsynth-android.yml" ]
 
 permissions:
   contents: read
