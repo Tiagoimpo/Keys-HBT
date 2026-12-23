@@ -16,10 +16,17 @@ The Android package also contains shared dependencies (FLAC, Ogg, Opus, libsndfi
 
 ## Downloadable SoundFonts
 
-The in-app catalog currently lists four SF2 files from simpleSoundbank. Their catalog pages identify them as CC0:
+The in-app catalog currently lists eleven SF2 files from simpleSoundbank. Their catalog pages identify them as CC0:
 - Upright Piano KW — https://simplesoundbank.com/soundfonts/upright-piano-kw/
 - Drawbar Organ — https://simplesoundbank.com/soundfonts/drawbar-organ/
 - FM Piano 1 — https://simplesoundbank.com/soundfonts/fm-piano-1/
 - Synth Pad Choir — https://simplesoundbank.com/soundfonts/synth-pad-choir/
+- Spanish Classical Guitar — https://simplesoundbank.com/soundfonts/spanish-classical-guitar/
+- Synth Strings 1 — https://simplesoundbank.com/soundfonts/synth-strings-1/
+- Kalimba — https://simplesoundbank.com/soundfonts/kalimba/
+- Rock Organ — https://simplesoundbank.com/soundfonts/rock-organ/
+- Church Organ — https://simplesoundbank.com/soundfonts/church-organ/
+- Lately Bass — https://simplesoundbank.com/soundfonts/lately-bass/
+- Synth Percussion — https://simplesoundbank.com/soundfonts/synth-percussion/
 
 Users may also import SF2 files from other sources. The user is responsible for ensuring that they have the right to use and distribute any imported SoundFont.
