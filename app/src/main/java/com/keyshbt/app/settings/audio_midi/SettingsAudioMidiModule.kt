@@ -46,6 +46,10 @@ fun SettingsAudioMidiModule(
         }
     }
 
+    DisposableEffect(Unit) {
+        onDispose { MidiLearnState.cancel() }
+    }
+
     // Observa hot-plug de MIDI e atualiza placas de áudio conhecidas sem derrubar seleção
     DisposableEffect(ctx, onAudioDeviceSelected) {
         AudioDeviceRouter.rememberKnownDevices(ctx, audioDevices)
