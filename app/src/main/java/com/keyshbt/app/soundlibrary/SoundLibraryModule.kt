@@ -54,7 +54,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import com.keyshbt.app.piano.AudioEngineAdapter
@@ -189,7 +188,7 @@ fun SoundLibraryModule(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(onClick = { showStore = !showStore }) {
-                            Text(if (showStore) "FECHAR STORE" else "BAIXAR TIMBRES")
+                            Text(if (showStore) "FECHAR LOJA" else "ABRIR LOJA")
                         }
                         Button(
                             onClick = { importLauncher.launch(arrayOf("application/octet-stream", "audio/x-soundfont", "*/*")) },
@@ -320,37 +319,7 @@ fun SoundLibraryModule(
                     }
                 }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE) {
-                Text("Versão do visor", style = MaterialTheme.typography.labelLarge)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(LibraryDisplayMode.entries) { _, mode ->
-                    FilterChip(
-                        selected = displayMode == mode,
-                        onClick = {
-                            displayMode = mode
-                            SoundLibraryCatalogStore.saveMode(ctx, mode)
-                        },
-                        label = { Text(mode.label, maxLines = 1) }
-                    )
-                }
-            }
-        }
 
-        // Temas globais do aplicativo
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Tema global do app", style = MaterialTheme.typography.labelLarge)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(AppThemeId.entries) { _, theme ->
-                    FilterChip(
-                        selected = selectedTheme == theme,
-                        onClick = { onThemeChange(theme) },
-                        label = { Text(theme.label, maxLines = 1) }
-                    )
-                }
-                }
-            }
-        }
 
 
     }
@@ -363,7 +332,6 @@ private fun WorkstationOledView(
     onActivate: (LibrarySoundItem) -> Unit
 ,
     onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
-    val expandedSf2Ids = remember { mutableStateListOf<String>() }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
             val isActive = item.id == activeId
@@ -405,81 +373,7 @@ private fun WorkstationOledView(
                 }
             }
         
-            val isSf2 = item.filePath.endsWith(".sf2", ignoreCase = true)
-            val isExpanded = expandedSf2Ids.contains(item.id)
-            if (isSf2) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF132238))
-                        .clickable {
-                            if (isExpanded) expandedSf2Ids.remove(item.id)
-                            else expandedSf2Ids.add(item.id)
-                        }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = if (isExpanded) "Ocultar presets do SF2 ▲" else "Abrir presets do SF2 ▼",
-                        color = Color(0xFF7DD3FC),
-                        fontSize = 11.sp
-                    )
-                }
-                AnimatedVisibility(visible = isExpanded) {
-                    val slotIdx = 0
-                    val count = runCatching { AudioEngineAdapter.getPresetCount(slotIdx) }.getOrDefault(0)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF0C1524))
-                            .padding(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (count <= 0) {
-                            Text(
-                                text = "Carregue o SF2 no slot para listar presets.",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 11.sp
-                            )
-                        } else {
-                            for (pIdx in 0 until count) {
-                                val raw = runCatching { AudioEngineAdapter.getPresetName(slotIdx, pIdx) }
-                                    .getOrDefault("")
-                                    .trim()
-                                val label = if (raw.isNotEmpty()) raw else "Preset ${pIdx + 1}"
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(Color(0xFF17253B))
-                                        .clickable {
-                                            runCatching {
-                                                AudioEngineAdapter.syncSlotSoundFont(
-                                                    slotIndex = slotIdx,
-                                                    localPath = item.filePath,
-                                                    presetIndex = pIdx,
-                                                    fallback = PianoAudioPlayer()
-                                                )
-                                            }
-                                            onActivate(item.copy(name = "${item.name} • [$pIdx] $label"))
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        text = "[${pIdx.toString().padStart(3, '0')}] $label",
-                                        color = Color.White,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+
 }
     }
 }
