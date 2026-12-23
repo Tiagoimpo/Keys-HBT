@@ -140,7 +140,7 @@ jobs:
                       raise SystemExit(f"16 KB alignment failed: {library} ({alignment:#x})")
               print(f"16 KB aligned: {library}")
           PY
-          zipalign -c -P 16 -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
