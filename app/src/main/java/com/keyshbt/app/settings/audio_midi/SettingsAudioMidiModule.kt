@@ -23,6 +23,7 @@ fun SettingsAudioMidiModule(
     onConfigChange: (AudioMidiConfig) -> Unit,
     midiConnectionStatus: String = "MIDI: aguardando teclado",
     onMidiDeviceSelected: (String?) -> Unit = {},
+    onAudioDeviceSelected: (Int?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -135,6 +136,7 @@ fun SettingsAudioMidiModule(
                     selectedAudioKey = dev.stableKey
                     AudioDeviceRouter.saveSelectedKey(ctx, dev.stableKey)
                     AudioDeviceRouter.rememberKnownDevices(ctx, listOf(dev))
+                    onAudioDeviceSelected(dev.id)
                 }
             ) {
                 Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
