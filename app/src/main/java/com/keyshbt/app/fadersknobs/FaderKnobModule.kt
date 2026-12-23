@@ -105,7 +105,7 @@ fun FaderKnobModule(
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.Stretch
+            verticalAlignment = Alignment.CenterVertically
         ) {
             slots.take(8).forEachIndexed { idx, slot ->
                 val active = slot.id == activeSlotId
