@@ -96,6 +96,7 @@ fun SoundLibraryModule(
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
         SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
+        SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, item.name)
         syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
         statusText = "Carregando ${item.name} na PART ${destinationSlot + 1}..."
         scope.launch {
@@ -108,6 +109,10 @@ fun SoundLibraryModule(
                         fallback = PianoAudioPlayer()
                     )
                 }.getOrDefault(false)
+            }
+            if (loaded) {
+                val presetName = AudioEngineAdapter.getPresetName(destinationSlot, 0).ifBlank { item.name }
+                SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, presetName)
             }
             onSoundActivated(item)
             statusText = if (loaded) {
