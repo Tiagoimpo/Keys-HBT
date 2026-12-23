@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(Unit) {
+                MidiHardwareBridge.restoreActiveSlot(this@MainActivity)
                 val audioReady = withContext(Dispatchers.IO) {
                     val preferredOutput = AudioDeviceRouter.resolvePreferredDevice(
                         this@MainActivity,
@@ -266,7 +267,7 @@ class MainActivity : ComponentActivity() {
                             onOpenSoundLibrary = { libraryTargetSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7); soundLibraryOpen = true },
                             onOpenSoundLibraryForSlot = { slot ->
                                 libraryTargetSlot = slot.coerceIn(0, 7)
-                                MidiHardwareBridge.setActiveSlot(libraryTargetSlot)
+                                MidiHardwareBridge.setActiveSlot(this@MainActivity, libraryTargetSlot)
                                 soundLibraryOpen = true
                             },
                             onActiveSlotChanged = { MidiHardwareBridge.setActiveSlot(it) },
