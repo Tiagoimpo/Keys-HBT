@@ -82,6 +82,9 @@ fun SoundLibraryModule(
     var showStore by remember { mutableStateOf(false) }
     var targetSlot by remember(initialTargetSlot) { mutableStateOf(initialTargetSlot.coerceIn(0, 7)) }
     var searchQuery by remember { mutableStateOf("") }
+    var favoriteIds by remember { mutableStateOf(SoundLibraryCatalogStore.loadFavoriteIds(ctx)) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf("TODOS") }
     var showLicenses by remember { mutableStateOf(false) }
     val thirdPartyNotices = remember {
         runCatching {
@@ -147,6 +150,14 @@ fun SoundLibraryModule(
 
     val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
     val accent = libraryTheme.accent
+    val categories = remember(items) { listOf("TODOS") + items.map { TimbreVisuals.resolve(it.name).tag }.distinct().sorted() }
+    LaunchedEffect(categories) {
+        if (selectedCategory !in categories) selectedCategory = "TODOS"
+    }
+    fun toggleFavorite(item: LibrarySoundItem) {
+        favoriteIds = if (item.id in favoriteIds) favoriteIds - item.id else favoriteIds + item.id
+        SoundLibraryCatalogStore.saveFavoriteIds(ctx, favoriteIds)
+    }
 
     Column(
         modifier = modifier
@@ -320,6 +331,23 @@ fun SoundLibraryModule(
 
         OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Buscar timbre instalado") }, placeholder = { Text("Ex.: piano, organ, strings...") })
 
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item {
+                FilterChip(
+                    selected = favoritesOnly,
+                    onClick = { favoritesOnly = !favoritesOnly },
+                    label = { Text("★ FAVORITOS") }
+                )
+            }
+            itemsIndexed(categories) { _, category ->
+                FilterChip(
+                    selected = !favoritesOnly && selectedCategory == category,
+                    onClick = { selectedCategory = category; favoritesOnly = false },
+                    label = { Text(category) }
+                )
+            }
+        }
+
         AnimatedVisibility(visible = showStore) {
             Surface(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
@@ -372,22 +400,27 @@ fun SoundLibraryModule(
         // Seletor de versão do visor (3 estilos inspirados em teclados/synths/mesas)
         // Área principal de sons salvos (muda conforme a versão escolhida)
                 Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                    val visibleItems = items.filter { it.name.contains(searchQuery, ignoreCase = true) || it.fileName.contains(searchQuery, ignoreCase = true) }
-                    if (items.isEmpty()) {
+                    val visibleItems = items.filter { item ->
+                        val matchesSearch = item.name.contains(searchQuery, ignoreCase = true) || item.fileName.contains(searchQuery, ignoreCase = true)
+                        val matchesCategory = selectedCategory == "TODOS" || TimbreVisuals.resolve(item.name).tag == selectedCategory
+                        val matchesFavorite = !favoritesOnly || item.id in favoriteIds
+                        matchesSearch && matchesCategory && matchesFavorite
+                    }
+                    if (visibleItems.isEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
-                                Text("Baixe um timbre na Store ou importe um arquivo SF2 para começar.")
+                                Text(if (items.isEmpty()) "Baixe um timbre na Store ou importe um arquivo SF2 para começar." else "Nenhum timbre encontrado com esses filtros.")
                             }
                         }
                     } else {
                         when (displayMode) {
-                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
-                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
-                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
+                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
+                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
+                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
                         }
                     }
                 }
@@ -402,9 +435,11 @@ fun SoundLibraryModule(
 private fun WorkstationOledView(
     items: List<LibrarySoundItem>,
     activeId: String,
-    onActivate: (LibrarySoundItem) -> Unit
-,
-    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
+    favoriteIds: Set<String>,
+    onActivate: (LibrarySoundItem) -> Unit,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit,
+    onToggleFavorite: (LibrarySoundItem) -> Unit
+) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
             val isActive = item.id == activeId
@@ -437,6 +472,9 @@ private fun WorkstationOledView(
                         StylishTimbreLabel(name = item.name, accent = color, badgeSize = 32.dp)
                         Text("${item.format} • ${item.fileName}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    TextButton(onClick = { onToggleFavorite(item) }) {
+                        Text(if (item.id in favoriteIds) "★" else "☆", color = color)
+                    }
                     Text(
                         text = if (isActive) "SELECIONADO" else "TOQUE 2X",
                         style = MaterialTheme.typography.labelMedium,
@@ -455,9 +493,11 @@ private fun WorkstationOledView(
 private fun SynthMatrixView(
     items: List<LibrarySoundItem>,
     activeId: String,
-    onActivate: (LibrarySoundItem) -> Unit
-,
-    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
+    favoriteIds: Set<String>,
+    onActivate: (LibrarySoundItem) -> Unit,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit,
+    onToggleFavorite: (LibrarySoundItem) -> Unit
+) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -481,7 +521,12 @@ private fun SynthMatrixView(
                 ) {
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("P${idx + 1}", color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                        Text(item.format, color = Color.White.copy(0.75f), style = MaterialTheme.typography.labelSmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.format, color = Color.White.copy(0.75f), style = MaterialTheme.typography.labelSmall)
+                            TextButton(onClick = { onToggleFavorite(item) }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) {
+                                Text(if (item.id in favoriteIds) "★" else "☆", color = color)
+                            }
+                        }
                     }
                     StylishTimbreLabel(name = item.name, accent = color, badgeSize = 28.dp)
                 }
@@ -494,9 +539,11 @@ private fun SynthMatrixView(
 private fun MixerOledView(
     items: List<LibrarySoundItem>,
     activeId: String,
-    onActivate: (LibrarySoundItem) -> Unit
-,
-    onSoundDoubleTap: (LibrarySoundItem) -> Unit = {}) {
+    favoriteIds: Set<String>,
+    onActivate: (LibrarySoundItem) -> Unit,
+    onSoundDoubleTap: (LibrarySoundItem) -> Unit,
+    onToggleFavorite: (LibrarySoundItem) -> Unit
+) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
         itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
             val isActive = item.id == activeId
@@ -533,7 +580,13 @@ private fun MixerOledView(
                                 .background(color.copy(alpha = if (isActive) 0.9f else 0.4f))
                         )
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) { TimbreIconBadge(name = item.name, accent = color, size = 30.dp); Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium) }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        TimbreIconBadge(name = item.name, accent = color, size = 30.dp)
+                        Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                        TextButton(onClick = { onToggleFavorite(item) }, contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp)) {
+                            Text(if (item.id in favoriteIds) "★ FAVORITO" else "☆ FAVORITAR", color = color)
+                        }
+                    }
                 }
             }
         }
