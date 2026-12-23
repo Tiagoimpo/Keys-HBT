@@ -132,6 +132,74 @@
 .shell.fader-only #faderArea .channels{width:100%}
 @media(max-width:760px){.shell.fader-only #faderArea{padding:8px 6px 14px}.shell.fader-only #faderArea .channels{overflow-x:auto;display:flex}.shell.fader-only #faderArea .channel{flex:0 0 164px}}
 
+
+/* CONTROLES COMPACTOS: telas Timbres, FX/EQ e Engine (FADER preservado) */
+.rotary-source{display:none!important}
+.rotary-ui{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.rotary-dial{--knob-angle:0deg;--knob-fill:135deg;width:42px;height:42px;position:relative;border-radius:50%;border:1px solid #62666d;background:conic-gradient(from 225deg,var(--accent) 0deg,var(--accent) var(--knob-fill),#45484e var(--knob-fill) 270deg,transparent 270deg);box-shadow:0 3px 7px #000a,inset 0 1px 2px #ffffff24;touch-action:none}
+.rotary-dial:before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#666b73,#292c32 56%,#111317 100%);border:1px solid #858990;box-shadow:inset 0 2px 5px #000a}
+.rotary-dial:after{content:"";position:absolute;left:calc(50% - 1px);top:7px;width:2px;height:10px;border-radius:2px;background:#fff;box-shadow:0 0 5px var(--accent2);transform-origin:1px 14px;transform:rotate(var(--knob-angle))}
+.rotary-value{font-size:9px;line-height:1.1;font-weight:900;color:var(--accent2);font-variant-numeric:tabular-nums;min-height:10px}
+.knob .rotary-ui{margin:0 auto}
+.part-knob .rotary-ui{width:100%}
+.part-knob .rotary-dial{width:38px;height:38px}
+.part-knob .rotary-dial:after{top:6px;height:9px}
+.sound-control-area{margin-top:5px;padding:7px}
+.sound-control-area .area-head{margin-bottom:6px;padding-bottom:5px}
+.sound-control-area .module{padding:7px 6px;border-top-width:3px}
+.sound-control-area .module-head{margin-bottom:6px}
+.sound-control-area .module-head b{font-size:10px;letter-spacing:1px}
+.sound-control-area .screenbox{padding:6px;margin-bottom:6px}
+.sound-control-area .screenbox strong{font-size:12px}
+.sound-control-area .row{margin:4px 0}
+.sound-control-area .switches{gap:4px;margin-top:6px}
+.sound-control-area .switches .btn{padding:6px 3px;font-size:8px}
+.sound-control-area .knobs{gap:4px}
+.sound-control-area .knob label{font-size:7px;margin-bottom:2px}
+.sound-control-area .knob .rotary-dial{width:32px;height:32px}
+.sound-control-area .knob .rotary-dial:after{top:5px;height:8px;transform-origin:1px 12px}
+.sound-control-area .part-control-panel{margin-top:6px;padding:7px}
+.sound-control-area .part-control-panel .mix-head{margin-bottom:6px}
+.sound-control-area .part-knobs{gap:5px}
+.sound-control-area .part-knob{padding:5px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.sound-control-area .part-knob label{font-size:7px;margin:0;text-align:center;white-space:nowrap}
+#fxArea{gap:7px;margin-top:5px}
+#fxArea .module{padding:9px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:5px}
+#fxArea .module-head{grid-column:1/-1;margin:0 0 3px}
+#fxArea .module>label{font-size:8px;text-align:center}
+#fxArea .rotary-ui{grid-row:auto}
+#engineArea{margin-top:5px;padding:9px}
+#engineArea .stage-heading{margin:0 0 7px;padding:8px;font-size:10px}
+#engineArea #engineCard{padding:9px;display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+#engineArea .module-head{margin:0}
+#engineArea #telemetry{font-size:10px}
+#engineArea #engineCard button{padding:7px 9px}
+@media(max-width:760px){
+ .rotary-dial{width:36px;height:36px}
+ .sound-control-area{padding:5px}
+ .sound-control-area .sections{gap:4px}
+ .sound-control-area .module{padding:5px 3px}
+ .sound-control-area .module-head b{font-size:9px}
+ .sound-control-area .tag{font-size:7px}
+ .sound-control-area .screenbox strong{font-size:10px}
+ .sound-control-area .knobs{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ .sound-control-area .knob .rotary-dial{width:29px;height:29px}
+ .sound-control-area .part-knobs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .sound-control-area .part-knob{padding:4px 1px}
+ .sound-control-area .part-knob .rotary-dial{width:31px;height:31px}
+ #fxArea{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #fxArea .module{padding:6px 4px;gap:3px}
+ #fxArea .rotary-dial{width:34px;height:34px}
+ #engineArea #engineCard{grid-template-columns:1fr auto;gap:6px}
+ #engineArea #engineCard .module-head{grid-column:1/-1}
+ #engineArea #telemetry{grid-column:1/-1}
+}
+@media(max-width:380px){
+ .sound-control-area .area-head .tag{font-size:6px}
+ .sound-control-area .module-head b{font-size:8px}
+ .sound-control-area .switches .btn{font-size:7px}
+ .rotary-value{font-size:8px}
+}
 </style></head><body><main class="shell">
 <header class="header"><div class="brand"><div class="logo">KH</div><div><b>KEYS HBT</b><small>STAGE PERFORMANCE SYSTEM</small></div></div><div class="head-actions"><button class="btn" onclick="call('openSoundLibrary')">SOUNDS ↓</button><button class="btn" onclick="call('openSettings')">⚙ CONFIG</button><button class="btn" onclick="openThemes()">TEMAS</button><button class="btn hot" id="screenBtn" onclick="switchScreen()">KEYBOARD ↗</button></div></header>
 <div id="mainScreen" class="screen show">
@@ -200,13 +268,44 @@ function build(){
   root.appendChild(d);
  });
 }
+
+function mountRotaryControls(root=document){
+ const selector='#soundArea input[type="range"],#fxArea input[type="range"],#engineArea input[type="range"],#partKnobs input[type="range"]';
+ root.querySelectorAll(selector).forEach(input=>{
+  if(input.dataset.rotaryReady==="1")return;
+  input.dataset.rotaryReady="1";
+  input.classList.add("rotary-source");
+  const min=Number(input.min||0),max=Number(input.max||100),step=Number(input.step||1);
+  const ui=document.createElement("div");ui.className="rotary-ui";ui.setAttribute("role","group");
+  const dial=document.createElement("div");dial.className="rotary-dial";dial.setAttribute("role","slider");dial.tabIndex=0;
+  const value=document.createElement("span");value.className="rotary-value";
+  const label=input.parentElement.querySelector("label")?.textContent?.trim()||input.parentElement.previousElementSibling?.textContent?.trim()||"Controle";
+  dial.setAttribute("aria-label",label);
+  const format=v=>min<0?((v>0?"+":"")+v+" dB"):(Math.round(v)+"%");
+  const render=()=>{
+   const v=Number(input.value),ratio=max===min?0:(v-min)/(max-min),angle=-135+ratio*270;
+   dial.style.setProperty("--knob-angle",angle+"deg");
+   dial.style.setProperty("--knob-fill",(ratio*270)+"deg");
+   dial.setAttribute("aria-valuemin",String(min));dial.setAttribute("aria-valuemax",String(max));dial.setAttribute("aria-valuenow",String(v));
+   value.textContent=format(v);
+  };
+  const set=v=>{const bounded=Math.max(min,Math.min(max,v));input.value=String(Math.round(bounded/step)*step);input.dispatchEvent(new Event("input",{bubbles:true}));render()};
+  let startY=0,startValue=0;
+  dial.addEventListener("pointerdown",e=>{e.preventDefault();startY=e.clientY;startValue=Number(input.value);dial.setPointerCapture(e.pointerId)});
+  dial.addEventListener("pointermove",e=>{if(dial.hasPointerCapture(e.pointerId)){e.preventDefault();set(startValue+(startY-e.clientY)*(max-min)/150)}});
+  dial.addEventListener("keydown",e=>{if(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft","Home","End"].includes(e.key)){e.preventDefault();if(e.key==="Home")set(min);else if(e.key==="End")set(max);else set(Number(input.value)+(["ArrowUp","ArrowRight"].includes(e.key)?step:-step))}});
+  input.addEventListener("input",render);
+  ui.append(dial,value);input.insertAdjacentElement("afterend",ui);render();
+ });
+}
+
 function choose(i){let count=0;try{count=Number(B().getPresetCount(i))||0}catch(e){}if(count<1){alert('Nenhum preset SF2 carregado nesta parte. Importe/ative um arquivo SF2 na Livraria de Sons primeiro.');return}let lines=[];for(let p=0;p<count;p++){let n='';try{n=B().getPresetName(i,p)||''}catch(e){}lines.push(p+': '+(n.trim()||('Preset '+(p+1))))}let raw=prompt('Escolha o preset SF2 para '+['PIANO','SYNTH','ORGAN'][i]+'\\n'+lines.join('\\n'),'0');if(raw===null)return;let idx=Number(raw);if(!Number.isInteger(idx)||idx<0||idx>=count){alert('Número de preset inválido.');return}let ok=false;try{ok=!!B().selectPreset(i,idx)}catch(e){}if(ok){document.getElementById(['pianoName','synthName','organName'][i]).textContent=lines[idx].split(': ').slice(1).join(': ');select(i)}else alert('Não foi possível selecionar esse preset. Confira se o SF2 está carregado nessa parte.')}
 function select(i){selected=Math.max(0,Math.min(7,Number(i)||0));localStorage.setItem('kh-active-slot',String(selected));call('setActiveSlot',selected);document.querySelectorAll('.channel').forEach((x,n)=>x.classList.toggle('sel',n===selected));document.getElementById('keyPart').textContent='PART '+String(selected+1).padStart(2,'0')+' SELECTED';buildPartKnobs()}
 function selectPart(){let n=prompt('Selecione a parte de 1 a 8',String(selected+1));if(n&&Number(n)>=1&&Number(n)<=8)select(Number(n)-1)}
 const defaultSlotParams=()=>({cutoff:1,resonance:0,attack:0,release:0,reverbSend:.15,chorusSend:.05,pan:0,expression:1});
 const slotParams=(()=>{try{let saved=JSON.parse(localStorage.getItem('kh-slot-params')||'[]');return Array.from({length:8},(_,i)=>({...defaultSlotParams(),...(saved[i]||{})}))}catch(e){return Array.from({length:8},defaultSlotParams)}})();
 const knobDefs=[['CUTOFF','cutoff'],['RESONANCE','resonance'],['ATTACK','attack'],['RELEASE','release'],['REVERB SEND','reverbSend'],['CHORUS SEND','chorusSend'],['PAN','pan'],['EXPRESSION','expression']];
-function buildPartKnobs(){let root=document.getElementById('partKnobs');if(!root)return;root.innerHTML='';document.getElementById('partControlTitle').textContent='PART '+String(selected+1).padStart(2,'0')+' · '+partNames[selected]+' · CONTROLES';knobDefs.forEach(([label,key])=>{let pan=key==='pan',value=slotParams[selected][key],raw=pan?value*100:(key==='cutoff'?(value-.05)/.95*100:value*100);let card=document.createElement('div');card.className='part-knob';card.innerHTML='<label>'+label+'</label><input type="range" min="'+(pan?-100:0)+'" max="100" step="1" value="'+Math.round(raw)+'"><strong>'+ (pan?Math.round(value*100)+'%':Math.round(raw)+'%')+'</strong>';let input=card.querySelector('input'),display=card.querySelector('strong');input.setAttribute('aria-label',label+' da PART '+(selected+1));input.oninput=()=>{updateParam(selected,key,input.value);let n=Number(input.value);display.textContent=n+'%'};root.appendChild(card)})}
+function buildPartKnobs(){let root=document.getElementById('partKnobs');if(!root)return;root.innerHTML='';document.getElementById('partControlTitle').textContent='PART '+String(selected+1).padStart(2,'0')+' · '+partNames[selected]+' · CONTROLES';knobDefs.forEach(([label,key])=>{let pan=key==='pan',value=slotParams[selected][key],raw=pan?value*100:(key==='cutoff'?(value-.05)/.95*100:value*100);let card=document.createElement('div');card.className='part-knob';card.innerHTML='<label>'+label+'</label><input type="range" min="'+(pan?-100:0)+'" max="100" step="1" value="'+Math.round(raw)+'"><strong>'+ (pan?Math.round(value*100)+'%':Math.round(raw)+'%')+'</strong>';let input=card.querySelector('input'),display=card.querySelector('strong');input.setAttribute('aria-label',label+' da PART '+(selected+1));input.oninput=()=>{updateParam(selected,key,input.value);let n=Number(input.value);display.textContent=n+'%'};root.appendChild(card)});mountRotaryControls(root)}
 function updateParam(slot,key,raw){if(slot<0||slot>7)return;let n=Number(raw)/100;if(key==='pan'){slotParams[slot].pan=n;call('setSlotPan',slot,n)}else if(key==='expression'){slotParams[slot].expression=n;call('setSlotExpression',slot,n)}else{let v=key==='cutoff'?.05+n*.95:n;slotParams[slot][key]=v;let p=slotParams[slot];call('setSlotParams',slot,p.cutoff,p.resonance,p.attack,p.release,p.reverbSend,p.chorusSend,0,0)}localStorage.setItem('kh-slot-params',JSON.stringify(slotParams))}
 function applyAllSlotParams(){slotParams.forEach((p,i)=>{call('setSlotParams',i,p.cutoff,p.resonance,p.attack,p.release,p.reverbSend,p.chorusSend,0,0);call('setSlotPan',i,p.pan);call('setSlotExpression',i,p.expression);call('setSlotVolume',i,partFaders[i]);call('setSlotEnabled',i,!muted[i]);call('setSlotSolo',i,!!solos[i])})}
 function volume(i,v){partFaders[i]=Number(v)/100;localStorage.setItem('kh-faders',JSON.stringify(partFaders));document.getElementById(['pianoVal','synthVal','organVal'][i]).textContent=v+'%';call('setSlotVolume',i,partFaders[i])}
@@ -224,5 +323,5 @@ function buildKeys(){let root=document.getElementById('keyboard');root.innerHTML
 function bind(e,n){e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-label','Nota MIDI '+n+'. Toque duas vezes ou pressione Enter para tocar.');let down=x=>{x.preventDefault();e.classList.add('down');call('noteOn',selected,n,100)},up=x=>{x.preventDefault();e.classList.remove('down');if(!sustain)call('noteOff',selected,n)};e.onpointerdown=down;e.onkeydown=x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();down(x)}};e.onkeyup=x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();up(x)}};['pointerup','pointercancel','pointerleave'].forEach(k=>e.addEventListener(k,up))}
 function updateSoundFinder(){let input=document.getElementById("soundFinder"),box=document.getElementById("finderResults");if(!input||!box)return;let q=input.value.trim().toLocaleLowerCase("pt-BR");box.innerHTML="";if(!q){box.classList.remove("open");return}let matches=partNames.map((name,i)=>({name,i})).filter(x=>("part "+String(x.i+1).padStart(2,"0")+" "+x.name).toLocaleLowerCase("pt-BR").includes(q));if(!matches.length){let empty=document.createElement("div");empty.textContent="Nenhum timbre/parte encontrado nos 8 canais.";empty.style.cssText="padding:10px;color:#aaa;font-size:11px";box.appendChild(empty)}else matches.forEach(x=>{let b=document.createElement("button");b.type="button";b.textContent="PART "+String(x.i+1).padStart(2,"0")+" · "+x.name;b.onclick=()=>{select(x.i);box.classList.remove("open");input.value="";showStageSection("timbres");call("openSoundLibraryForSlot",x.i)};box.appendChild(b)});box.classList.add("open")}
 const finder=document.getElementById("soundFinder");finder.addEventListener("input",updateSoundFinder);finder.addEventListener("keydown",e=>{if(e.key==="Enter"){let first=document.querySelector("#finderResults button");if(first)first.click()}if(e.key==="Escape"){document.getElementById("finderResults").classList.remove("open")}});document.addEventListener("click",e=>{if(!e.target.closest(".sound-finder"))document.getElementById("finderResults").classList.remove("open")});
-document.querySelectorAll('input[type=range]').forEach((el,i)=>{if(!el.hasAttribute('aria-label')){let label=el.closest('.module')?.querySelector('.module-head b')?.textContent||'Controle';el.setAttribute('aria-label',label+' controle '+(i+1));}});try{let savedPart=Number(B().getActiveSlot());if(savedPart>=0&&savedPart<8)selected=savedPart}catch(e){}applyTheme(theme);build();initMasterTouch();buildKeys();refreshSlotDisplays();select(selected);showStageSection("fader");applyAllSlotParams();readTelemetry();setInterval(()=>{readTelemetry();refreshSlotDisplays()},2000);
+document.querySelectorAll('input[type=range]').forEach((el,i)=>{if(!el.hasAttribute('aria-label')){let label=el.closest('.module')?.querySelector('.module-head b')?.textContent||'Controle';el.setAttribute('aria-label',label+' controle '+(i+1));}});try{let savedPart=Number(B().getActiveSlot());if(savedPart>=0&&savedPart<8)selected=savedPart}catch(e){}applyTheme(theme);build();mountRotaryControls();initMasterTouch();buildKeys();refreshSlotDisplays();select(selected);showStageSection("fader");applyAllSlotParams();readTelemetry();setInterval(()=>{readTelemetry();refreshSlotDisplays()},2000);
 </script></body></html>
