@@ -236,21 +236,48 @@ function showStageSection(name){const ids={timbres:"soundArea",fader:"faderArea"
 function switchScreen(){screen=1-screen;document.getElementById('mainScreen').classList.toggle('show',screen===0);document.getElementById('keyboardScreen').classList.toggle('show',screen===1);document.getElementById('screenBtn').textContent=screen?'MAIN STAGE ↗':'KEYBOARD ↗';document.querySelector('.shell')?.classList.toggle('fader-only',screen===0)}
 const B=()=>window.TMBridge;function call(n,...a){try{if(B()&&typeof B()[n]==='function')B()[n](...a)}catch(e){}}
 let lastEngineState=null,lastMidiAnnouncement='';function announce(message){const live=document.getElementById('accessibilityAnnouncer');if(live)live.textContent=message;}
-const instrumentPhotos=[
-'https://www.chamberlainpianos.co.uk/cdn/shop/files/IK-2ND9882_10.jpg?v=1734972508',
-'https://interlude-cdn-blob-prod.azureedge.net/interlude-blob-storage-prod/2024/09/fab655c7cb68314c8e567daa9db84cdca5b4cf69.jpg',
-'https://cdn.prod.website-files.com/61d70fb00941055521501bbb/622ba0ee418591c57e2fc097_op42a.jpg',
-'https://soundgas.com/cdn/shop/files/Prophet-5-Solo-scaled.jpg?v=1707853872&width=1200',
-'https://www.chicagomusicexchange.com/cdn/shop/products/rhodes-keyboards-and-synths-electric-pianos-rhodes-73-key-stage-piano-mark-i-1974-4664118-17216310542471.jpg?v=1646978519&width=1000',
-'https://lebensmusik.ch/cdn/shop/collections/gerome-bruneau-RPmWEtZLh7U-unsplash_058db6ab-79ec-45ac-95e1-6cb8a2ea6a62.jpg?v=1703759476',
-'https://schoolofmusic.ucla.edu/app/uploads/2018/09/chorale.jpg',
-'https://images.rawpixel.com/image_social_square/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI2LTAzL3NyLWltYWdlLTIwMDMyNi1oaTktcy02MDRfMS5qcGc.jpg'
-];
+const instrumentPhotos={
+ piano:'https://www.chamberlainpianos.co.uk/cdn/shop/files/IK-2ND9882_10.jpg?v=1734972508',
+ epiano:'https://www.chicagomusicexchange.com/cdn/shop/products/rhodes-keyboards-and-synths-electric-pianos-rhodes-73-key-stage-piano-mark-i-1974-4664118-17216310542471.jpg?v=1646978519&width=1000',
+ strings:'https://interlude-cdn-blob-prod.azureedge.net/interlude-blob-storage-prod/2024/09/fab655c7cb68314c8e567daa9db84cdca5b4cf69.jpg',
+ organ:'https://cdn.prod.website-files.com/61d70fb00941055521501bbb/622ba0ee418591c57e2fc097_op42a.jpg',
+ synth:'https://soundgas.com/cdn/shop/files/Prophet-5-Solo-scaled.jpg?v=1707853872&width=1200',
+ brass:'https://8dio.com/cdn/shop/products/CollectionBanner_d04e7433-aab9-452b-b982-1e48699cb1b3.jpg?v=1681247475',
+ choir:'https://schoolofmusic.ucla.edu/app/uploads/2018/09/chorale.jpg',
+ guitar:'https://images.rawpixel.com/image_social_square/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI2LTAzL3NyLWltYWdlLTIwMDMyNi1oaTktcy02MDRfMS5qcGc.jpg',
+ bass:'https://www.jvimusic.vn/_next/image?q=75&url=%2Fimages%2Fcategories%2Fguitar-bass.png&w=1080',
+ drums:'https://res-cdn.tempolor.com/web_static_res/tempolor-guitar/images-product/slide-12.jpg.png?x-oss-process=image%2Fresize%2Cm_lfit%2Cs_500%2Fformat%2Cwebp',
+ sax:'https://europe.wessex-tubas.com/cdn/shop/articles/SAX200_0160-min.jpg?v=1738251653',
+ winds:'https://www.cultura.gob.ar/media/uploads/vientos.jpg',
+ percussion:'https://storage.googleapis.com/kurdishacademy-media/uploaded_media/uploads/gallery/8bd73701-1d9a-42a4-9257-909bf47e20e3.jpg',
+ accordion:'https://celticteachings.ca/assets/concertina-Pna1_Tiw.png',
+ world:'https://guitarsocialclub.com/_astro/cordes-hybrides-quand-la-guitare-rencontre-le-monde.0OOwVjSE_Z26tAQN.webp'
+};
+function instrumentCategory(name){
+ const n=String(name||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ if(/accordion|acordeon|sanfona|concertina|harmonica|gaita/.test(n))return 'accordion';
+ if(/drum|bateria|kit|toms|snare|kick|surdo/.test(n))return 'drums';
+ if(/percuss|conga|bongo|cajon|tambor|maraca|pandeiro|timbale|xylophone|marimba/.test(n))return 'percussion';
+ if(/sax|saxofone/.test(n))return 'sax';
+ if(/trumpet|trompete|trombone|tuba|horn|flugelhorn|brass|metais/.test(n))return 'brass';
+ if(/flute|flauta|clarinet|clarinete|oboe|obo[eé]|bassoon|fagote|recorder|flautim|piccolo|woodwind|sopro/.test(n))return 'winds';
+ if(/choir|chorus|vocal|voice|voz|coral|ahh|ooh|human/.test(n))return 'choir';
+ if(/violin|viola|cello|violoncelo|string|cordas|orchestra|ensemble|harp|harpa/.test(n))return 'strings';
+ if(/sitar|oud|banjo|mandolin|bandolim|ukulele|berimbau|charango|cavaquinho|koto|zither/.test(n))return 'world';
+ if(/bass|baixo|contrabaixo/.test(n))return 'bass';
+ if(/electric piano|e\.piano|epiano|rhodes|wurli|clav|clavinet|celesta|electric keys/.test(n))return 'epiano';
+ if(/organ|orgao|hammond|church|pipe/.test(n))return 'organ';
+ if(/synth|synthesizer|lead|pad|pluck|arp|analog|digital|electro|fx|effect|ambient|texture|saw|square|wave/.test(n))return 'synth';
+ if(/piano|grand|upright|acoustic keys|keyboard/.test(n))return 'piano';
+ if(/guitar|guitarra|violao|violão|nylon|steel|acoustic strum/.test(n))return 'guitar';
+ return 'synth';
+}
+function photoForTimbre(name){return instrumentPhotos[instrumentCategory(name)]||instrumentPhotos.synth;}
 function build(){
  let root=document.getElementById('channels');root.innerHTML='';
  names.forEach((n,i)=>{
   let d=document.createElement('div');d.className='channel'+(i===selected?' sel':'');
-  d.innerHTML='<b>FADER '+(i+1)+'</b><div class="mini-oled"><img class="timbre-photo" src="'+instrumentPhotos[i]+'" alt="Imagem de '+n+'" loading="lazy"><strong class="timbre-icon">'+partIcons[i]+'</strong><button type="button" class="timbre-name" aria-label="Abrir biblioteca da PART '+(i+1)+'">'+partNames[i]+'</button><small class="timbre-tag">'+partTags[i]+'</small></div><div class="vbox"><div class="level-meter"><i style="height:'+Math.round(partFaders[i]*100)+'%"></i></div><div class="touch-fader" role="slider" tabindex="0" aria-label="Volume da PART '+(i+1)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(partFaders[i]*100)+'"><div class="touch-fader-fill" style="height:'+Math.round(partFaders[i]*100)+'%"></div></div><div class="pan-control"><div class="pan-dial" role="slider" tabindex="0" aria-label="Panorama da PART '+(i+1)+'" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="'+Math.round(partPans[i]*100)+'"></div><small class="tag">PAN</small><span class="pan-readout">'+(partPans[i]===0?'CENTER':partPans[i]<0?'L '+Math.abs(Math.round(partPans[i]*100)):'R '+Math.round(partPans[i]*100))+'</span></div></div><div class="channel-readout">'+Math.round(partFaders[i]*100)+'%</div><div class="mini"><button type="button" aria-label="Mute">MUTE</button><button type="button" aria-label="Solo">SOLO</button></div>';
+  d.innerHTML='<b>FADER '+(i+1)+'</b><div class="mini-oled"><img class="timbre-photo" src="'+photoForTimbre(partNames[i])+'" alt="Imagem de '+n+'" loading="lazy"><strong class="timbre-icon">'+partIcons[i]+'</strong><button type="button" class="timbre-name" aria-label="Abrir biblioteca da PART '+(i+1)+'">'+partNames[i]+'</button><small class="timbre-tag">'+partTags[i]+'</small></div><div class="vbox"><div class="level-meter"><i style="height:'+Math.round(partFaders[i]*100)+'%"></i></div><div class="touch-fader" role="slider" tabindex="0" aria-label="Volume da PART '+(i+1)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(partFaders[i]*100)+'"><div class="touch-fader-fill" style="height:'+Math.round(partFaders[i]*100)+'%"></div></div><div class="pan-control"><div class="pan-dial" role="slider" tabindex="0" aria-label="Panorama da PART '+(i+1)+'" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="'+Math.round(partPans[i]*100)+'"></div><small class="tag">PAN</small><span class="pan-readout">'+(partPans[i]===0?'CENTER':partPans[i]<0?'L '+Math.abs(Math.round(partPans[i]*100)):'R '+Math.round(partPans[i]*100))+'</span></div></div><div class="channel-readout">'+Math.round(partFaders[i]*100)+'%</div><div class="mini"><button type="button" aria-label="Mute">MUTE</button><button type="button" aria-label="Solo">SOLO</button></div>';
   let soundName=d.querySelector('.timbre-name');soundName.setAttribute('aria-label','PART '+(i+1)+', timbre atual: '+partNames[i]+'. Abrir biblioteca de sons.');soundName.onclick=()=>{select(i);call('openSoundLibraryForSlot',i)};
   let photo=d.querySelector('.timbre-photo');photo.onerror=()=>{photo.style.display='none';d.querySelector('.mini-oled').style.background='linear-gradient(135deg,#18302d,#080d10)'};
   const track=d.querySelector('.touch-fader'),fill=d.querySelector('.touch-fader-fill'),meter=d.querySelector('.level-meter i'),read=d.querySelector('.channel-readout');
@@ -314,7 +341,7 @@ function initMasterTouch(){let track=document.getElementById('masterTouch');if(!
 function fx(t,v){call(t==='reverb'?'setReverb':'setChorus',Number(v)/100)}
 function eq(){call('setMasterEq',Number(document.getElementById('low').value),Number(document.getElementById('high').value))}
 function toggleLimiter(){limiterOn=!limiterOn;let b=document.getElementById('limiter');b.textContent='LIMITER '+(limiterOn?'ON':'OFF');b.classList.toggle('active',limiterOn);call('setLimiter',limiterOn)}
-function refreshSlotDisplays(){try{let data=JSON.parse(B().getSlotDisplayData()||'[]');data.forEach(s=>{if(s.slot>=0&&s.slot<8){partNames[s.slot]=s.name||'SEM TIMBRE';partIcons[s.slot]=s.icon||'🎵';partTags[s.slot]=s.tag||'VAZIO'}});document.querySelectorAll('.channel').forEach((el,i)=>{if(i<8){let icon=el.querySelector('.timbre-icon'),name=el.querySelector('.timbre-name'),tag=el.querySelector('.timbre-tag');if(icon)icon.textContent=partIcons[i];if(name)name.textContent=partNames[i];if(tag)tag.textContent=partTags[i]}});document.getElementById('pianoName').textContent=partIcons[0]+' '+partNames[0];document.getElementById('synthName').textContent=partIcons[1]+' '+partNames[1];document.getElementById('organName').textContent=partIcons[2]+' '+partNames[2];if(document.getElementById('partControlTitle'))document.getElementById('partControlTitle').textContent='PART '+String(selected+1).padStart(2,'0')+' · '+partNames[selected]+' · CONTROLES'}catch(e){}}
+function refreshSlotDisplays(){try{let data=JSON.parse(B().getSlotDisplayData()||'[]');data.forEach(s=>{if(s.slot>=0&&s.slot<8){partNames[s.slot]=s.name||'SEM TIMBRE';partIcons[s.slot]=s.icon||'🎵';partTags[s.slot]=s.tag||'VAZIO'}});document.querySelectorAll('.channel').forEach((el,i)=>{if(i<8){let icon=el.querySelector('.timbre-icon'),name=el.querySelector('.timbre-name'),tag=el.querySelector('.timbre-tag');if(icon)icon.textContent=partIcons[i];if(name)name.textContent=partNames[i];if(tag)tag.textContent=partTags[i];let photo=el.querySelector('.timbre-photo');if(photo){let nextPhoto=photoForTimbre(partNames[i]);if(photo.getAttribute('src')!==nextPhoto){photo.style.display='block';photo.src=nextPhoto}}}});document.getElementById('pianoName').textContent=partIcons[0]+' '+partNames[0];document.getElementById('synthName').textContent=partIcons[1]+' '+partNames[1];document.getElementById('organName').textContent=partIcons[2]+' '+partNames[2];if(document.getElementById('partControlTitle'))document.getElementById('partControlTitle').textContent='PART '+String(selected+1).padStart(2,'0')+' · '+partNames[selected]+' · CONTROLES'}catch(e){}}
 function readTelemetry(){try{let t=JSON.parse(B().getTelemetry());let engineState=!!t.running;let engineLabel=engineState?'AUDIO ON':'AUDIO OFF';document.getElementById('engineStatus').textContent='MOTOR: '+engineLabel;if(lastEngineState!==null&&lastEngineState!==engineState)announce(engineState?'Motor de áudio ligado.':'Atenção: motor de áudio desligado. O teclado pode ficar sem som.');lastEngineState=engineState;document.getElementById('telemetry').textContent=engineLabel+' · '+t.sr+' Hz · '+t.lat.toFixed(1)+' ms · CPU '+t.cpu.toFixed(1)+'%';document.getElementById('meterL').style.width=Math.min(100,t.pkL*100)+'%';document.getElementById('meterR').style.width=Math.min(100,t.pkR*100)+'%'}catch(e){document.getElementById('telemetry').textContent='Engine offline / aguardando'}try{let midi=B().getMidiStatus();document.getElementById('midiStatus').textContent='● '+midi;if(midi!==lastMidiAnnouncement){lastMidiAnnouncement=midi;announce('Estado MIDI: '+midi)}document.getElementById('updateStatus').textContent=B().getUpdateStatus();let externalSlot=Number(B().getActiveSlot());if(Number.isInteger(externalSlot)&&externalSlot>=0&&externalSlot<8&&externalSlot!==selected)select(externalSlot)}catch(e){}}
 function octave(d){oct=Math.max(-3,Math.min(3,oct+d));buildKeys()}
 function toggleSustain(){sustain=!sustain;call('setSustain',sustain);document.getElementById('sustain').textContent='SUSTAIN '+(sustain?'ON':'OFF');document.getElementById('sustain').classList.toggle('active',sustain)}
