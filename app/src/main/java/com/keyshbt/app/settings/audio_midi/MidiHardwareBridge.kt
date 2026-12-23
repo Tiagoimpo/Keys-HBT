@@ -139,9 +139,9 @@ object MidiHardwareBridge {
                         when (command) {
                             0x90 -> if (d2 > 0) {
                                 val velocity = (d2 / 127f).coerceIn(0.01f, 1f)
-                                mainHandler.post { onNoteOn(d1, velocity) }
-                            } else mainHandler.post { onNoteOff(d1) }
-                            0x80 -> mainHandler.post { onNoteOff(d1) }
+                                onNoteOn(d1, velocity)
+                            } else onNoteOff(d1)
+                            0x80 -> onNoteOff(d1)
                             0xB0 -> {
                                 if (d1 == 64) {
                                     val down = d2 >= 64
