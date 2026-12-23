@@ -12,7 +12,18 @@ Source code and Android build instructions:
 - https://github.com/FluidSynth/fluidsynth/blob/v2.6.4/doc/android/README.md
 - https://www.fluidsynth.org/wiki/BuildingForAndroid/
 
-The Android package also contains shared dependencies (FLAC, Ogg, Opus, libsndfile, Vorbis and Oboe). Each dependency remains subject to its own upstream license and copyright notices. The package and corresponding source projects are identified by the official FluidSynth Android build documentation.
+The Android package also contains shared dependencies. Their license texts are packaged under `app/src/main/assets/licenses/`:
+
+| Component | License notice |
+|---|---|
+| FLAC | Xiph BSD |
+| Ogg | Xiph BSD |
+| Opus | Xiph BSD |
+| libsndfile | LGPL-2.1 |
+| Vorbis / VorbisFile / VorbisEnc | Xiph BSD |
+| Oboe | Apache-2.0 |
+
+Each dependency remains subject to its own upstream license and copyright notices. Source projects: https://github.com/xiph/flac, https://github.com/xiph/ogg, https://github.com/xiph/opus, https://github.com/libsndfile/libsndfile, https://github.com/xiph/vorbis and https://github.com/google/oboe.
 
 ## Downloadable SoundFonts
 
