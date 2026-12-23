@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, Int>()
 
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
+        NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
         MidiControllerManager.load(this)
@@ -63,7 +64,13 @@ class MainActivity : ComponentActivity() {
             onSustain = { down ->
                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
             },
-            onStatus = onStatus,
+            onStatus = { status ->
+                if (status.contains("desconectado", ignoreCase = true) || status.contains("procurando", ignoreCase = true)) {
+                    midiNoteSlots.clear()
+                    NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+                }
+                onStatus(status)
+            },
             onControlChange = { channel, cc, value ->
                 if (!MidiLearnState.capture(channel, cc)) {
                     MidiControllerManager.handleIncomingCc(this, channel, cc, value)
