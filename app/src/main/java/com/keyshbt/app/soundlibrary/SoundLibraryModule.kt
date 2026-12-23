@@ -82,7 +82,7 @@ fun SoundLibraryModule(
     var isImporting by remember { mutableStateOf(false) }
     var showStore by remember { mutableStateOf(false) }
     var targetSlot by remember(initialTargetSlot) { mutableStateOf(initialTargetSlot.coerceIn(0, 7)) }
-    LaunchedEffect(targetSlot) { MidiHardwareBridge.setActiveSlot(targetSlot) }
+    LaunchedEffect(targetSlot) { MidiHardwareBridge.setActiveSlot(ctx, targetSlot) }
     var searchQuery by remember { mutableStateOf("") }
     var favoriteIds by remember { mutableStateOf(SoundLibraryCatalogStore.loadFavoriteIds(ctx)) }
     var favoritesOnly by remember { mutableStateOf(false) }
