@@ -135,8 +135,8 @@ body{overscroll-behavior:none}
 </script>
 <script>
 const safeStorage={
- getItem(k){try{return window.safeStorage.getItem(k)}catch(e){return null}},
- setItem(k,v){try{window.safeStorage.setItem(k,String(v))}catch(e){}}
+ getItem(k){try{return window.localStorage.getItem(k)}catch(e){return null}},
+ setItem(k,v){try{window.localStorage.setItem(k,String(v))}catch(e){}}
 };
 function safeJson(key,fallback){try{const raw=safeStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch(e){return fallback}}
 const names=['PIANO','E.PIANO','STRINGS','PAD','ORGAN','BRASS','SYNTH','USER'];let partNames=names.slice();let partIcons=Array(8).fill('🎵'),partTags=Array(8).fill('TIMBRE');let selected=Number(safeStorage.getItem('kh-active-slot')||0),limiterOn=true,sustain=false,oct=0,screen=0,muted=safeJson('kh-muted',[]),solos=safeJson('kh-solos',[]),theme=safeStorage.getItem('kh-theme')||'nord';
