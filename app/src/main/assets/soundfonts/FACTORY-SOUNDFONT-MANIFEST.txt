@@ -1,0 +1,13 @@
+# KEYS HBT — Factory SoundFont
+
+- Bank: GeneralUser GS 2.0.3
+- Author: S. Christian Collins
+- Format: SF2 / SoundFont 2
+- Contents: 261 instrument presets and 13 drum kits
+- Upstream source: https://github.com/mrbumpy409/GeneralUser-GS
+- Pinned revision: 684543d5e5efaef08d02be50dcda8d552478fa60
+- SHA-256: 9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe
+- License: GeneralUser GS License v2.0 (included as LICENSE-GeneralUser-GS.txt)
+
+The bank is included in APK builds by the GitHub Actions workflow. The app copies it
+to its private sound_library directory on first launch and can then use it offline.
