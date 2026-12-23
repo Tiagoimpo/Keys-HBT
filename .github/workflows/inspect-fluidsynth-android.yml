@@ -1,0 +1,45 @@
+name: Inspect FluidSynth Android package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-android-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download official FluidSynth 2.6.4 Android package
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.4/fluidsynth-v2.6.4-android24.zip \
+            -o fluidsynth-android.zip
+          mkdir fluidsynth-package
+          unzip -q fluidsynth-android.zip -d fluidsynth-package
+          echo "Package contents:"
+          find fluidsynth-package -maxdepth 5 -type f | sort | head -250
+
+      - name: Verify both application ABIs and shared libraries
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/fluidsynth-package"
+          for ABI in arm64-v8a armeabi-v7a; do
+            echo "Checking $ABI"
+            mapfile -t SYNTH_LIBS < <(find "$ROOT" -type f -path "*/$ABI/*" -name "libfluidsynth.so")
+            mapfile -t ASSET_LIBS < <(find "$ROOT" -type f -path "*/$ABI/*" -name "libfluidsynth-assetloader.so")
+            test "${#SYNTH_LIBS[@]}" -gt 0
+            test "${#ASSET_LIBS[@]}" -gt 0
+            file "${SYNTH_LIBS[0]}"
+            file "${ASSET_LIBS[0]}"
+            readelf -h "${SYNTH_LIBS[0]}" | grep -E "Class:|Machine:"
+          done
+
+      - name: Upload inspected upstream package
+        uses: actions/upload-artifact@v4
+        with:
+          name: FluidSynth-2.6.4-Android24-upstream
+          path: fluidsynth-android.zip
+          if-no-files-found: error
