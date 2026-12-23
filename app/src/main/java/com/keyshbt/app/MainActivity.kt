@@ -24,6 +24,7 @@ import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.settings.audio_midi.MidiMappingStore
+import com.keyshbt.app.settings.audio_midi.AudioDeviceRouter
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
@@ -132,6 +133,11 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(Unit) {
                 val audioReady = withContext(Dispatchers.IO) {
+                    val preferredOutput = AudioDeviceRouter.resolvePreferredDevice(
+                        this@MainActivity,
+                        AudioDeviceRouter.listOutputDevices(this@MainActivity)
+                    )
+                    AudioEngineAdapter.setPreferredDeviceId(preferredOutput?.id ?: -1)
                     val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
                     if (started) {
                         val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
@@ -265,6 +271,16 @@ class MainActivity : ComponentActivity() {
                                         onConfigChange = { audioMidiConfig = it },
                                         midiConnectionStatus = midiStatus,
                                         onMidiDeviceSelected = { id -> reconnectMidi(id) },
+                                        onAudioDeviceSelected = { deviceId ->
+                                            updateScope.launch {
+                                                val restarted = withContext(Dispatchers.IO) {
+                                                    AudioEngineAdapter.stopEngine()
+                                                    AudioEngineAdapter.setPreferredDeviceId(deviceId ?: -1)
+                                                    AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                                                }
+                                                if (!restarted) midiStatus = "Falha ao abrir a saída de áudio selecionada"
+                                            }
+                                        },
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
