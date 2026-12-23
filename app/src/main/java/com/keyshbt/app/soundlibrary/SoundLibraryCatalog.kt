@@ -28,6 +28,8 @@ object SoundLibraryCatalogStore {
     private const val KEY_MODE = "display_mode"
     private const val KEY_ACTIVE = "active_sound_id"
     private const val KEY_SLOT_PREFIX = "active_slot_sound_"
+    private const val KEY_SLOT_PRESET_PREFIX = "active_slot_preset_"
+    private const val KEY_SLOT_PRESET_NAME_PREFIX = "active_slot_preset_name_"
 
     fun loadMode(context: Context): LibraryDisplayMode {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODE, null)
@@ -58,6 +60,26 @@ object SoundLibraryCatalogStore {
         if (slot !in 0..7) return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_SLOT_PREFIX + slot, id).apply()
+    }
+
+    fun loadSlotPresetIndex(context: Context, slot: Int): Int {
+        if (slot !in 0..7) return 0
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_SLOT_PRESET_PREFIX + slot, 0).coerceAtLeast(0)
+    }
+
+    fun loadSlotPresetName(context: Context, slot: Int): String? {
+        if (slot !in 0..7) return null
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_SLOT_PRESET_NAME_PREFIX + slot, null)
+    }
+
+    fun saveSlotPreset(context: Context, slot: Int, index: Int, name: String) {
+        if (slot !in 0..7) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_SLOT_PRESET_PREFIX + slot, index.coerceAtLeast(0))
+            .putString(KEY_SLOT_PRESET_NAME_PREFIX + slot, name)
+            .apply()
     }
 
     fun loadItems(context: Context): List<LibrarySoundItem> {
