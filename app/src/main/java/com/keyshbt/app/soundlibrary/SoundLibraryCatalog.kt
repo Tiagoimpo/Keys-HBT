@@ -70,7 +70,10 @@ object SoundLibraryCatalogStore {
                     for (i in 0 until arr.length()) {
                         val o = arr.optJSONObject(i) ?: continue
                         val path = o.optString("filePath")
-                        if (path.isNotBlank() && File(path).exists()) {
+                        val soundFile = File(path)
+                        if (path.isNotBlank() && soundFile.exists() &&
+                            soundFile.extension.equals("sf2", ignoreCase = true) &&
+                            soundFile.length() >= 1024L) {
                             add(
                                 LibrarySoundItem(
                                     id = o.optString("id", UUID.randomUUID().toString()),
