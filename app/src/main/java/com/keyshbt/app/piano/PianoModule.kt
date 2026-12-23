@@ -124,7 +124,7 @@ fun PianoModule(
     var showCentralOled by rememberSaveable { mutableStateOf(true) }
     var oledMode by rememberSaveable { mutableStateOf(0) }
     var keyWidthDp by rememberSaveable { mutableStateOf(38) }
-    var keyHeightDp by rememberSaveable { mutableStateOf(230) }
+    var keyHeightDp by rememberSaveable { mutableStateOf(132) }
     var visibleWhiteKeys by rememberSaveable { mutableStateOf(14) }
     var showNoteLabels by rememberSaveable { mutableStateOf(true) }
 
@@ -250,9 +250,9 @@ fun PianoModule(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(Color(0xFF080E15))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Faders e knobs sincronizados logo acima do nome do instrumento
         PianoStripControls(
@@ -272,100 +272,105 @@ fun PianoModule(
             panelCornerDp = panelStyle.cornerDp
         )
 
-        // Barra superior compacta: oitava, sustain, pânico e adicionar slot
+        // Controles de performance Stage: oitava, sustain, seleção e pânico
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            OutlinedButton(onClick = { showCustomizationSheet = true }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) { Text("⚙ CUSTOM", maxLines = 1, softWrap = false) }
+            OutlinedButton(
+                onClick = { showCustomizationSheet = true },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("CUSTOM", fontSize = 10.sp, maxLines = 1) }
+
+            OutlinedButton(
+                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift - 1).coerceAtLeast(-3))) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("−", fontSize = 16.sp) }
+            Surface(
+                color = Color(0xFF111D29),
+                shape = RoundedCornerShape(7.dp),
+                border = BorderStroke(1.dp, Color(0xFF00D9F5).copy(alpha = 0.45f))
+            ) {
+                Text(
+                    "OCT ${if (config.octaveShift >= 0) "+" else ""}${config.octaveShift}",
+                    color = Color(0xFF55E8FF),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 8.dp)
+                )
+            }
+            OutlinedButton(
+                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift + 1).coerceAtMost(3))) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("+", fontSize = 16.sp) }
+
+            FilterChip(
+                selected = config.sustainEnabled,
+                onClick = { onConfigChange(config.copy(sustainEnabled = !config.sustainEnabled)) },
+                label = { Text("SUST", fontSize = 10.sp, maxLines = 1) },
+                modifier = Modifier.height(32.dp)
+            )
+
+            OutlinedButton(
+                onClick = { showKeysHbtHub = true },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("HBT", fontSize = 10.sp) }
+
+            Spacer(Modifier.weight(1f))
             FilledTonalButton(
                 onClick = { engine.allNotesOff() },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text("Panic", maxLines = 1, softWrap = false) }
+                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("PANIC", fontSize = 10.sp, maxLines = 1) }
         }
-                Spacer(modifier = Modifier.width(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (showKeysHbtHub) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-                    modifier = Modifier.clickable { showKeysHbtHub = true }
-                ) {
-                    Text(
-                        text = "HBT",
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
 
-        // Botões de timbres configuráveis logo acima do teclado
-        LazyRow(
+        // Seleção principal dos timbres fica no strip de canais acima.
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            itemsIndexed(slots, key = { _, s -> s.id }) { idx, slot ->
-                val isSelected = slot.id == activeSlotId
-                val slotColor = Color(slot.accentHex)
-                Surface(
-                    shape = RoundedCornerShape(panelStyle.cornerDp.dp),
-                    color = if (isSelected) slotColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) slotColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                    ),
-                    modifier = Modifier.combinedClickable(
-    onClick = {
-        if (!isSelected) {
-            engine.allNotesOff()
-            activeSlotId = slot.id
-            PianoSlotStore.saveActiveId(ctx, slot.id)
-        }
-    },
-    onDoubleClick = {
-        engine.allNotesOff()
-        activeSlotId = slot.id
-        PianoSlotStore.saveActiveId(ctx, slot.id)
-        showLibraryModal = true
-    }
-)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        TimbreIconBadge(name = slot.label, accent = slotColor, size = 24.dp)
-                        Text(
-                            text = "${idx + 1}. ${slot.label}",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    activeSlot?.label ?: "Nenhum timbre selecionado",
+                    color = Color(0xFFEAF5FC),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "SF2 PERFORMANCE  •  ${slots.size} SLOTS",
+                    color = Color(0xFF7893A8),
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
             }
-            item {
-                OutlinedButton(
-                    onClick = {
-                        val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D, 0xFFFF6E7F)
-                        val next = PianoTimbreSlot(
-                            label = "Slot ${slots.size + 1}",
-                            accentHex = palette[slots.size % palette.size]
-                        )
-                        val updated = slots + next
-                        slots = updated
-                        PianoSlotStore.saveSlots(ctx, updated)
-                        activeSlotId = next.id
-                        PianoSlotStore.saveActiveId(ctx, next.id)
-                        editingSlot = next
-                        customName = next.label
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ) { Text("+ Timbre") }
-            }
+            OutlinedButton(
+                onClick = {
+                    val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D, 0xFFFF6E7F)
+                    val next = PianoTimbreSlot(
+                        label = "Slot ${slots.size + 1}",
+                        accentHex = palette[slots.size % palette.size]
+                    )
+                    val updated = slots + next
+                    slots = updated
+                    PianoSlotStore.saveSlots(ctx, updated)
+                    activeSlotId = next.id
+                    PianoSlotStore.saveActiveId(ctx, next.id)
+                    onSharedSlotsChange(updated)
+                    onSharedActiveSlotChange(next.id)
+                    editingSlot = next
+                    customName = next.label
+                },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                modifier = Modifier.height(30.dp)
+            ) { Text("+ TIMBRE", fontSize = 10.sp, maxLines = 1) }
         }
 
                 var visorHudTheme by remember { mutableStateOf(VisorHudTheme.CYBER_NEON) }
@@ -451,7 +456,7 @@ fun PianoModule(
                 onToggleLabels = { showNoteLabels = !showNoteLabels },
                 onReset = {
                     keyWidthDp = 38
-                    keyHeightDp = 230
+                    keyHeightDp = 132
                     visibleWhiteKeys = 14
                     showNoteLabels = true
                 },
