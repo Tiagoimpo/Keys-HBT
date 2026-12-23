@@ -7,12 +7,18 @@ import com.keyshbt.app.audio.NativeAudioEngine
 
 class TMWebBridge(
     private val engine: NativeAudioEngine,
-    private val onOpenSettings: () -> Unit
+    private val onOpenSettings: () -> Unit,
+    private val onOpenSoundLibrary: () -> Unit
 ) {
     @JavascriptInterface
     fun openSettings() {
         Handler(Looper.getMainLooper()).post { onOpenSettings() }
     }
+    @JavascriptInterface
+    fun openSoundLibrary() {
+        Handler(Looper.getMainLooper()).post { onOpenSoundLibrary() }
+    }
+
     @JavascriptInterface
     fun setMasterVolume(volume: Float) {
         engine.safeCall { engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.5f)) }
