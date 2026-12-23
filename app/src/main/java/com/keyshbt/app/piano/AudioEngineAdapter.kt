@@ -33,6 +33,9 @@ object AudioEngineAdapter {
         runCatching { engine.nativeAllNotesOff() }
         runCatching { engine.nativeStopEngine() }
         nativeReady = false
+        // The native FluidSynth instance loses its slot state when the stream is restarted.
+        // Clear this cache so every assigned SoundFont is loaded again after audio-device changes.
+        loadedSf2BySlot.clear()
     }
 
     fun isValidSf2(path: String?): Boolean {
