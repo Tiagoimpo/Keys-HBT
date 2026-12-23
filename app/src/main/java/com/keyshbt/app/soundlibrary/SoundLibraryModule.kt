@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.sp
 import com.keyshbt.app.piano.AudioEngineAdapter
 import com.keyshbt.app.piano.PianoAudioPlayer
+import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 @Composable
 fun SoundLibraryModule(
     onDoubleTapClose: () -> Unit = {},
@@ -81,6 +82,7 @@ fun SoundLibraryModule(
     var isImporting by remember { mutableStateOf(false) }
     var showStore by remember { mutableStateOf(false) }
     var targetSlot by remember(initialTargetSlot) { mutableStateOf(initialTargetSlot.coerceIn(0, 7)) }
+    LaunchedEffect(targetSlot) { MidiHardwareBridge.setActiveSlot(targetSlot) }
     var searchQuery by remember { mutableStateOf("") }
     var favoriteIds by remember { mutableStateOf(SoundLibraryCatalogStore.loadFavoriteIds(ctx)) }
     var favoritesOnly by remember { mutableStateOf(false) }
