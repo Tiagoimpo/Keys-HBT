@@ -92,6 +92,24 @@ class TMWebBridge(
     }
 
     @JavascriptInterface
+    fun getPresetCount(slot: Int): Int {
+        if (slot !in 0..7) return 0
+        return engine.safeInt(0) { engine.nativeGetPresetCount(slot) }
+    }
+
+    @JavascriptInterface
+    fun getPresetName(slot: Int, preset: Int): String {
+        if (slot !in 0..7 || preset < 0) return ""
+        return engine.safeString("") { engine.nativeGetPresetName(slot, preset) }
+    }
+
+    @JavascriptInterface
+    fun selectPreset(slot: Int, preset: Int): Boolean {
+        if (slot !in 0..7 || preset < 0) return false
+        return engine.safeBool(false) { engine.nativeSelectPreset(slot, preset) }
+    }
+
+    @JavascriptInterface
     fun getTelemetry(): String {
         val sr = engine.safeInt(48000) { engine.nativeGetSampleRate() }
         val buf = engine.safeInt(0) { engine.nativeGetBufferFrames() }
