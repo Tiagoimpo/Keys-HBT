@@ -46,6 +46,7 @@ object NativeAudioEngine {
     external fun nativeSetSlotVolume(slotIndex: Int, volume: Float)
     external fun nativeSetSlotPan(slotIndex: Int, pan: Float)
     external fun nativeSetSlotExpression(slotIndex: Int, expression: Float)
+    external fun nativeSetPreferredDeviceId(deviceId: Int)
     external fun nativeSetSlotTranspose(slotIndex: Int, semitones: Int)
     external fun nativeSetSlotKeyRange(slotIndex: Int, minNote: Int, maxNote: Int)
     external fun nativeSetSlotVelocityCurve(slotIndex: Int, curve: Int)
