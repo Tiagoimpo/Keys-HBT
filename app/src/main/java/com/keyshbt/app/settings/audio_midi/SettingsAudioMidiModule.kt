@@ -37,6 +37,15 @@ fun SettingsAudioMidiModule(
     var rules by remember { mutableStateOf(MidiMappingStore.loadRules(ctx)) }
     var learningTarget by remember { mutableStateOf<MappableTarget?>(null) }
 
+    LaunchedEffect(midiDevices, selectedMidiId) {
+        if (selectedMidiId == null && midiDevices.isNotEmpty()) {
+            val firstId = midiDevices.first().id
+            selectedMidiId = firstId
+            MidiMappingStore.saveSelectedMidiId(ctx, firstId)
+            onMidiDeviceSelected(firstId)
+        }
+    }
+
     // Observa hot-plug de MIDI e atualiza placas de áudio conhecidas sem derrubar seleção
     DisposableEffect(ctx, onAudioDeviceSelected) {
         AudioDeviceRouter.rememberKnownDevices(ctx, audioDevices)
