@@ -46,6 +46,15 @@ jobs:
             curl -fsSL https://raw.githubusercontent.com/schellingb/TinySoundFont/master/tsf.h -o app/src/main/cpp/third_party/tsf.h
           fi
 
+      - name: Package licensed factory SoundFont
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/soundfonts
+          BASE="https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60"
+          curl -fL "$BASE/GeneralUser-GS.sf2" -o app/src/main/assets/soundfonts/GeneralUser-GS.sf2
+          curl -fL "$BASE/documentation/LICENSE.txt" -o app/src/main/assets/soundfonts/LICENSE-GeneralUser-GS.txt
+          echo "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe  app/src/main/assets/soundfonts/GeneralUser-GS.sf2" | sha256sum -c -
+
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
