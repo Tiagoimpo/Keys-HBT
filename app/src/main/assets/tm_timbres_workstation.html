@@ -1,62 +1,57 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TM TIMBRES — Keys-HBT Bridge</title>
-  <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #0c0f16; color: #eef2ff; padding: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-    .card { background: #161b26; border: 1px solid #2b354d; border-radius: 12px; padding: 14px; }
-    label { display: block; font-size: 12px; color: #9fb0d0; margin-bottom: 6px; }
-    input[type=range] { width: 100%; }
-    button { background: #5b6cff; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
-    pre { background: #090c12; padding: 12px; border-radius: 8px; overflow: auto; font-size: 12px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#090d14">
+<title>KEYS HBT · LIVE WORKSTATION</title>
+<style>
+:root{color-scheme:dark;--bg:#090d14;--panel:#111925;--panel2:#151f2d;--line:#26364a;--muted:#8394aa;--text:#edf5ff;--cyan:#38d9f5;--blue:#527bff;--amber:#ffb84d;--green:#45e0a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1b2b40 0,#0b111b 48%,var(--bg) 100%);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding:12px;min-height:100vh}
+button,input{font:inherit}button{color:inherit}.app{max-width:1100px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.brand{display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border:1px solid #2e9eb6;border-radius:12px;display:grid;place-items:center;color:var(--cyan);font-weight:900;box-shadow:0 0 22px #38d9f522}.brand strong{display:block;letter-spacing:2px;font-size:15px}.brand small{color:var(--muted);font-size:9px;letter-spacing:1.6px}.live{border:1px solid #27664f;background:#123126;color:#71edb8;padding:6px 10px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:1px}
+.panel{background:linear-gradient(145deg,#151f2c,#0e1621);border:1px solid var(--line);border-radius:16px;padding:13px;box-shadow:0 10px 28px #0005}.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}.section-head strong{font-size:11px;letter-spacing:1.5px}.sub{font-size:10px;color:var(--muted)}
+.master-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:9px}.control label{display:flex;justify-content:space-between;color:#a8b8cc;font-size:10px;margin-bottom:8px}.control output{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cyan);height:20px;margin:0;touch-action:pan-y}.master-value{font-size:21px;font-weight:800;color:var(--cyan);margin:1px 0 5px}.meter{height:5px;background:#202d3e;border-radius:9px;overflow:hidden;margin-top:7px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3cdd9e,#40d9f5,#ffc45a);border-radius:9px}
+button.chip{border:1px solid #34465e;background:#1a2737;border-radius:9px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.6px}button.chip.active{border-color:var(--cyan);color:var(--cyan);background:#12303b}
+.mixer{margin-top:11px}.channels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}.channel{background:linear-gradient(180deg,#182536,#101925);border:1px solid #2a3b50;border-radius:12px;padding:9px 6px 8px;min-width:0;text-align:center;position:relative}.channel.selected{border-color:var(--cyan);box-shadow:inset 0 0 0 1px #38d9f544,0 0 16px #38d9f51a}.channel-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.ch-num{font-size:9px;color:#70859e;font-weight:800}.led{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px #45e0a1}.ch-name{font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}.ch-kind{font-size:8px;color:var(--muted);margin-bottom:8px}.fader-wrap{height:112px;display:flex;align-items:center;justify-content:center;gap:7px}.fader{appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:24px;height:105px;accent-color:var(--cyan);touch-action:pan-y}.fader-val{font-size:9px;color:#c4d3e4;writing-mode:vertical-rl;transform:rotate(180deg);font-variant-numeric:tabular-nums}.pan{margin-top:7px}.pan label{font-size:8px;color:var(--muted);display:block;margin-bottom:1px}.pan input{height:16px}.actions{display:flex;gap:4px;margin-top:6px}.actions button{flex:1;border:1px solid #35465c;background:#1b293a;border-radius:6px;padding:5px 0;font-size:9px;font-weight:900}.actions button.on{background:#153d4b;border-color:var(--cyan);color:var(--cyan)}.bottom-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:11px}.fx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.telemetry{font-size:10px;color:#a9bad0;line-height:1.9}.telemetry b{color:var(--cyan);font-weight:700}.keyboard-panel{margin-top:11px}.key-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.key-info strong{font-size:11px;letter-spacing:1.4px}.key-info span{font-size:10px;color:var(--muted)}.keyboard{height:116px;display:flex;position:relative;overflow:hidden;border-radius:8px;background:#05080d;border:1px solid #3b4c61;touch-action:none}.white-key{position:relative;flex:1;background:linear-gradient(180deg,#fff,#dce5ed);border-right:1px solid #9aa8b6;border-radius:0 0 5px 5px}.white-key:active,.white-key.pressed{background:linear-gradient(180deg,#8df0ff,#36a9c6)}.black-key{position:absolute;z-index:2;top:0;width:7%;height:62%;background:linear-gradient(90deg,#070b12,#263345 55%,#080c13);border:1px solid #05080d;border-radius:0 0 4px 4px;box-shadow:0 4px 7px #0009;transform:translateX(-50%)}.black-key.pressed{background:linear-gradient(#3b6d7e,#0e2634)}.footer{color:#667b94;text-align:center;font-size:9px;padding:12px 0 3px}
+@media(max-width:620px){body{padding:9px}.master-grid{grid-template-columns:repeat(2,1fr)}.channels{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.channel{padding:8px 5px}.fader-wrap{height:94px}.fader{height:88px}.bottom-grid{grid-template-columns:1fr}.keyboard{height:104px}.brand strong{font-size:13px}}
+</style>
 </head>
-<body>
-  <h2>TM TIMBRES — Ponte Nativa</h2>
-  <div class="grid">
-    <div class="card">
-      <label>Master Volume</label>
-      <input type="range" min="0" max="1.5" step="0.01" value="1" oninput="bridgeCall('setMasterVolume', parseFloat(this.value))" />
-    </div>
-    <div class="card">
-      <label>Reverb</label>
-      <input type="range" min="0" max="1" step="0.01" value="0.2" oninput="bridgeCall('setReverb', parseFloat(this.value))" />
-    </div>
-    <div class="card">
-      <label>Chorus</label>
-      <input type="range" min="0" max="1" step="0.01" value="0" oninput="bridgeCall('setChorus', parseFloat(this.value))" />
-    </div>
-    <div class="card">
-      <label>Limiter</label>
-      <button onclick="toggleLimiter()">Alternar Limiter</button>
-    </div>
-  </div>
-  <p><button onclick="readTelemetry()">Atualizar Telemetria</button></p>
-  <pre id="out">Aguardando TMBridge...</pre>
-  <script>
-    let limiterOn = true;
-    function bridgeCall(fn, ...args) {
-      if (window.TMBridge && typeof window.TMBridge[fn] === 'function') {
-        window.TMBridge[fn](...args);
-      }
-    }
-    function toggleLimiter() {
-      limiterOn = !limiterOn;
-      bridgeCall('setLimiter', limiterOn);
-      readTelemetry();
-    }
-    function readTelemetry() {
-      const el = document.getElementById('out');
-      if (window.TMBridge && typeof window.TMBridge.getTelemetry === 'function') {
-        el.textContent = window.TMBridge.getTelemetry();
-      } else {
-        el.textContent = 'TMBridge indisponível neste ambiente.';
-      }
-    }
-    readTelemetry();
-  </script>
-</body>
-</html>
+<body><main class="app">
+<header class="top"><div class="brand"><div class="logo">KH</div><div><strong>KEYS HBT</strong><small>LIVE WORKSTATION · DARK STAGE</small></div></div><span class="live">● ENGINE READY</span></header>
+<section class="panel"><div class="section-head"><strong>MASTER CONTROL</strong><span class="sub">SAÍDA PRINCIPAL</span></div>
+<div class="master-grid">
+<div class="control"><label>MASTER VOLUME <output id="masterOut">100%</output></label><div class="master-value" id="masterBig">100</div><input id="master" type="range" min="0" max="150" value="100" oninput="masterChanged(this.value)"></div>
+<div class="control"><label>REVERB <output id="revOut">20%</output></label><input type="range" min="0" max="100" value="20" oninput="fx('reverb',this.value)"></div>
+<div class="control"><label>CHORUS <output id="choOut">0%</output></label><input type="range" min="0" max="100" value="0" oninput="fx('chorus',this.value)"></div>
+<div class="control"><label>LIMITER</label><button id="limiter" class="chip active" onclick="toggleLimiter()">LIMITER ON</button><div class="sub" style="margin-top:8px">Proteção de pico</div></div>
+</div></section>
+<section class="panel mixer"><div class="section-head"><strong>8 PARTS · LAYER MIXER</strong><span class="sub">TOQUE NO CANAL PARA SELECIONAR</span></div><div class="channels" id="channels"></div></section>
+<div class="bottom-grid">
+<section class="panel"><div class="section-head"><strong>MASTER EQ</strong><span class="sub">AJUSTE TONAL</span></div><div class="fx-grid"><div class="control"><label>LOW <output id="lowOut">0 dB</output></label><input type="range" min="-12" max="12" value="0" oninput="eqChanged()"></div><div class="control"><label>HIGH <output id="highOut">0 dB</output></label><input type="range" min="-12" max="12" value="0" oninput="eqChanged()"></div></div></section>
+<section class="panel"><div class="section-head"><strong>ENGINE TELEMETRY</strong><button class="chip" onclick="readTelemetry()">ATUALIZAR</button></div><div id="telemetry" class="telemetry">Aguardando dados do motor de áudio...</div></section>
+</div>
+<section class="panel keyboard-panel"><div class="key-info"><strong>PERFORMANCE KEYS</strong><span id="selectedLabel">PART 1 · SELECTED</span></div><div class="keyboard" id="keyboard"></div></section>
+<div class="footer">KEYS HBT · CONTROLES CONECTADOS À ENGINE NATIVA SF2</div>
+</main>
+<script>
+const names=['PIANO','E.PIANO','STRINGS','PAD','ORGAN','BRASS','SYNTH','USER'];
+let selected=0, limiterOn=true, low=0, high=0;
+const bridge=()=>window.TMBridge;
+function call(name,...args){try{if(bridge()&&typeof bridge()[name]==='function')bridge()[name](...args)}catch(e){}}
+function buildChannels(){const root=document.getElementById('channels');root.innerHTML='';names.forEach((name,i)=>{const el=document.createElement('div');el.className='channel'+(i===selected?' selected':'');el.id='ch'+i;el.innerHTML='<div class="channel-top"><span class="ch-num">PART 0'+(i+1)+'</span><i class="led"></i></div><div class="ch-name">'+name+'</div><div class="ch-kind">SF2 LAYER</div><div class="fader-wrap"><input class="fader" aria-label="Volume '+name+'" type="range" min="0" max="100" value="80" oninput="setVolume('+i+',this.value,event)"><span class="fader-val" id="vol'+i+'">80</span></div><div class="pan"><label>PAN <span id="pan'+i+'">C</span></label><input type="range" min="-100" max="100" value="0" oninput="setPan('+i+',this.value)"></div><div class="actions"><button id="mute'+i+'" onclick="toggleMute('+i+')">M</button><button id="solo'+i+'" onclick="toggleSolo('+i+')">S</button></div>';el.addEventListener('click',()=>selectPart(i));root.appendChild(el)})}
+function setVolume(i,v,e){document.getElementById('vol'+i).textContent=v;call('setSlotVolume',i,Number(v)/100);if(e)e.stopPropagation()}
+function setPan(i,v){document.getElementById('pan'+i).textContent=v==0?'C':v<0?'L'+Math.abs(v):'R'+v;call('setSlotPan',i,Number(v)/100)}
+function toggleMute(i){const b=document.getElementById('mute'+i),on=!b.classList.contains('on');b.classList.toggle('on',on);call('setSlotEnabled',i,!on)}
+function toggleSolo(i){const b=document.getElementById('solo'+i),on=!b.classList.contains('on');b.classList.toggle('on',on);call('setSlotSolo',i,on)}
+function selectPart(i){selected=i;document.querySelectorAll('.channel').forEach((el,n)=>el.classList.toggle('selected',n===i));document.getElementById('selectedLabel').textContent='PART '+(i+1)+' · SELECTED'}
+function masterChanged(v){document.getElementById('masterOut').textContent=v+'%';document.getElementById('masterBig').textContent=v;call('setMasterVolume',Number(v)/100)}
+function fx(type,v){const n=Number(v)/100;document.getElementById(type==='reverb'?'revOut':'choOut').textContent=v+'%';call(type==='reverb'?'setReverb':'setChorus',n)}
+function toggleLimiter(){limiterOn=!limiterOn;const b=document.getElementById('limiter');b.textContent='LIMITER '+(limiterOn?'ON':'OFF');b.classList.toggle('active',limiterOn);call('setLimiter',limiterOn)}
+function eqChanged(){const inputs=document.querySelectorAll('.fx-grid input');low=Number(inputs[0].value);high=Number(inputs[1].value);document.getElementById('lowOut').textContent=low+' dB';document.getElementById('highOut').textContent=high+' dB';call('setMasterEq',low,high)}
+function readTelemetry(){try{const t=JSON.parse(callTelemetry());document.getElementById('telemetry').innerHTML='SAMPLE RATE <b>'+t.sr+' Hz</b> · BUFFER <b>'+t.buf+'</b><br>LATÊNCIA <b>'+Number(t.lat).toFixed(1)+' ms</b> · CPU <b>'+Number(t.cpu).toFixed(1)+'%</b><br>PEAK L/R <b>'+Number(t.pkL).toFixed(2)+' / '+Number(t.pkR).toFixed(2)+'</b>'}catch(e){document.getElementById('telemetry').textContent='Engine nativa aguardando inicialização.'}}
+function callTelemetry(){return bridge()&&bridge().getTelemetry?bridge().getTelemetry():'{}'}
+function buildKeyboard(){const root=document.getElementById('keyboard'),white=[0,2,4,5,7,9,11],black=[1,3,6,8,10],base=48;for(let oct=0;oct<2;oct++){white.forEach((n,j)=>{const note=base+oct*12+n,k=document.createElement('div');k.className='white-key';k.dataset.note=note;bindKey(k,note);root.appendChild(k)})}const whites=root.querySelectorAll('.white-key');[1,3,6,8,10,13,15,18,20,22].forEach((idx,j)=>{const k=document.createElement('div');k.className='black-key';k.style.left=((idx+.5)/14*100)+'%';const note=base+Math.floor(j/5)*12+black[j%5];k.dataset.note=note;bindKey(k,note);root.appendChild(k)})}
+function bindKey(el,note){const down=e=>{e.preventDefault();el.classList.add('pressed');call('noteOn',selected,note,100)};const up=e=>{e.preventDefault();el.classList.remove('pressed');call('noteOff',selected,note)};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,up))}
+buildChannels();buildKeyboard();readTelemetry();setInterval(readTelemetry,2500);
+</script></body></html>
