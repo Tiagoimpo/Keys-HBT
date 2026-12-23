@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 fun SettingsAudioMidiModule(
     config: AudioMidiConfig,
     onConfigChange: (AudioMidiConfig) -> Unit,
+    midiConnectionStatus: String = "MIDI: aguardando teclado",
+    onMidiDeviceSelected: (String?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -167,7 +169,10 @@ fun SettingsAudioMidiModule(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Controladores MIDI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Column {
+                    Text("Controladores MIDI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(midiConnectionStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
                 OutlinedButton(
                     onClick = { midiDevices = MidiDeviceHub.listDevices(ctx) },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
@@ -188,6 +193,7 @@ fun SettingsAudioMidiModule(
                     selectedMidiId = midi.id
                     MidiMappingStore.saveSelectedMidiId(ctx, midi.id)
                     onConfigChange(config.copy(midiDeviceName = midi.name))
+                    onMidiDeviceSelected(midi.id)
                 }
             ) {
                 Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
