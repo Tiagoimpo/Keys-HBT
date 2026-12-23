@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val resumeCounter = androidx.compose.runtime.mutableIntStateOf(0)
     private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, Int>()
 
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
@@ -71,6 +72,11 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    override fun onResume() {
+        super.onResume()
+        resumeCounter.intValue++
+    }
+
     override fun onDestroy() {
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
@@ -82,6 +88,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         KeysHbtSyncHub.init(this)
         setContent {
+            val resumeTick = resumeCounter.intValue
             val sync by KeysHbtSyncHub.state.collectAsState()
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
             var settingsOpen by remember { mutableStateOf(false) }
@@ -128,14 +135,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(Unit) {
-                delay(1200)
-                val update = withContext(Dispatchers.IO) {
-                    runCatching { AppUpdateManager.checkForUpdate(this@MainActivity) }.getOrNull()
-                }
-                if (update != null) {
-                    availableUpdate = update
-                    showUpdateDialog = true
+            LaunchedEffect(resumeTick) {
+                if (resumeTick > 0) {
+                    delay(700)
+                    val update = withContext(Dispatchers.IO) {
+                        AppUpdateManager.checkForUpdate(this@MainActivity)
+                    }
+                    if (update != null) {
+                        availableUpdate = update
+                        showUpdateDialog = true
+                    }
                 }
             }
 
