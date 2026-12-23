@@ -1,4 +1,7 @@
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+val releaseVersion = System.getenv("GITHUB_REF_NAME")
+    ?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" && it.matches(Regex("v\\d+\\.\\d+\\.\\d+")) }
+    ?.removePrefix("v")
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = runNumber
-        versionName = "1.0.0-b$runNumber"
+        versionName = releaseVersion ?: "1.0.0-b$runNumber"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -47,6 +50,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("stageKey")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
