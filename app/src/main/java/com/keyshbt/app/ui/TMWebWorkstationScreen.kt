@@ -94,24 +94,43 @@ fun TMWebWorkstationScreen(
                                     var main = document.getElementById('mainScreen');
                                     var channels = document.getElementById('channels');
                                     var rect = main ? main.getBoundingClientRect() : null;
-                                    var visible = main && getComputedStyle(main).display !== 'none' && rect.width > 0 && rect.height > 0;
+                                    var style = main ? getComputedStyle(main) : null;
+                                    var parent = main ? main.parentElement : null;
+                                    var parentRect = parent ? parent.getBoundingClientRect() : null;
+                                    var info = {
+                                        display: style ? style.display : null,
+                                        visibility: style ? style.visibility : null,
+                                        opacity: style ? style.opacity : null,
+                                        width: rect ? Math.round(rect.width) : 0,
+                                        height: rect ? Math.round(rect.height) : 0,
+                                        top: rect ? Math.round(rect.top) : 0,
+                                        parent: parent ? parent.tagName + '.' + parent.className : null,
+                                        parentWidth: parentRect ? Math.round(parentRect.width) : 0,
+                                        parentHeight: parentRect ? Math.round(parentRect.height) : 0,
+                                        bodyWidth: document.body ? document.body.clientWidth : 0,
+                                        bodyHeight: document.body ? document.body.clientHeight : 0,
+                                        classes: main ? main.className : null
+                                    };
                                     if (!document.body) return 'FAIL: documento sem body';
                                     if (!main) return 'FAIL: elemento mainScreen ausente';
                                     if (!channels) return 'FAIL: elemento channels ausente';
-                                    if (!visible) return 'FAIL: tela principal está oculta ou sem tamanho';
+                                    if (!style || style.display === 'none' || !rect || rect.width <= 0 || rect.height <= 0) return 'FAIL: layout ' + JSON.stringify(info);
                                     if (channels.children.length < 8) return 'FAIL: menos de oito canais renderizados (' + channels.children.length + ')';
                                     return 'OK';
                                 })();
                             """.trimIndent()
-                            view.evaluateJavascript(probe) { result ->
-                                if (result != null && result.contains("OK")) {
-                                    pageReady.value = true
-                                    pageError.value = null
-                                } else {
-                                    pageReady.value = false
-                                    pageError.value = "O HTML abriu, mas a tela do mixer não ficou visível. Diagnóstico: ${result ?: "sem resposta do JavaScript"}"
+                            // Aguarda o WebView concluir o primeiro layout antes de medir os elementos.
+                            view.postDelayed({
+                                view.evaluateJavascript(probe) { result ->
+                                    if (result != null && result.contains("OK")) {
+                                        pageReady.value = true
+                                        pageError.value = null
+                                    } else {
+                                        pageReady.value = false
+                                        pageError.value = "O HTML abriu, mas a tela do mixer não ficou visível. Diagnóstico: ${result ?: "sem resposta do JavaScript"}"
+                                    }
                                 }
-                            }
+                            }, 400)
                         }
 
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
