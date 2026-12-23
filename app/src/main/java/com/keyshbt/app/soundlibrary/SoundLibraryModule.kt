@@ -81,20 +81,30 @@ fun SoundLibraryModule(
     var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
 
     fun activateItem(item: LibrarySoundItem) {
+        val destinationSlot = targetSlot
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
-        SoundLibraryCatalogStore.saveSlotSoundId(ctx, targetSlot, item.id)
+        SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
         syncActiveSoundToPianoSlot(ctx, item)
-        val loaded = runCatching {
-            AudioEngineAdapter.syncSlotSoundFont(
-                slotIndex = targetSlot,
-                localPath = item.filePath,
-                presetIndex = 0,
-                fallback = PianoAudioPlayer()
-            )
-        }.getOrDefault(false)
-        onSoundActivated(item)
-        statusText = if (loaded) "Carregado no motor: ${item.name}" else "Salvo, mas não foi possível carregar: ${item.name}"
+        statusText = "Carregando ${item.name} na PART ${destinationSlot + 1}..."
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    AudioEngineAdapter.syncSlotSoundFont(
+                        slotIndex = destinationSlot,
+                        localPath = item.filePath,
+                        presetIndex = 0,
+                        fallback = PianoAudioPlayer()
+                    )
+                }.getOrDefault(false)
+            }
+            onSoundActivated(item)
+            statusText = if (loaded) {
+                "${item.name} carregado na PART ${destinationSlot + 1}"
+            } else {
+                "SF2 salvo, mas não carregou na PART ${destinationSlot + 1}"
+            }
+        }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
