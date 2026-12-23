@@ -1,6 +1,4 @@
 package com.keyshbt.app.settings.audio_midi
-import android.media.midi.MidiDevice
-import android.media.midi.MidiReceiver
 
 import android.content.Context
 import android.media.midi.MidiDeviceInfo
@@ -185,26 +183,5 @@ object MidiDeviceHub {
             manager.registerDeviceCallback(cb, handler)
         }
         return { runCatching { manager.unregisterDeviceCallback(cb) } }
-    }
-}
-
-object MidiInputBridge {
-    private var openDevice: MidiDevice? = null
-    private var activeDeviceId: String? = null
-
-    fun connect(
-        context: Context,
-        preferredId: String? = null,
-        onNoteOn: (note: Int, velocity: Float) -> Unit,
-        onNoteOff: (note: Int) -> Unit,
-        onSustain: ((Boolean) -> Unit)? = null
-    ) {
-        // Temporariamente desativado para destravar o build; reconectar após validar o APK
-    }
-
-    fun disconnect() {
-        runCatching { openDevice?.close() }
-        openDevice = null
-        activeDeviceId = null
     }
 }
