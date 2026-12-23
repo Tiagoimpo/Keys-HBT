@@ -203,14 +203,15 @@
 
 /* CORRECAO DE LAYOUT: impede #mainScreen de colapsar no WebView Android */
 #mainScreen.screen.show{
-  display:flow-root!important;
-  height:auto!important;
+  display:block!important;
+  height:100vh!important;
   min-height:100vh!important;
+  height:100dvh!important;
   min-height:100dvh!important;
   overflow:visible!important;
   position:relative!important;
 }
-#mainScreen.screen.show>#faderArea.stage-section.stage-visible{
+#mainScreen.screen.show>#faderArea{
   display:block!important;
   height:auto!important;
   min-height:calc(100vh - 16px)!important;
