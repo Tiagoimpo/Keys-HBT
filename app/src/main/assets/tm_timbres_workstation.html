@@ -40,6 +40,42 @@
 .finder-results button:active{background:var(--accent)}
 @media(max-width:760px){.quick-tools{grid-template-columns:1fr}.sound-finder{min-width:0}.quick-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.quick-nav .btn{padding:8px 3px;font-size:8px}}
 @media(max-width:760px){.sound-control-area{padding:7px}.area-head b{font-size:10px}}
+
+/* FADER em tela exclusiva, com oito canais e controles ampliados */
+.shell.fader-only>.header,.shell.fader-only>.displaybar,.shell.fader-only .sound-finder,.shell.fader-only>.foot{display:none!important}
+.shell.fader-only .quick-tools{grid-template-columns:1fr;margin-bottom:8px}
+.shell.fader-only #faderArea{margin-top:0;min-height:calc(100vh - 72px);padding:12px}
+.shell.fader-only #faderArea>.mix-head{margin-bottom:12px}
+.shell.fader-only #faderArea .fader-master{padding:12px;gap:14px}
+.shell.fader-only #faderArea .channels{gap:8px}
+.shell.fader-only #faderArea .channel{padding:10px 5px;display:flex;flex-direction:column;justify-content:space-between;min-height:300px}
+.shell.fader-only #faderArea .channel b{font-size:10px}
+.shell.fader-only #faderArea .mini-oled{min-height:62px}
+.shell.fader-only #faderArea .timbre-name{font-size:9px}
+.shell.fader-only #faderArea .vbox{height:clamp(150px,28vh,230px)}
+.shell.fader-only #faderArea .fader{height:100%;width:34px}
+.shell.fader-only #faderArea .pan input{height:24px}
+.shell.fader-only #faderArea .mini button{font-size:11px;padding:8px 0;min-height:34px}
+@media(max-width:760px){
+ .shell.fader-only{padding:5px}
+ .shell.fader-only .quick-tools{padding:5px;margin-bottom:5px}
+ .shell.fader-only .quick-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .shell.fader-only .quick-nav .btn{font-size:9px;padding:9px 2px}
+ .shell.fader-only #faderArea{padding:7px;min-height:calc(100vh - 55px)}
+ .shell.fader-only #faderArea .mix-head b{font-size:12px}
+ .shell.fader-only #faderArea .channels{gap:3px}
+ .shell.fader-only #faderArea .channel{padding:7px 2px;min-height:250px}
+ .shell.fader-only #faderArea .channel b{font-size:7px}
+ .shell.fader-only #faderArea .mini-oled{min-height:50px;padding:3px 1px}
+ .shell.fader-only #faderArea .timbre-name{font-size:6px}
+ .shell.fader-only #faderArea .vbox{height:clamp(125px,25vh,180px)}
+ .shell.fader-only #faderArea .fader{width:27px}
+ .shell.fader-only #faderArea .pan{font-size:7px}
+ .shell.fader-only #faderArea .mini{gap:2px}
+ .shell.fader-only #faderArea .mini button{font-size:8px;min-height:30px;padding:6px 0}
+ .shell.fader-only #faderArea .fader-master{grid-template-columns:auto 1fr;gap:6px;padding:8px}
+ .shell.fader-only #faderArea .fader-master .range{grid-column:1/-1;max-width:none;height:26px}
+}
 </style></head><body><main class="shell">
 <header class="header"><div class="brand"><div class="logo">KH</div><div><b>KEYS HBT</b><small>STAGE PERFORMANCE SYSTEM</small></div></div><div class="head-actions"><button class="btn" onclick="call('openSoundLibrary')">SOUNDS ↓</button><button class="btn" onclick="call('openSettings')">⚙ CONFIG</button><button class="btn" onclick="openThemes()">TEMAS</button><button class="btn hot" id="screenBtn" onclick="switchScreen()">KEYBOARD ↗</button></div></header>
 <div id="mainScreen" class="screen show">
@@ -72,7 +108,7 @@ function openThemes(){previewId=theme;let root=document.getElementById('themeCho
 function previewTheme(id){previewId=id;let t=themes[id];document.getElementById('themePreview').style.background=t[1];document.getElementById('themePreview').style.borderColor=t[3];document.getElementById('previewName').textContent=({nord:'Nord Red',blue:'Cyber Blue',purple:'Neon Purple',gold:'Black Gold',green:'Emerald',silver:'Titanium'}[id]);document.getElementById('previewName').style.color=t[4]}
 function applyPreviewTheme(){applyTheme(previewId);closeThemes()}
 function closeThemes(){document.getElementById('themeModal').style.display='none'}
-function showStageSection(name){const ids={timbres:"soundArea",fader:"faderArea",fx:"fxArea",engine:"engineArea"};Object.entries(ids).forEach(([key,id])=>{let el=document.getElementById(id);if(el)el.classList.toggle("stage-visible",key===name)});document.querySelectorAll(".quick-nav [data-stage]").forEach(b=>b.classList.toggle("active",b.dataset.stage===name));const labels={timbres:"CONTROLES DE TIMBRE",fader:"FADER · 8 CANAIS",fx:"FX / MASTER EQ",engine:"ENGINE · MOTOR DE ÁUDIO"};let title=document.querySelector(".displaybar strong");if(title)title.textContent="KEYS HBT · "+labels[name];window.scrollTo({top:0,behavior:"smooth"});}
+function showStageSection(name){const ids={timbres:"soundArea",fader:"faderArea",fx:"fxArea",engine:"engineArea"};Object.entries(ids).forEach(([key,id])=>{let el=document.getElementById(id);if(el)el.classList.toggle("stage-visible",key===name)});document.querySelectorAll(".quick-nav [data-stage]").forEach(b=>b.classList.toggle("active",b.dataset.stage===name));document.querySelector(".shell")?.classList.toggle("fader-only",name==="fader");const labels={timbres:"CONTROLES DE TIMBRE",fader:"FADER · 8 CANAIS",fx:"FX / MASTER EQ",engine:"ENGINE · MOTOR DE ÁUDIO"};let title=document.querySelector(".displaybar strong");if(title)title.textContent="KEYS HBT · "+labels[name];window.scrollTo({top:0,behavior:"smooth"});}
 function switchScreen(){screen=1-screen;document.getElementById('mainScreen').classList.toggle('show',screen===0);document.getElementById('keyboardScreen').classList.toggle('show',screen===1);document.getElementById('screenBtn').textContent=screen?'MAIN STAGE ↗':'KEYBOARD ↗'}
 const B=()=>window.TMBridge;function call(n,...a){try{if(B()&&typeof B()[n]==='function')B()[n](...a)}catch(e){}}
 let lastEngineState=null,lastMidiAnnouncement='';function announce(message){const live=document.getElementById('accessibilityAnnouncer');if(live)live.textContent=message;}
