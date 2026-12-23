@@ -131,6 +131,12 @@ Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotExpression(
 }
 
 JNIEXPORT void JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotParam(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slotIndex, jint parameter, jfloat value) {
+    engineInstance()->setSlotParam(slotIndex, parameter, value);
+}
+
+JNIEXPORT void JNICALL
 Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotTranspose(
     JNIEnv* /*env*/, jobject /*thiz*/, jint slotIndex, jint semitones) {
     engineInstance()->setSlotTranspose(slotIndex, semitones);
