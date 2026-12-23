@@ -133,6 +133,10 @@
 @media(max-width:760px){.shell.fader-only #faderArea{padding:8px 6px 14px}.shell.fader-only #faderArea .channels{overflow-x:auto;display:flex}.shell.fader-only #faderArea .channel{flex:0 0 164px}}
 
 
+/* Tela inicial exclusiva: ocultar qualquer outra seção dentro do mainScreen.
+   As áreas continuam no HTML e podem ser abertas pela navegação quando necessário. */
+.shell.fader-only #mainScreen > :not(#faderArea):not(#accessibilityAnnouncer){display:none!important}
+
 /* CONTROLES COMPACTOS: telas Timbres, FX/EQ e Engine (FADER preservado) */
 .rotary-source{display:none!important}
 .rotary-ui{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
