@@ -41,6 +41,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.UUID
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +75,8 @@ fun SoundLibraryModule(
         mutableStateOf(SoundLibraryCatalogStore.loadActiveId(ctx) ?: items.firstOrNull()?.id.orEmpty())
     }
     var isImporting by remember { mutableStateOf(false) }
+    var showStore by remember { mutableStateOf(false) }
+    var downloadingId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -155,14 +159,19 @@ fun SoundLibraryModule(
                         fontWeight = FontWeight.Bold
                     )
                     }
-                    Button(
-                        onClick = { importLauncher.launch(arrayOf("*/*")) },
-                        enabled = !isImporting,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Text(if (isImporting) "Importando..." else "+ Importar SF2")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { showStore = !showStore }) {
+                            Text(if (showStore) "FECHAR STORE" else "BAIXAR TIMBRES")
+                        }
+                        Button(
+                            onClick = { importLauncher.launch(arrayOf("application/octet-stream", "audio/x-soundfont", "*/*")) },
+                            enabled = !isImporting && downloadingId == null,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Text(if (isImporting) "Importando..." else "+ IMPORTAR SF2")
+                        }
                     }
-                OutlinedButton(onClick = onDoubleTapClose) { Text("← Voltar", maxLines = 1) }
+                    OutlinedButton(onClick = onDoubleTapClose) { Text("← Voltar", maxLines = 1) }
                 }
                 Text(
                     text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado",
@@ -179,6 +188,59 @@ fun SoundLibraryModule(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+
+        AnimatedVisibility(visible = showStore) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    itemsIndexed(SoundStoreCatalog.items, key = { _, it -> it.id }) { _, entry ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.name, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("${entry.description} • ${entry.sizeLabel} • ${entry.license}", style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                            }
+                            Button(
+                                enabled = downloadingId == null && !isImporting,
+                                onClick = {
+                                    downloadingId = entry.id
+                                    statusText = "Baixando ${entry.name}..."
+                                    scope.launch {
+                                        val downloaded = downloadSoundFont(ctx, entry, items.size)
+                                        if (downloaded != null) {
+                                            val updated = listOf(downloaded) + items.filterNot { it.filePath == downloaded.filePath }
+                                            items = updated
+                                            SoundLibraryCatalogStore.saveItems(ctx, updated)
+                                            activeId = downloaded.id
+                                            SoundLibraryCatalogStore.saveActiveId(ctx, downloaded.id)
+                                            syncActiveSoundToPianoSlot(ctx, downloaded)
+                                            onSoundActivated(downloaded)
+                                            statusText = "Baixado e ativado: ${downloaded.name}"
+                                        } else {
+                                            statusText = "Falha no download de ${entry.name}. Tente novamente."
+                                        }
+                                        downloadingId = null
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(if (downloadingId == entry.id) "BAIXANDO" else "BAIXAR")
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
             }
         }
 
@@ -472,8 +534,14 @@ private suspend fun importSoundItem(
         context.contentResolver.openInputStream(uri)?.use { input ->
             dest.outputStream().use { out -> input.copyTo(out) }
         } ?: return@runCatching null
+        require(dest.extension.equals("sf2", ignoreCase = true))
+        require(dest.length() >= 1024L)
+        val header = ByteArray(12)
+        dest.inputStream().use { input -> require(input.read(header) == 12) }
+        require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF")
+        require(String(header, 8, 4, Charsets.US_ASCII) == "sfbk")
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
-        val ext = dest.extension.uppercase().ifBlank { "SF2" }
+        val ext = "SF2"
         LibrarySoundItem(
             id = UUID.randomUUID().toString(),
             name = dest.nameWithoutExtension.replace('_', ' ').take(26),
@@ -483,6 +551,67 @@ private suspend fun importSoundItem(
             accentHex = palette[index % palette.size]
         )
     }.getOrNull()
+}
+
+private suspend fun downloadSoundFont(
+    context: Context,
+    entry: DownloadableSoundFont,
+    index: Int
+): LibrarySoundItem? = withContext(Dispatchers.IO) {
+    var connection: HttpURLConnection? = null
+    val dir = SoundLibraryStore.libraryDir(context)
+    val destination = File(dir, entry.fileName)
+    val partial = File(dir, entry.fileName + ".part")
+    try {
+        val url = URL(entry.downloadUrl)
+        require(url.host == "simplesoundbank.com" && url.protocol == "https")
+        connection = (url.openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 60_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "KEYS-HBT-Android/1.0")
+        }
+        connection.connect()
+        require(connection.responseCode in 200..299)
+        require(URL(connection.url.toString()).host == "simplesoundbank.com")
+        val declaredLength = connection.contentLengthLong
+        require(declaredLength in 1024L..250_000_000L)
+        connection.inputStream.use { input ->
+            partial.outputStream().buffered().use { output ->
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    require(total <= 250_000_000L)
+                    output.write(buffer, 0, read)
+                }
+                require(total >= 1024L)
+                if (declaredLength > 0) require(total == declaredLength)
+            }
+        }
+        val header = ByteArray(12)
+        partial.inputStream().use { input -> require(input.read(header) == 12) }
+        require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF")
+        require(String(header, 8, 4, Charsets.US_ASCII) == "sfbk")
+        if (destination.exists()) destination.delete()
+        require(partial.renameTo(destination))
+        val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
+        LibrarySoundItem(
+            id = UUID.randomUUID().toString(),
+            name = entry.name,
+            fileName = destination.name,
+            filePath = destination.absolutePath,
+            format = "SF2",
+            accentHex = palette[index % palette.size]
+        )
+    } catch (_: Exception) {
+        partial.delete()
+        null
+    } finally {
+        connection?.disconnect()
+    }
 }
 
 private fun queryDisplayName(context: Context, uri: Uri): String? {
