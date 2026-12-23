@@ -46,7 +46,7 @@ StageAudioEngine::StageAudioEngine()
 
     for (int s = 0; s < kNumSlots; ++s) {
         slotConfigs_[s].volume.store(s == 0 ? 0.85f : 0.70f);
-        slotConfigs_[s].enabled.store(s < 2);
+        slotConfigs_[s].enabled.store(true);
         fluid_synth_cc(fluidSynth_, s, 7, midi7(slotConfigs_[s].volume.load() * 127.0f));
         fluid_synth_cc(fluidSynth_, s, 10, 64);
         fluid_synth_cc(fluidSynth_, s, 91, midi7(reverbAmount_.load() * 127.0f));
