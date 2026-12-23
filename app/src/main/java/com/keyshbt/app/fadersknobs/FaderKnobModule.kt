@@ -49,6 +49,7 @@ fun FaderKnobModule(
     var showKnobThemeDrawer by remember { mutableStateOf(false) }
     var editName by remember { mutableStateOf("") }
     var muted by remember { mutableStateOf(setOf<Int>()) }
+    var mutedBackup by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
     var soloBackup by remember { mutableStateOf<List<Float>?>(null) }
 
     LaunchedEffect(activeSlotId) { slots = PianoSlotStore.loadSlots(ctx) }
@@ -222,9 +223,11 @@ fun FaderKnobModule(
                             onClick = {
                                 if (isMuted) {
                                     muted = muted - idx
-                                    changeFader(idx, state.faders.getOrElse(idx) { 0.8f }.takeIf { it > 0f } ?: 0.8f)
+                                    changeFader(idx, mutedBackup[idx] ?: 0.8f)
+                                    mutedBackup = mutedBackup - idx
                                 } else {
                                     muted = muted + idx
+                                    mutedBackup = mutedBackup + (idx to faderValue)
                                     changeFader(idx, 0f)
                                 }
                             },
