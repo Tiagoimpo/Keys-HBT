@@ -49,6 +49,7 @@ jobs:
           curl -fL --retry 3 https://raw.githubusercontent.com/libsndfile/libsndfile/master/COPYING -o app/src/main/assets/licenses/libsndfile-LGPL-2.1.txt
           curl -fL --retry 3 https://raw.githubusercontent.com/xiph/vorbis/master/COPYING -o app/src/main/assets/licenses/Vorbis-BSD.txt
           curl -fL --retry 3 https://raw.githubusercontent.com/google/oboe/main/LICENSE -o app/src/main/assets/licenses/Oboe-Apache-2.0.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/llvm/llvm-project/main/libcxx/LICENSE.TXT -o app/src/main/assets/licenses/LLVM-libcxx-Apache-2.0.txt
           cp docs/THIRD_PARTY_NOTICES.md app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt
 
       - name: Install official FluidSynth 2.6.4 Android shared libraries
