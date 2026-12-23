@@ -96,7 +96,7 @@ fun SoundLibraryModule(
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
         SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
-        syncActiveSoundToPianoSlot(ctx, item)
+        syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
         statusText = "Carregando ${item.name} na PART ${destinationSlot + 1}..."
         scope.launch {
             val loaded = withContext(Dispatchers.IO) {
@@ -642,32 +642,18 @@ private fun queryDisplayName(context: Context, uri: Uri): String? {
     }.getOrNull()
 }
 
-private fun syncActiveSoundToPianoSlot(context: Context, item: LibrarySoundItem) {
-    val currentSlots = PianoSlotStore.loadSlots(context).toMutableList()
-    val activeSlotId = PianoSlotStore.loadActiveId(context) ?: currentSlots.firstOrNull()?.id
-    val updated = if (currentSlots.isEmpty()) {
-        val slot = PianoTimbreSlot(
-            id = "slot-1",
-            label = item.name.take(18),
-            sourceUri = item.filePath,
-            localPath = item.filePath,
-            accentHex = item.accentHex
-        )
-        PianoSlotStore.saveActiveId(context, slot.id)
-        listOf(slot)
-    } else {
-        currentSlots.map { slot ->
-            if (slot.id == activeSlotId) {
-                slot.copy(
-                    label = item.name.take(18),
-                    sourceUri = item.filePath,
-                    localPath = item.filePath,
-                    accentHex = item.accentHex
-                )
-            } else slot
-        }
-    }
-    PianoSlotStore.saveSlots(context, updated)
+private fun syncActiveSoundToPianoSlot(context: Context, item: LibrarySoundItem, targetSlot: Int) {
+    val slots = PianoSlotStore.loadSlots(context).toMutableList()
+    val index = targetSlot.coerceIn(0, 7)
+    val current = slots[index]
+    slots[index] = current.copy(
+        label = item.name.take(18),
+        sourceUri = item.filePath,
+        localPath = item.filePath,
+        accentHex = item.accentHex
+    )
+    PianoSlotStore.saveSlots(context, slots)
+    PianoSlotStore.saveActiveId(context, slots[index].id)
 }
 
 
