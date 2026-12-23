@@ -8,7 +8,8 @@ import com.keyshbt.app.audio.NativeAudioEngine
 class TMWebBridge(
     private val engine: NativeAudioEngine,
     private val onOpenSettings: () -> Unit,
-    private val onOpenSoundLibrary: () -> Unit
+    private val onOpenSoundLibrary: () -> Unit,
+    private val onOpenSoundLibraryForSlot: (Int) -> Unit
 ) {
     @JavascriptInterface
     fun openSettings() {
@@ -17,6 +18,12 @@ class TMWebBridge(
     @JavascriptInterface
     fun openSoundLibrary() {
         Handler(Looper.getMainLooper()).post { onOpenSoundLibrary() }
+    }
+
+    @JavascriptInterface
+    fun openSoundLibraryForSlot(slot: Int) {
+        if (slot !in 0..7) return
+        Handler(Looper.getMainLooper()).post { onOpenSoundLibraryForSlot(slot) }
     }
 
     @JavascriptInterface
