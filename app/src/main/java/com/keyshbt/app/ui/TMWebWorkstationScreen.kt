@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.keyshbt.app.audio.NativeAudioEngine
 
@@ -18,9 +19,13 @@ fun TMWebWorkstationScreen(
     onOpenSettings: () -> Unit,
     onOpenSoundLibrary: () -> Unit,
     onOpenSoundLibraryForSlot: (Int) -> Unit,
+    onActiveSlotChanged: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val bridge = remember(engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot) { TMWebBridge(engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot) }
+    val context = LocalContext.current
+    val bridge = remember(context, engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot, onActiveSlotChanged) {
+        TMWebBridge(context, engine, onOpenSettings, onOpenSoundLibrary, onOpenSoundLibraryForSlot, onActiveSlotChanged)
+    }
 
     AndroidView(
         modifier = modifier.fillMaxSize(),
