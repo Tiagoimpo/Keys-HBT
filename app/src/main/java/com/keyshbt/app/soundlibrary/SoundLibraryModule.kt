@@ -314,8 +314,8 @@ fun SoundLibraryModule(
                     } else {
                         when (displayMode) {
                             LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
-                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, ::activateItem)
-                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, ::activateItem)
+                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
+                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) })
                         }
                     }
                 }
