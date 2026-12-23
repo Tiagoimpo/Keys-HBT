@@ -325,14 +325,18 @@ fun SoundLibraryModule(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("PARTE DESTINO", style = MaterialTheme.typography.labelLarge)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text("PART DESTINO", style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold)
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = if (isLandscape) Modifier.height(34.dp) else Modifier
+            ) {
                 itemsIndexed((0..7).toList()) { index, slot ->
                     FilterChip(
+                        modifier = if (isLandscape) Modifier.height(32.dp) else Modifier,
                         selected = targetSlot == slot,
                         onClick = { targetSlot = slot },
-                        label = { Text("PART ${slot + 1}") }
+                        label = { Text("P${slot + 1}") }
                     )
                 }
             }
@@ -455,11 +459,12 @@ private fun WorkstationOledView(
     onSoundDoubleTap: (LibrarySoundItem) -> Unit,
     onToggleFavorite: (LibrarySoundItem) -> Unit
 ) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 148.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        contentPadding = PaddingValues(bottom = 6.dp)
+        columns = GridCells.Adaptive(minSize = if (isLandscape) 112.dp else 108.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        contentPadding = PaddingValues(bottom = 4.dp)
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             val isActive = item.id == activeId
@@ -472,16 +477,16 @@ private fun WorkstationOledView(
                     if (isActive) accent else Color.White.copy(alpha = 0.10f)
                 ),
                 modifier = Modifier
-                    .height(72.dp)
+                    .height(if (isLandscape) 56.dp else 62.dp)
                     .combinedClickable(
                         onClick = { onActivate(item) },
                         onDoubleClick = { onSoundDoubleTap(item) }
                     )
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Column(
                         modifier = Modifier.weight(1f),
@@ -494,7 +499,7 @@ private fun WorkstationOledView(
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )
-                        StylishTimbreLabel(name = item.name, accent = accent, badgeSize = 23.dp)
+                        StylishTimbreLabel(name = item.name, accent = accent, badgeSize = 19.dp)
                         Text(
                             text = item.fileName,
                             color = Color.White.copy(alpha = 0.55f),
@@ -530,10 +535,11 @@ private fun SynthMatrixView(
     onSoundDoubleTap: (LibrarySoundItem) -> Unit,
     onToggleFavorite: (LibrarySoundItem) -> Unit
 ) {
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        columns = GridCells.Adaptive(minSize = if (isLandscape) 112.dp else 108.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
             val isActive = item.id == activeId
@@ -542,13 +548,13 @@ private fun SynthMatrixView(
                 shape = RoundedCornerShape(14.dp),
                 color = if (isActive) color.copy(alpha = 0.24f) else panelColor,
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else color.copy(0.3f)),
-                modifier = Modifier.height(92.dp).combinedClickable(
+                modifier = Modifier.height(if (isLandscape) 58.dp else 66.dp).combinedClickable(
                     onClick = { onActivate(item) },
                     onDoubleClick = { onSoundDoubleTap(item) }
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(10.dp).fillMaxSize(),
+                    modifier = Modifier.padding(6.dp).fillMaxSize(),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -560,7 +566,7 @@ private fun SynthMatrixView(
                             }
                         }
                     }
-                    StylishTimbreLabel(name = item.name, accent = color, badgeSize = 28.dp)
+                    StylishTimbreLabel(name = item.name, accent = color, badgeSize = 21.dp)
                 }
             }
         }
