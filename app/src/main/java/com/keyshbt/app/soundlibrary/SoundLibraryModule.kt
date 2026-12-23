@@ -96,7 +96,7 @@ fun SoundLibraryModule(
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • selecione um timbre e toque duas vezes para carregar") }
 
-    fun activateItem(item: LibrarySoundItem) {
+    fun activateItem(item: LibrarySoundItem, closeAfterLoad: Boolean = false) {
         val destinationSlot = targetSlot
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
@@ -125,6 +125,7 @@ fun SoundLibraryModule(
             } else {
                 "SF2 salvo, mas não carregou na PART ${destinationSlot + 1}"
             }
+            if (loaded && closeAfterLoad) onSoundDoubleTap(item)
         }
     }
 
@@ -420,7 +421,7 @@ fun SoundLibraryModule(
                         }
                     } else {
                         when (displayMode) {
-                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
+                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it, closeAfterLoad = true) }, ::toggleFavorite)
                             LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
                             LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
                         }
