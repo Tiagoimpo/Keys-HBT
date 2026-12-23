@@ -34,10 +34,7 @@ class TMWebBridge(
     fun getUpdateStatus(): String = AppUpdateManager.lastCheckStatus
 
     @JavascriptInterface
-    fun getActiveSlot(): Int {
-        val saved = MidiHardwareBridge.savedActiveSlot(context)
-        return if (saved in 0..7) MidiHardwareBridge.activeSlotIndex else -1
-    }
+    fun getActiveSlot(): Int = MidiHardwareBridge.restoreActiveSlot(context)
 
     @JavascriptInterface
     fun getSlotDisplayData(): String {
