@@ -1,7 +1,10 @@
 val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val releaseVersion = System.getenv("GITHUB_REF_NAME")
-    ?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" && it.matches(Regex("v\\d+\\.\\d+\\.\\d+")) }
+val releaseVersion = System.getenv("APP_RELEASE_VERSION")
+    ?.takeIf { it.matches(Regex("v\\d+\\.\\d+\\.\\d+")) }
     ?.removePrefix("v")
+    ?: System.getenv("GITHUB_REF_NAME")
+        ?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" && it.matches(Regex("v\\d+\\.\\d+\\.\\d+")) }
+        ?.removePrefix("v")
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
