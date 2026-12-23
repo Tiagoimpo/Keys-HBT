@@ -77,6 +77,12 @@ fun SoundLibraryModule(
     var isImporting by remember { mutableStateOf(false) }
     var showStore by remember { mutableStateOf(false) }
     var targetSlot by remember { mutableStateOf(0) }
+    var showLicenses by remember { mutableStateOf(false) }
+    val thirdPartyNotices = remember {
+        runCatching {
+            ctx.assets.open("licenses/THIRD_PARTY_NOTICES.txt").bufferedReader().use { it.readText() }
+        }.getOrDefault("FluidSynth 2.6.4: LGPL-2.1. Os textos completos das licenças estão em assets/licenses/.")
+    }
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
 
@@ -206,6 +212,19 @@ fun SoundLibraryModule(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                TextButton(onClick = { showLicenses = true }) {
+                    Text("LICENÇAS E CRÉDITOS")
+                }
+                if (showLicenses) {
+                    AlertDialog(
+                        onDismissRequest = { showLicenses = false },
+                        title = { Text("Licenças e créditos") },
+                        text = { Text(thirdPartyNotices) },
+                        confirmButton = {
+                            TextButton(onClick = { showLicenses = false }) { Text("FECHAR") }
+                        }
+                    )
+                }
             }
         }
 
