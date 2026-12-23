@@ -119,6 +119,12 @@ Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotPan(
 }
 
 JNIEXPORT void JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetPreferredDeviceId(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint deviceId) {
+    engineInstance()->setPreferredDeviceId(deviceId);
+}
+
+JNIEXPORT void JNICALL
 Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotExpression(
     JNIEnv* /*env*/, jobject /*thiz*/, jint slotIndex, jfloat expression) {
     engineInstance()->setSlotExpression(slotIndex, expression);
