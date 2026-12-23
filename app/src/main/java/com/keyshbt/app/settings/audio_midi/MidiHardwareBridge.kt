@@ -60,7 +60,8 @@ object MidiHardwareBridge {
                             closeCurrentDevice()
                             activeDeviceId = null
                             openingDeviceId = null
-                            report("MIDI desconectado — aguardando reconexão", onStatus)
+                            report("MIDI desconectado — procurando outro controlador", onStatus)
+                            connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus, onControlChange)
                         }
                     }
                 }
