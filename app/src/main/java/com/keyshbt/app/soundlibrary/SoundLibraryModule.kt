@@ -256,7 +256,7 @@ fun SoundLibraryModule(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(16.dp)) {
-                                Text("Toque em + Importar SF2 para salvar seus timbres aqui.")
+                                Text("Baixe um timbre na Store ou importe um arquivo SF2 para começar.")
                             }
                         }
                     } else {
