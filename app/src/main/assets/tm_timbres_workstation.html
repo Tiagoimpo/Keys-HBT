@@ -104,8 +104,10 @@ function setupFolders(){
   pages.appendChild(page);
  });
  sections.remove();masterGrid.remove();
- partPanel.parentNode.insertBefore(nav,partPanel);
- nav.parentNode.insertBefore(pages,partPanel);
+ const announcer=document.getElementById('accessibilityAnnouncer');
+ const insertionPoint=announcer?announcer.nextSibling:main.firstChild;
+ main.insertBefore(nav,insertionPoint);
+ main.insertBefore(pages,nav.nextSibling);
  window.activateFolder=function(id){
   const chosen=folders.find(folder=>folder.id===id)||folders[0];
   pages.querySelectorAll('.folder-page').forEach(page=>{
