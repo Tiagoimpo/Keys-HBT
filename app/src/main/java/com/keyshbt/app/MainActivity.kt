@@ -322,6 +322,21 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
+                    // Mantém a WebView da workstation montada enquanto a biblioteca aparece por cima.
+                    // Assim o teclado e o estado atual da tela não são reiniciados ao fechar a biblioteca.
+                    TMWebWorkstationScreen(
+                        engine = NativeAudioEngine,
+                        fallbackPlayer = midiFallbackPlayer,
+                        onOpenSettings = { settingsOpen = true },
+                        onOpenSoundLibrary = { libraryTargetSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7); soundLibraryOpen = true },
+                        onOpenSoundLibraryForSlot = { slot ->
+                            libraryTargetSlot = slot.coerceIn(0, 7)
+                            MidiHardwareBridge.setActiveSlot(this@MainActivity, libraryTargetSlot)
+                            soundLibraryOpen = true
+                        },
+                        onActiveSlotChanged = { MidiHardwareBridge.setActiveSlot(it) },
+                        modifier = Modifier.fillMaxSize()
+                    )
                     if (soundLibraryOpen) {
                         SoundLibraryModule(
                             onDoubleTapClose = { soundLibraryOpen = false },
@@ -329,20 +344,6 @@ class MainActivity : ComponentActivity() {
                             onSoundDoubleTap = { soundLibraryOpen = false },
                             selectedTheme = sync.appTheme,
                             onThemeChange = { KeysHbtSyncHub.setAppTheme(this@MainActivity, it) },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        TMWebWorkstationScreen(
-                            engine = NativeAudioEngine,
-                            fallbackPlayer = midiFallbackPlayer,
-                            onOpenSettings = { settingsOpen = true },
-                            onOpenSoundLibrary = { libraryTargetSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7); soundLibraryOpen = true },
-                            onOpenSoundLibraryForSlot = { slot ->
-                                libraryTargetSlot = slot.coerceIn(0, 7)
-                                MidiHardwareBridge.setActiveSlot(this@MainActivity, libraryTargetSlot)
-                                soundLibraryOpen = true
-                            },
-                            onActiveSlotChanged = { MidiHardwareBridge.setActiveSlot(it) },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
