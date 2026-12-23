@@ -170,22 +170,12 @@ fun SoundLibraryModule(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    @OptIn(ExperimentalFoundationApi::class)
-                    Box(
-                        modifier = Modifier
-                            .combinedClickable(
-                                onDoubleClick = onDoubleTapClose,
-                                onClick = {}
-                            )
-                            .padding(vertical = 6.dp, horizontal = 4.dp)
-                    ) {
                     Text(
-                        text = "BIBLIOTECA DE TIMBRES", 
+                        text = "BIBLIOTECA DE TIMBRES",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                         fontWeight = FontWeight.Bold
                     )
-                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedButton(onClick = { showStore = !showStore }) {
                             Text(if (showStore) "FECHAR LOJA" else "ABRIR LOJA")
