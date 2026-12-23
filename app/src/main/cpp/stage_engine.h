@@ -61,6 +61,7 @@ public:
     void setSlotVolume(int slotIndex, float volume);
     void setSlotPan(int slotIndex, float pan);
     void setSlotExpression(int slotIndex, float expression);
+    void setPreferredDeviceId(int deviceId);
     void setSlotTranspose(int slotIndex, int semitones);
     void setSlotKeyRange(int slotIndex, int minNote, int maxNote);
     void setSlotVelocityCurve(int slotIndex, int curve);
@@ -126,6 +127,7 @@ private:
     std::atomic<bool> sustainDown_{false};
     std::atomic<bool> limiterEnabled_{true};
     std::atomic<int> sampleRate_{48000};
+    std::atomic<int> preferredDeviceId_{-1};
     std::atomic<int> bufferFrames_{64};
     std::atomic<float> masterVolume_{0.85f};
     std::atomic<float> reverbAmount_{0.22f};
