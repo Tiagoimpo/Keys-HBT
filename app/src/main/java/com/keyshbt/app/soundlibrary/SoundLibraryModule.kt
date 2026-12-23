@@ -166,12 +166,12 @@ fun SoundLibraryModule(
         modifier = modifier
             .fillMaxSize()
             .background(libraryTheme.background)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(7.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         // Visor OLED superior estilo teclado/workstation
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(10.dp),
             color = libraryTheme.background,
             border = BorderStroke(1.5.dp, accent.copy(alpha = 0.7f)),
             modifier = Modifier.fillMaxWidth()
@@ -183,8 +183,8 @@ fun SoundLibraryModule(
                             listOf(Color(0xFF090D16), accent.copy(alpha = 0.16f), Color(0xFF090D16))
                         )
                     )
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(7.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -214,7 +214,7 @@ fun SoundLibraryModule(
                 Text("DESTINO: PART ${targetSlot + 1}  •  TOQUE DUAS VEZES PARA CARREGAR", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
                 Text(
                     text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado", 
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -253,7 +253,7 @@ fun SoundLibraryModule(
                 Text(libraryTheme.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(libraryTheme.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Button(onClick = { showLibraryThemes = true }) { Text("VER 100 TEMAS") }
+            TextButton(onClick = { showLibraryThemes = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) { Text("TEMAS") }
         }
 
         if (showLibraryThemes) {
@@ -319,7 +319,7 @@ fun SoundLibraryModule(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("PARTE DESTINO", style = MaterialTheme.typography.labelLarge)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed((0..7).toList()) { index, slot ->
@@ -332,7 +332,7 @@ fun SoundLibraryModule(
             }
         }
 
-        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Buscar timbre instalado") }, placeholder = { Text("Ex.: piano, organ, strings...") })
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().height(54.dp), singleLine = true, textStyle = MaterialTheme.typography.bodyMedium, label = { Text("Buscar timbre") }, placeholder = { Text("Piano, organ, strings...") })
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
@@ -353,7 +353,7 @@ fun SoundLibraryModule(
 
         AnimatedVisibility(visible = showStore) {
             Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 130.dp),
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
@@ -444,52 +444,68 @@ private fun WorkstationOledView(
     onSoundDoubleTap: (LibrarySoundItem) -> Unit,
     onToggleFavorite: (LibrarySoundItem) -> Unit
 ) {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 148.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(bottom = 6.dp)
+    ) {
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             val isActive = item.id == activeId
-            val color = Color(item.accentHex)
-            val bg by animateColorAsState(
-                if (isActive) color.copy(alpha = 0.22f) else panelColor,
-                label = "wsBg"
-            )
+            val accent = Color(item.accentHex)
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = bg,
-                border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
-                modifier = Modifier.fillMaxWidth().combinedClickable(
-                    onClick = { onActivate(item) },
-                    onDoubleClick = { onSoundDoubleTap(item) }
-                )
+                shape = RoundedCornerShape(9.dp),
+                color = if (isActive) accent.copy(alpha = 0.20f) else panelColor,
+                border = BorderStroke(
+                    if (isActive) 1.5.dp else 1.dp,
+                    if (isActive) accent else Color.White.copy(alpha = 0.10f)
+                ),
+                modifier = Modifier
+                    .height(72.dp)
+                    .combinedClickable(
+                        onClick = { onActivate(item) },
+                        onDoubleClick = { onSoundDoubleTap(item) }
+                    )
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Text(
-                        text = String.format("%03d", idx + 1),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = color,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        StylishTimbreLabel(name = item.name, accent = color, badgeSize = 32.dp)
-                        Text("${item.format} • ${item.fileName}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = String.format("%03d", index + 1) + "  •  " + item.format,
+                            color = accent,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                        StylishTimbreLabel(name = item.name, accent = accent, badgeSize = 23.dp)
+                        Text(
+                            text = item.fileName,
+                            color = Color.White.copy(alpha = 0.55f),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    TextButton(onClick = { onToggleFavorite(item) }) {
-                        Text(if (item.id in favoriteIds) "★" else "☆", color = color)
+                    TextButton(
+                        onClick = { onToggleFavorite(item) },
+                        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 0.dp),
+                        modifier = Modifier.width(28.dp)
+                    ) {
+                        Text(
+                            if (item.id in favoriteIds) "★" else "☆",
+                            color = accent,
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
-                    Text(
-                        text = if (isActive) "SELECIONADO" else "TOQUE 2X",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isActive) color else MaterialTheme.colorScheme.onSurface.copy(0.7f),
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
-        
-
-}
+        }
     }
 }
 
