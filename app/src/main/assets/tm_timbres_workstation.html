@@ -9,6 +9,16 @@
 .folder-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 9px;scrollbar-width:thin}
 .folder-tab{flex:1;min-width:72px;background:#17181b;border:1px solid #45464a;border-bottom:2px solid #555;border-radius:5px;padding:10px 7px;color:#b9b6b0;font-size:10px;font-weight:900;letter-spacing:1px;white-space:nowrap}
 .folder-tab.active{background:linear-gradient(180deg,#3a1c1a,#211516);border-color:var(--accent);border-bottom-color:var(--accent);color:#fff;box-shadow:inset 0 -2px 0 var(--accent)}
+.folder-pages{width:100%;min-width:0}
+.folder-page{display:none;width:100%;min-width:0}
+.folder-page.active{display:block}
+.folder-page>.module,.folder-page>.mixer{margin-top:8px}
+.folder-page#page-fxmaster{display:none}
+.folder-page#page-fxmaster.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.folder-page#page-fxmaster>.module{margin:0;min-width:0}
+.folder-page#page-fxmaster>.module:nth-child(2){grid-column:1}
+.folder-page#page-fxmaster>.module:nth-child(3){grid-column:2}
+@media(max-width:760px){.folder-page#page-fxmaster{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}}
 .folder-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-bottom:9px}
 .folder-panel>.module{padding:9px;border-top-width:2px}
 .folder-panel .folder-master-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -64,43 +74,53 @@ function setupFolders(){
  const sections=main.querySelector('.sections');
  const masterGrid=main.querySelector('.master');
  const partPanel=main.querySelector('.part-control-panel');
- const channelPanel=main.querySelectorAll('.mixer')[1];
+ const channelPanel=document.getElementById('channels')?.closest('.mixer');
  if(!sections||!masterGrid||!partPanel||!channelPanel||document.getElementById('folderNav'))return;
  const partCards=Array.from(sections.children);
  const masterCards=Array.from(masterGrid.children);
  const piano=partCards[0],synth=partCards[1],organ=partCards[2];
  const masterOut=masterCards[0],fxCard=masterCards[1],eqCard=masterCards[2],engineCard=masterCards[3];
- const nav=document.createElement('div');nav.id='folderNav';nav.className='folder-nav';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Seções do mixer');
- const panel=document.createElement('div');panel.id='folderPanel';panel.className='folder-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-label','Controles da seção selecionada');
+ const nav=document.createElement('nav');
+ nav.id='folderNav';nav.className='folder-nav';nav.setAttribute('aria-label','Telas do KEYS HBT');
+ const pages=document.createElement('div');pages.id='folderPages';pages.className='folder-pages';
  const folders=[
   {id:'mixer',label:'MIXER',nodes:[partPanel,channelPanel]},
   {id:'piano',label:'PIANO',nodes:[piano]},
   {id:'synth',label:'SYNTH',nodes:[synth]},
   {id:'organ',label:'ORGAN',nodes:[organ]},
-  {id:'fx',label:'FX',nodes:[fxCard]},
-  {id:'master',label:'MASTER',nodes:[masterOut,eqCard,engineCard]}
+  {id:'fxmaster',label:'FX / MASTER',nodes:[fxCard,masterOut,eqCard,engineCard]}
  ];
- folders.forEach((folder,index)=>{
-  const b=document.createElement('button');b.type='button';b.className='folder-tab'+(index===0?' active':'');b.textContent=folder.label;
-  b.onclick=()=>activateFolder(folder.id);
-  b.dataset.folder=folder.id;b.id='folderTab-'+folder.id;b.setAttribute('role','tab');b.setAttribute('aria-controls','folderPanel');b.setAttribute('aria-selected',index===0?'true':'false');b.tabIndex=index===0?0:-1;nav.appendChild(b);
+ folders.forEach(folder=>{
+  const button=document.createElement('button');
+  button.type='button';button.className='folder-tab';button.textContent=folder.label;
+  button.dataset.folder=folder.id;button.id='folderTab-'+folder.id;
+  button.setAttribute('aria-controls','page-'+folder.id);
+  button.onclick=()=>activateFolder(folder.id);
+  nav.appendChild(button);
+  const page=document.createElement('section');
+  page.id='page-'+folder.id;page.className='folder-page';
+  page.setAttribute('aria-labelledby',button.id);
+  folder.nodes.forEach(node=>page.appendChild(node));
+  pages.appendChild(page);
  });
- folders.forEach(folder=>folder.nodes.forEach(node=>panel.appendChild(node)));
  sections.remove();masterGrid.remove();
  partPanel.parentNode.insertBefore(nav,partPanel);
- nav.parentNode.insertBefore(panel,partPanel);
+ nav.parentNode.insertBefore(pages,partPanel);
  window.activateFolder=function(id){
-  const chosen=folders.find(x=>x.id===id)||folders[0];
-  panel.innerHTML='';
-  if(chosen.id==='master'){
-   const grid=document.createElement('div');grid.className='folder-master-grid';
-   chosen.nodes.forEach(node=>grid.appendChild(node));panel.appendChild(grid);
-  }else chosen.nodes.forEach(node=>panel.appendChild(node));
-  nav.querySelectorAll('.folder-tab').forEach(b=>{const active=b.dataset.folder===chosen.id;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');b.tabIndex=active?0:-1;});panel.setAttribute('aria-labelledby','folderTab-'+chosen.id);
+  const chosen=folders.find(folder=>folder.id===id)||folders[0];
+  pages.querySelectorAll('.folder-page').forEach(page=>{
+   const active=page.id==='page-'+chosen.id;
+   page.classList.toggle('active',active);
+   page.setAttribute('aria-hidden',active?'false':'true');
+  });
+  nav.querySelectorAll('.folder-tab').forEach(button=>{
+   const active=button.dataset.folder===chosen.id;
+   button.classList.toggle('active',active);
+   button.setAttribute('aria-current',active?'page':'false');
+  });
  };
  window.activateFolder('mixer');
 }
-
 function applyTheme(id){theme=id;localStorage.setItem('kh-theme',id);let t=themes[id];document.documentElement.style.setProperty('--bg',t[1]);document.documentElement.style.setProperty('--panel',t[2]);document.documentElement.style.setProperty('--panel2',t[2]);document.documentElement.style.setProperty('--accent',t[3]);document.documentElement.style.setProperty('--accent2',t[4]);}
 let previewId=theme;
 function openThemes(){previewId=theme;let root=document.getElementById('themeChoices');root.innerHTML='';Object.entries(themes).forEach(([id,t])=>{let b=document.createElement('button');b.className='btn';b.style.cssText='text-align:left;padding:12px;border-color:'+t[3]+';background:'+t[1];b.innerHTML='<b style="display:block;color:'+t[4]+'">'+({nord:'Nord Red',blue:'Cyber Blue',purple:'Neon Purple',gold:'Black Gold',green:'Emerald',silver:'Titanium'}[id])+'</b><small style="color:#bbb">Pré-visualizar</small>';b.onclick=()=>previewTheme(id);root.appendChild(b)});document.getElementById('themeModal').style.display='flex';previewTheme(theme)}
