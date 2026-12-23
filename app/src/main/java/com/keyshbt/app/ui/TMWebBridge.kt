@@ -45,8 +45,9 @@ class TMWebBridge(
             val item = items.firstOrNull { it.id == soundId }
             val entry = JSONObject().put("slot", slot)
             if (item != null) {
-                val visual = TimbreVisuals.resolve(item.name)
-                entry.put("name", item.name)
+                val displayName = SoundLibraryCatalogStore.loadSlotPresetName(context, slot)?.takeIf { it.isNotBlank() } ?: item.name
+                val visual = TimbreVisuals.resolve(displayName)
+                entry.put("name", displayName)
                 entry.put("tag", visual.tag)
                 entry.put("icon", visual.icon)
                 entry.put("fileName", item.fileName)
@@ -209,7 +210,12 @@ class TMWebBridge(
     @JavascriptInterface
     fun selectPreset(slot: Int, preset: Int): Boolean {
         if (slot !in 0..7 || preset < 0) return false
-        return engine.safeBool(false) { engine.nativeSelectPreset(slot, preset) }
+        val selected = engine.safeBool(false) { engine.nativeSelectPreset(slot, preset) }
+        if (selected) {
+            val name = engine.safeString("") { engine.nativeGetPresetName(slot, preset) }
+            SoundLibraryCatalogStore.saveSlotPreset(context, slot, preset, name)
+        }
+        return selected
     }
 
     @JavascriptInterface
