@@ -95,10 +95,10 @@ function setupFolders(){
   button.type='button';button.className='folder-tab';button.textContent=folder.label;
   button.dataset.folder=folder.id;button.id='folderTab-'+folder.id;
   button.setAttribute('aria-controls','page-'+folder.id);
-  button.onclick=()=>activateFolder(folder.id);
+  button.onclick=()=>window.activateFolder(folder.id);
   nav.appendChild(button);
   const page=document.createElement('section');
-  page.id='page-'+folder.id;page.className='folder-page';
+  page.id='page-'+folder.id;page.className='folder-page';page.style.display='none';
   page.setAttribute('aria-labelledby',button.id);
   folder.nodes.forEach(node=>page.appendChild(node));
   pages.appendChild(page);
@@ -113,6 +113,8 @@ function setupFolders(){
   pages.querySelectorAll('.folder-page').forEach(page=>{
    const active=page.id==='page-'+chosen.id;
    page.classList.toggle('active',active);
+   page.hidden=!active;
+   page.style.display=active?(chosen.id==='fxmaster'?'grid':'block'):'none';
    page.setAttribute('aria-hidden',active?'false':'true');
   });
   nav.querySelectorAll('.folder-tab').forEach(button=>{
