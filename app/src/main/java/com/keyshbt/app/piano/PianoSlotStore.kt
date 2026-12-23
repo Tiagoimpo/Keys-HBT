@@ -19,35 +19,42 @@ object PianoSlotStore {
     private const val KEY_ACTIVE = "active_slot_id"
 
     fun loadSlots(context: Context): List<PianoTimbreSlot> {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SLOTS, null)
-        if (raw.isNullOrBlank()) {
-            val defaults = listOf(
-                PianoTimbreSlot("slot-1", "Grand Piano", accentHex = 0xFF00E5FF),
-                PianoTimbreSlot("slot-2", "E. Piano", accentHex = 0xFFB388FF),
-                PianoTimbreSlot("slot-3", "Pad", accentHex = 0xFF2EE6A6)
-            )
-            saveSlots(context, defaults)
-            return defaults
-        }
-        return runCatching {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_SLOTS, null)
+        val parsed = if (raw.isNullOrBlank()) emptyList() else runCatching {
             val arr = JSONArray(raw)
             buildList {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     add(
                         PianoTimbreSlot(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            label = o.optString("label", "Timbre"),
+                            id = o.optString("id", "slot-${i + 1}"),
+                            label = o.optString("label", "PART ${i + 1}"),
                             sourceUri = o.optString("sourceUri").ifBlank { null },
                             localPath = o.optString("localPath").ifBlank { null },
                             accentHex = o.optLong("accentHex", 0xFF00E5FF)
                         )
                     )
                 }
-            }.ifEmpty { loadSlots(context) }
-        }.getOrElse {
-            listOf(PianoTimbreSlot("slot-1", "Grand Piano"))
+            }
+        }.getOrElse { emptyList() }
+
+        val defaults = listOf(
+            "Grand Piano", "E. Piano", "Strings", "Warm Pad",
+            "Organ", "Brass", "Synth Lead", "User"
+        )
+        val normalized = List(8) { index ->
+            parsed.getOrNull(index) ?: PianoTimbreSlot(
+                id = "slot-${index + 1}",
+                label = defaults[index],
+                accentHex = listOf(
+                    0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D,
+                    0xFFF5D08A, 0xFFFFD166, 0xFF38BDF8, 0xFFFF6E7F
+                )[index]
+            )
         }
+        if (parsed.size != 8 || raw.isNullOrBlank()) saveSlots(context, normalized)
+        return normalized
     }
 
     fun saveSlots(context: Context, slots: List<PianoTimbreSlot>) {
