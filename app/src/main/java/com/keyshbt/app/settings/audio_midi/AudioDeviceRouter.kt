@@ -100,13 +100,13 @@ object AudioDeviceRouter {
     fun resolvePreferredDevice(context: Context, devices: List<AudioRouteDevice>): AudioRouteDevice? {
         if (devices.isEmpty()) return null
         val selectedKey = loadSelectedKey(context)
-        if (selectedKey != null) {
-            devices.firstOrNull { it.stableKey == selectedKey }?.let { return it }
-        }
         if (isAutoLockEnabled(context)) {
             val known = loadKnownKeys(context)
             devices.firstOrNull { it.category == AudioRouteCategory.AUDIO_INTERFACE && it.stableKey in known }?.let { return it }
             devices.firstOrNull { it.category == AudioRouteCategory.BLUETOOTH && it.stableKey in known }?.let { return it }
+        }
+        if (selectedKey != null) {
+            devices.firstOrNull { it.stableKey == selectedKey }?.let { return it }
         }
         return devices.firstOrNull { it.category == AudioRouteCategory.AUDIO_INTERFACE }
             ?: devices.firstOrNull { it.category == AudioRouteCategory.SPEAKER }
