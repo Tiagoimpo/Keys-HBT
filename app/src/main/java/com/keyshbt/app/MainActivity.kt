@@ -25,6 +25,8 @@ import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.settings.audio_midi.MidiMappingStore
 import com.keyshbt.app.settings.audio_midi.AudioDeviceRouter
+import com.keyshbt.app.settings.audio_midi.MidiLearnState
+import com.keyshbt.app.midi.MidiControllerManager
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
+        MidiControllerManager.load(this)
         MidiHardwareBridge.connect(
             context = this,
             preferredId = preferredId,
@@ -59,7 +62,12 @@ class MainActivity : ComponentActivity() {
             onSustain = { down ->
                 NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
             },
-            onStatus = onStatus
+            onStatus = onStatus,
+            onControlChange = { channel, cc, value ->
+                if (!MidiLearnState.capture(channel, cc)) {
+                    MidiControllerManager.handleIncomingCc(this, channel, cc, value)
+                }
+            }
         )
     }
 
