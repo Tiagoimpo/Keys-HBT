@@ -387,6 +387,24 @@ void StageAudioEngine::setSlotExpression(int slotIndex, float expression) {
     fluid_synth_cc(fluidSynth_, slotIndex, 11, midi7(clamped * 127.0f));
 }
 
+void StageAudioEngine::setSlotParam(int slotIndex, int parameter, float value) {
+    if (slotIndex < 0 || slotIndex >= kNumSlots || fluidSynth_ == nullptr) return;
+    auto& config = slotConfigs_[slotIndex];
+    switch (parameter) {
+        case 0: config.cutoff.store(std::clamp(value, 0.05f, 1.0f), std::memory_order_release); break;
+        case 1: config.resonance.store(std::clamp(value, 0.0f, 1.0f), std::memory_order_release); break;
+        case 2: config.attack.store(std::clamp(value, 0.0f, 1.0f), std::memory_order_release); break;
+        case 3: config.release.store(std::clamp(value, 0.0f, 1.0f), std::memory_order_release); break;
+        case 4: config.reverbSend.store(std::clamp(value, 0.0f, 1.0f), std::memory_order_release); break;
+        case 5: config.chorusSend.store(std::clamp(value, 0.0f, 1.0f), std::memory_order_release); break;
+        case 6: config.pan.store(std::clamp(value, -1.0f, 1.0f), std::memory_order_release); return;
+        case 7: setSlotExpression(slotIndex, value); return;
+        default: return;
+    }
+    std::lock_guard<std::mutex> lock(synthMutex_);
+    applySlotGenerators(slotIndex);
+}
+
 void StageAudioEngine::setSlotTranspose(int slotIndex, int semitones) {
     if (slotIndex < 0 || slotIndex >= kNumSlots) return;
     slotConfigs_[slotIndex].transposeSemitones.store(std::clamp(semitones, -36, 36), std::memory_order_release);
