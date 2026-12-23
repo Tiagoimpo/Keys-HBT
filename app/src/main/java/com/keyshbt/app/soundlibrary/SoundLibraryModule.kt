@@ -70,6 +70,7 @@ fun SoundLibraryModule(
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scope = rememberCoroutineScope()
 
     var displayMode by remember { mutableStateOf(SoundLibraryCatalogStore.loadMode(ctx)) }
@@ -167,8 +168,8 @@ fun SoundLibraryModule(
         modifier = modifier
             .fillMaxSize()
             .background(libraryTheme.background)
-            .padding(7.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+            .padding(if (isLandscape) 4.dp else 7.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isLandscape) 3.dp else 5.dp)
     ) {
         // Visor OLED superior estilo teclado/workstation
         Surface(
@@ -184,8 +185,8 @@ fun SoundLibraryModule(
                             listOf(Color(0xFF090D16), accent.copy(alpha = 0.16f), Color(0xFF090D16))
                         )
                     )
-                    .padding(7.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                    .padding(if (isLandscape) 4.dp else 7.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isLandscape) 2.dp else 3.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -212,24 +213,26 @@ fun SoundLibraryModule(
                     }
                     OutlinedButton(onClick = onDoubleTapClose) { Text("← Voltar", maxLines = 1) }
                 }
-                Text("DESTINO: PART ${targetSlot + 1}  •  TOQUE DUAS VEZES PARA CARREGAR", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
-                Text(
-                    text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado", 
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFB8C7D9),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                TextButton(onClick = { showLicenses = true }) {
-                    Text("LICENÇAS E CRÉDITOS")
+                if (!isLandscape) {
+                    Text("DESTINO: PART ${targetSlot + 1}  •  TOQUE DUAS VEZES PARA CARREGAR", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = (activeItem?.let { "${TimbreVisuals.resolve(it.name).icon}  ${it.name}" }) ?: "Nenhum timbre carregado",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFB8C7D9),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    TextButton(onClick = { showLicenses = true }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                        Text("LICENÇAS E CRÉDITOS")
+                    }
                 }
                 if (showLicenses) {
                     AlertDialog(
@@ -244,17 +247,19 @@ fun SoundLibraryModule(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("TEMA DA BIBLIOTECA", color = accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Text(libraryTheme.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(libraryTheme.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (!isLandscape) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("TEMA DA BIBLIOTECA", color = accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(libraryTheme.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(libraryTheme.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(onClick = { showLibraryThemes = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) { Text("TEMAS") }
             }
-            TextButton(onClick = { showLibraryThemes = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) { Text("TEMAS") }
         }
 
         if (showLibraryThemes) {
@@ -333,11 +338,15 @@ fun SoundLibraryModule(
             }
         }
 
-        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().height(54.dp), singleLine = true, textStyle = MaterialTheme.typography.bodyMedium, label = { Text("Buscar timbre") }, placeholder = { Text("Piano, organ, strings...") })
+        OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.fillMaxWidth().height(if (isLandscape) 44.dp else 54.dp), singleLine = true, textStyle = MaterialTheme.typography.bodyMedium, label = { Text("Buscar timbre") }, placeholder = { Text("Piano, organ, strings...") })
 
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = if (isLandscape) Modifier.height(34.dp) else Modifier
+        ) {
             item {
                 FilterChip(
+                    modifier = if (isLandscape) Modifier.height(32.dp) else Modifier,
                     selected = favoritesOnly,
                     onClick = { favoritesOnly = !favoritesOnly },
                     label = { Text("★ FAVORITOS") }
@@ -345,6 +354,7 @@ fun SoundLibraryModule(
             }
             itemsIndexed(categories) { _, category ->
                 FilterChip(
+                    modifier = if (isLandscape) Modifier.height(32.dp) else Modifier,
                     selected = !favoritesOnly && selectedCategory == category,
                     onClick = { selectedCategory = category; favoritesOnly = false },
                     label = { Text(category) }
@@ -354,7 +364,7 @@ fun SoundLibraryModule(
 
         AnimatedVisibility(visible = showStore) {
             Surface(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 130.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = if (isLandscape) 76.dp else 130.dp),
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
