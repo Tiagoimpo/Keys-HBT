@@ -71,7 +71,7 @@ fun SoundLibraryModule(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var displayMode by remember { mutableStateOf(SoundLibraryCatalogStore.loadMode(ctx)) }
+    var displayMode by remember { mutableStateOf(SoundLibraryCatalogStore.loadMode(ctx)) }\n    var libraryTheme by remember { mutableStateOf(LibraryThemeCatalog.load(ctx)) }\n    var showLibraryThemes by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(ctx)) }
     var activeId by remember {
         mutableStateOf(SoundLibraryCatalogStore.loadActiveId(ctx) ?: items.firstOrNull()?.id.orEmpty())
@@ -139,7 +139,7 @@ fun SoundLibraryModule(
     }
 
     val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
-    val accent = Color(activeItem?.accentHex ?: MaterialTheme.colorScheme.primary.value.toLong())
+    val accent = libraryTheme.accent
 
     Column(
         modifier = modifier
@@ -220,6 +220,82 @@ fun SoundLibraryModule(
                     )
                 }
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("TEMA DA BIBLIOTECA", color = accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Text(libraryTheme.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(libraryTheme.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Button(onClick = { showLibraryThemes = true }) { Text("VER 100 TEMAS") }
+        }
+
+        if (showLibraryThemes) {
+            AlertDialog(
+                onDismissRequest = { showLibraryThemes = false },
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("CENTRAL DE TEMAS")
+                        Text("100 visuais • 10 inspirações • 10 variações por família",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                text = {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LibraryThemeCatalog.themes.groupBy { it.family }.forEach { (family, themes) ->
+                            item(key = family) {
+                                Text(family.uppercase(), color = libraryTheme.accent,
+                                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black)
+                            }
+                            itemsIndexed(themes, key = { _, theme -> theme.id }) { _, theme ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        libraryTheme = theme
+                                        LibraryThemeCatalog.save(ctx, theme)
+                                        showLibraryThemes = false
+                                    },
+                                    color = theme.panel,
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        if (libraryTheme.id == theme.id) 2.dp else 1.dp,
+                                        if (libraryTheme.id == theme.id) theme.accent else Color.White.copy(alpha = 0.10f)
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))
+                                                .background(Brush.linearGradient(listOf(theme.accent, theme.background)))
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                            Text(theme.description, color = Color(0xFFB5C2D0),
+                                                style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        if (libraryTheme.id == theme.id) Text("ATIVO", color = theme.accent,
+                                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showLibraryThemes = false }) { Text("FECHAR") }
+                }
+            )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
