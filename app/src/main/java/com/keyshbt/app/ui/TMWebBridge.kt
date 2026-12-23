@@ -30,6 +30,9 @@ class TMWebBridge(
     fun getMidiStatus(): String = MidiHardwareBridge.connectionStatus
 
     @JavascriptInterface
+    fun getActiveSlot(): Int = MidiHardwareBridge.activeSlotIndex
+
+    @JavascriptInterface
     fun getSlotDisplayData(): String {
         val items = SoundLibraryCatalogStore.loadItems(context)
         val result = JSONArray()
