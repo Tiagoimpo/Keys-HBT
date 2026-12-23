@@ -64,16 +64,18 @@ fun SettingsAudioMidiModule(
                 audioDevices = fresh
                 AudioDeviceRouter.rememberKnownDevices(ctx, fresh)
                 val resolved = AudioDeviceRouter.resolvePreferredDevice(ctx, fresh)
-                if (resolved != null && selectedAudioKey == null && autoLockAudio) {
+                if (resolved != null && autoLockAudio && resolved.stableKey != selectedAudioKey) {
                     selectedAudioKey = resolved.stableKey
+                    AudioDeviceRouter.saveSelectedKey(ctx, resolved.stableKey)
                     onAudioDeviceSelected(resolved.id)
                 }
             }
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
                 val fresh = AudioDeviceRouter.listOutputDevices(ctx)
                 audioDevices = fresh
+                val selectedStillPresent = fresh.any { it.stableKey == selectedAudioKey }
                 val resolved = AudioDeviceRouter.resolvePreferredDevice(ctx, fresh)
-                if (resolved != null) {
+                if (resolved != null && (!selectedStillPresent || (autoLockAudio && resolved.stableKey != selectedAudioKey))) {
                     selectedAudioKey = resolved.stableKey
                     AudioDeviceRouter.saveSelectedKey(ctx, resolved.stableKey)
                     onAudioDeviceSelected(resolved.id)
