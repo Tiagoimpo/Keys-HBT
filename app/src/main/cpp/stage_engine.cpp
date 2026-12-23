@@ -1,5 +1,7 @@
 #include "stage_engine.h"
 
+extern "C" bool keyshbt_fluidsynth_probe();
+
 #define TSF_IMPLEMENTATION
 #include "tsf.h"
 
@@ -35,6 +37,8 @@ StageAudioEngine::StageAudioEngine()
       chorusL_(kChorusBufSize, 0.0f),
       chorusR_(kChorusBufSize, 0.0f),
       scratchBuf_(4096 * 2, 0.0f) {
+    const bool fluidSynthReady = keyshbt_fluidsynth_probe();
+    LOGI("FluidSynth 2.6.4 runtime probe: %s", fluidSynthReady ? "ready" : "failed");
     for (int s = 0; s < kNumSlots; ++s) {
         slotConfigs_[s].volume.store(s == 0 ? 0.85f : 0.70f);
         slotConfigs_[s].enabled.store(s < 2);
