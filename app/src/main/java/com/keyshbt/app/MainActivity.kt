@@ -1,8 +1,14 @@
 package com.keyshbt.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -20,6 +26,10 @@ import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
 import com.keyshbt.app.ui.TMWebWorkstationScreen
+import com.keyshbt.app.update.AppUpdateManager
+import com.keyshbt.app.update.ReleaseUpdate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -33,6 +43,53 @@ class MainActivity : ComponentActivity() {
             var settingsOpen by remember { mutableStateOf(false) }
             var soundLibraryOpen by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(this@MainActivity).isEmpty()) }
             var libraryTargetSlot by remember { mutableStateOf(0) }
+            var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
+            var showUpdateDialog by remember { mutableStateOf(false) }
+            var updateDownloading by remember { mutableStateOf(false) }
+            var updateStatus by remember { mutableStateOf<String?>(null) }
+            val updateScope = rememberCoroutineScope()
+
+            val downloadAndInstallUpdate: () -> Unit = {
+                val update = availableUpdate
+                if (update != null && !updateDownloading) {
+                    updateScope.launch {
+                        updateDownloading = true
+                        updateStatus = "Baixando atualização..."
+                        try {
+                            val apk = withContext(Dispatchers.IO) {
+                                AppUpdateManager.downloadApk(this@MainActivity, update)
+                            }
+                            updateStatus = "Download concluído. Abrindo instalador..."
+                            AppUpdateManager.installApk(this@MainActivity, apk)
+                        } catch (error: Exception) {
+                            updateStatus = error.message ?: "Não foi possível baixar a atualização."
+                        } finally {
+                            updateDownloading = false
+                        }
+                    }
+                }
+            }
+
+            val installPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.StartActivityForResult()
+            ) {
+                if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
+                    downloadAndInstallUpdate()
+                } else {
+                    updateStatus = "Permissão não concedida. Autorize a instalação para continuar."
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                delay(1200)
+                val update = withContext(Dispatchers.IO) {
+                    runCatching { AppUpdateManager.checkForUpdate(this@MainActivity) }.getOrNull()
+                }
+                if (update != null) {
+                    availableUpdate = update
+                    showUpdateDialog = true
+                }
+            }
 
             LaunchedEffect(Unit) {
                 val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
@@ -68,6 +125,56 @@ class MainActivity : ComponentActivity() {
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
                 Box(Modifier.fillMaxSize()) {
+                    if (showUpdateDialog && availableUpdate != null) {
+                        val update = availableUpdate!!
+                        AlertDialog(
+                            onDismissRequest = { if (!updateDownloading) showUpdateDialog = false },
+                            title = {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("NOVA ATUALIZAÇÃO DISPONÍVEL", fontWeight = FontWeight.Bold)
+                                    Text(update.versionName, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                                }
+                            },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(update.notes, style = MaterialTheme.typography.bodyMedium)
+                                    updateStatus?.let {
+                                        Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(
+                                        "A instalação será confirmada pelo Android.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = !updateDownloading,
+                                    onClick = {
+                                        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                                            installPermissionLauncher.launch(
+                                                Intent(
+                                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                    Uri.parse("package:$packageName")
+                                                )
+                                            )
+                                        } else {
+                                            downloadAndInstallUpdate()
+                                        }
+                                    }
+                                ) {
+                                    Text(if (updateDownloading) "BAIXANDO..." else "ATUALIZAR AGORA")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    enabled = !updateDownloading,
+                                    onClick = { showUpdateDialog = false }
+                                ) { Text("MAIS TARDE") }
+                            }
+                        )
+                    }
                     if (soundLibraryOpen) {
                         SoundLibraryModule(
                             onDoubleTapClose = { soundLibraryOpen = false },
