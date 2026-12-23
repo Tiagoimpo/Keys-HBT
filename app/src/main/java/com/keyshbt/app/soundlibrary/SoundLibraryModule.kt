@@ -162,14 +162,14 @@ fun SoundLibraryModule(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(libraryTheme.background)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Visor OLED superior estilo teclado/workstation
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF070A10),
+            color = libraryTheme.background,
             border = BorderStroke(1.5.dp, accent.copy(alpha = 0.7f)),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -418,9 +418,9 @@ fun SoundLibraryModule(
                         }
                     } else {
                         when (displayMode) {
-                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
-                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
-                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
+                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
+                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
+                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activeId = it.id }, { activateItem(it); onSoundDoubleTap(it) }, ::toggleFavorite)
                         }
                     }
                 }
@@ -436,6 +436,7 @@ private fun WorkstationOledView(
     items: List<LibrarySoundItem>,
     activeId: String,
     favoriteIds: Set<String>,
+    panelColor: Color,
     onActivate: (LibrarySoundItem) -> Unit,
     onSoundDoubleTap: (LibrarySoundItem) -> Unit,
     onToggleFavorite: (LibrarySoundItem) -> Unit
@@ -445,7 +446,7 @@ private fun WorkstationOledView(
             val isActive = item.id == activeId
             val color = Color(item.accentHex)
             val bg by animateColorAsState(
-                if (isActive) color.copy(alpha = 0.22f) else Color(0xFF101520),
+                if (isActive) color.copy(alpha = 0.22f) else panelColor,
                 label = "wsBg"
             )
             Surface(
@@ -494,6 +495,7 @@ private fun SynthMatrixView(
     items: List<LibrarySoundItem>,
     activeId: String,
     favoriteIds: Set<String>,
+    panelColor: Color,
     onActivate: (LibrarySoundItem) -> Unit,
     onSoundDoubleTap: (LibrarySoundItem) -> Unit,
     onToggleFavorite: (LibrarySoundItem) -> Unit
@@ -508,7 +510,7 @@ private fun SynthMatrixView(
             val color = Color(item.accentHex)
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = if (isActive) color.copy(alpha = 0.24f) else Color(0xFF0D111A),
+                color = if (isActive) color.copy(alpha = 0.24f) else panelColor,
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else color.copy(0.3f)),
                 modifier = Modifier.height(92.dp).combinedClickable(
                     onClick = { onActivate(item) },
@@ -540,6 +542,7 @@ private fun MixerOledView(
     items: List<LibrarySoundItem>,
     activeId: String,
     favoriteIds: Set<String>,
+    panelColor: Color,
     onActivate: (LibrarySoundItem) -> Unit,
     onSoundDoubleTap: (LibrarySoundItem) -> Unit,
     onToggleFavorite: (LibrarySoundItem) -> Unit
@@ -550,7 +553,7 @@ private fun MixerOledView(
             val color = Color(item.accentHex)
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xFF0E131D),
+                color = panelColor,
                 border = BorderStroke(if (isActive) 2.dp else 1.dp, if (isActive) color else Color.White.copy(0.12f)),
                 modifier = Modifier.width(104.dp).fillMaxHeight().combinedClickable(
                     onClick = { onActivate(item) },
