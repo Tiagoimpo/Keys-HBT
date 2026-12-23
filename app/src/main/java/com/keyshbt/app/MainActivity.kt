@@ -22,6 +22,8 @@ import com.keyshbt.app.piano.AudioEngineAdapter
 import com.keyshbt.app.piano.PianoAudioPlayer
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
+import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
+import com.keyshbt.app.settings.audio_midi.MidiMappingStore
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
@@ -34,6 +36,39 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+
+    private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
+        MidiHardwareBridge.disconnect()
+        midiNoteSlots.clear()
+        MidiHardwareBridge.connect(
+            context = this,
+            preferredId = preferredId,
+            onNoteOn = { note, velocity ->
+                val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
+                midiNoteSlots[note] = slot
+                NativeAudioEngine.safeCall {
+                    NativeAudioEngine.nativeNoteOn(slot, note, (velocity * 127f).toInt().coerceIn(1, 127))
+                }
+            },
+            onNoteOff = { note ->
+                val slot = midiNoteSlots.remove(note) ?: MidiHardwareBridge.activeSlotIndex
+                NativeAudioEngine.safeCall { NativeAudioEngine.nativeNoteOff(slot.coerceIn(0, 7), note) }
+            },
+            onSustain = { down ->
+                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
+            },
+            onStatus = onStatus
+        )
+    }
+
+    override fun onDestroy() {
+        MidiHardwareBridge.disconnect()
+        midiNoteSlots.clear()
+        AudioEngineAdapter.stopEngine()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         KeysHbtSyncHub.init(this)
@@ -47,6 +82,10 @@ class MainActivity : ComponentActivity() {
             var showUpdateDialog by remember { mutableStateOf(false) }
             var updateDownloading by remember { mutableStateOf(false) }
             var updateStatus by remember { mutableStateOf<String?>(null) }
+            var midiStatus by remember { mutableStateOf(MidiHardwareBridge.connectionStatus) }
+            val reconnectMidi: (String?) -> Unit = { preferredId ->
+                connectMidi(preferredId) { status -> midiStatus = status }
+            }
             val updateScope = rememberCoroutineScope()
 
             val downloadAndInstallUpdate: () -> Unit = {
@@ -92,35 +131,41 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(Unit) {
-                val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
-                val assignments = (0..7).mapNotNull { slot ->
-                    val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
-                    val item = savedItems.firstOrNull { it.id == soundId }
-                    if (item != null) slot to item else null
-                }
-                withContext(Dispatchers.IO) {
-                    if (assignments.isNotEmpty()) {
-                        assignments.forEach { (slot, item) ->
-                            AudioEngineAdapter.syncSlotSoundFont(
-                                slotIndex = slot,
-                                localPath = item.filePath,
-                                presetIndex = 0,
-                                fallback = PianoAudioPlayer()
-                            )
+                val audioReady = withContext(Dispatchers.IO) {
+                    val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                    if (started) {
+                        val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
+                        val assignments = (0..7).mapNotNull { slot ->
+                            val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
+                            val item = savedItems.firstOrNull { it.id == soundId }
+                            if (item != null) slot to item else null
                         }
-                    } else {
-                        val activeId = SoundLibraryCatalogStore.loadActiveId(this@MainActivity)
-                        val activeItem = savedItems.firstOrNull { it.id == activeId } ?: savedItems.firstOrNull()
-                        if (activeItem != null) {
-                            AudioEngineAdapter.syncSlotSoundFont(
-                                slotIndex = 0,
-                                localPath = activeItem.filePath,
-                                presetIndex = 0,
-                                fallback = PianoAudioPlayer()
-                            )
+                        if (assignments.isNotEmpty()) {
+                            assignments.forEach { (slot, item) ->
+                                AudioEngineAdapter.syncSlotSoundFont(
+                                    slotIndex = slot,
+                                    localPath = item.filePath,
+                                    presetIndex = 0,
+                                    fallback = PianoAudioPlayer()
+                                )
+                            }
+                        } else {
+                            val activeId = SoundLibraryCatalogStore.loadActiveId(this@MainActivity)
+                            val activeItem = savedItems.firstOrNull { it.id == activeId } ?: savedItems.firstOrNull()
+                            if (activeItem != null) {
+                                AudioEngineAdapter.syncSlotSoundFont(
+                                    slotIndex = 0,
+                                    localPath = activeItem.filePath,
+                                    presetIndex = 0,
+                                    fallback = PianoAudioPlayer()
+                                )
+                            }
                         }
                     }
+                    started
                 }
+                if (!audioReady) midiStatus = "Áudio indisponível — verifique a saída de som"
+                reconnectMidi(MidiMappingStore.loadSelectedMidiId(this@MainActivity))
             }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
@@ -190,6 +235,7 @@ class MainActivity : ComponentActivity() {
                             onOpenSettings = { settingsOpen = true },
                             onOpenSoundLibrary = { libraryTargetSlot = 0; soundLibraryOpen = true },
                             onOpenSoundLibraryForSlot = { slot -> libraryTargetSlot = slot.coerceIn(0, 7); soundLibraryOpen = true },
+                            onActiveSlotChanged = { MidiHardwareBridge.setActiveSlot(it) },
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -217,6 +263,8 @@ class MainActivity : ComponentActivity() {
                                     SettingsAudioMidiModule(
                                         config = audioMidiConfig,
                                         onConfigChange = { audioMidiConfig = it },
+                                        midiConnectionStatus = midiStatus,
+                                        onMidiDeviceSelected = { id -> reconnectMidi(id) },
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
