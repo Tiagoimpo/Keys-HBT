@@ -95,6 +95,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: Cache signing keystore
+        id: signing-cache
         uses: actions/cache@v4
         with:
           path: ~/.android/keys-hbt
@@ -102,22 +103,17 @@ jobs:
 
       - name: Setup persistent signing keystore
         run: |
+          set -euo pipefail
           mkdir -p ~/.android/keys-hbt
           KS_FILE="$HOME/.android/keys-hbt/keyshbt-release.jks"
           PASS_FILE="$HOME/.android/keys-hbt/store.pass"
+          if [ "${{ steps.signing-cache.outputs.cache-hit }}" != "true" ]; then
+            echo "::error::A chave de assinatura original não foi encontrada no cache. Interrompendo para não gerar uma chave diferente e bloquear atualizações."
+            exit 1
+          fi
           if [ ! -f "$KS_FILE" ] || [ ! -f "$PASS_FILE" ]; then
-            PASS=$(openssl rand -hex 16)
-            echo "::add-mask::$PASS"
-            printf "%s" "$PASS" > "$PASS_FILE"
-            keytool -genkeypair -v \
-              -keystore "$KS_FILE" \
-              -storepass "$PASS" \
-              -keypass "$PASS" \
-              -alias keyshbt \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Tiago Maia, OU=KeysHBT, O=Tiago Maia, L=Breu Branco, ST=Para, C=BR"
+            echo "::error::Cache de assinatura incompleto. Restaure a chave original antes de compilar."
+            exit 1
           fi
           PASS=$(cat "$PASS_FILE")
           echo "::add-mask::$PASS"
