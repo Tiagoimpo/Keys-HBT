@@ -28,6 +28,24 @@ object MidiHardwareBridge {
         if (slot in 0..7) activeSlotIndex = slot
     }
 
+    fun setActiveSlot(context: Context, slot: Int) {
+        if (slot !in 0..7) return
+        activeSlotIndex = slot
+        context.getSharedPreferences("keys_hbt_midi_state", Context.MODE_PRIVATE)
+            .edit().putInt("active_part", slot).apply()
+    }
+
+    fun restoreActiveSlot(context: Context): Int {
+        val saved = context.getSharedPreferences("keys_hbt_midi_state", Context.MODE_PRIVATE)
+            .getInt("active_part", -1)
+        if (saved in 0..7) activeSlotIndex = saved
+        return saved
+    }
+
+    fun savedActiveSlot(context: Context): Int =
+        context.getSharedPreferences("keys_hbt_midi_state", Context.MODE_PRIVATE)
+            .getInt("active_part", -1)
+
     fun connect(
         context: Context,
         preferredId: String? = null,
