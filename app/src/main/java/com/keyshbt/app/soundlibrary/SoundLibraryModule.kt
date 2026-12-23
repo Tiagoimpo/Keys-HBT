@@ -79,6 +79,22 @@ fun SoundLibraryModule(
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
 
+    fun activateItem(item: LibrarySoundItem) {
+        activeId = item.id
+        SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
+        syncActiveSoundToPianoSlot(ctx, item)
+        val loaded = runCatching {
+            AudioEngineAdapter.syncSlotSoundFont(
+                slotIndex = 0,
+                localPath = item.filePath,
+                presetIndex = 0,
+                fallback = PianoAudioPlayer()
+            )
+        }.getOrDefault(false)
+        onSoundActivated(item)
+        statusText = if (loaded) "Carregado no motor: ${item.name}" else "Salvo, mas não foi possível carregar: ${item.name}"
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -99,22 +115,6 @@ fun SoundLibraryModule(
             }
             isImporting = false
         }
-    }
-
-    fun activateItem(item: LibrarySoundItem) {
-        activeId = item.id
-        SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
-        syncActiveSoundToPianoSlot(ctx, item)
-        val loaded = runCatching {
-            AudioEngineAdapter.syncSlotSoundFont(
-                slotIndex = 0,
-                localPath = item.filePath,
-                presetIndex = 0,
-                fallback = PianoAudioPlayer()
-            )
-        }.getOrDefault(false)
-        onSoundActivated(item)
-        statusText = if (loaded) "Carregado no motor: ${item.name}" else "Salvo, mas não foi possível carregar: ${item.name}"
     }
 
     val activeItem = items.firstOrNull { it.id == activeId } ?: items.firstOrNull()
