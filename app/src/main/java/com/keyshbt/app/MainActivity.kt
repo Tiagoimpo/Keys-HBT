@@ -35,16 +35,32 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(Unit) {
                 val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
-                val activeId = SoundLibraryCatalogStore.loadActiveId(this@MainActivity)
-                val activeItem = savedItems.firstOrNull { it.id == activeId } ?: savedItems.firstOrNull()
-                if (activeItem != null) {
-                    withContext(Dispatchers.IO) {
-                        AudioEngineAdapter.syncSlotSoundFont(
-                            slotIndex = 0,
-                            localPath = activeItem.filePath,
-                            presetIndex = 0,
-                            fallback = PianoAudioPlayer()
-                        )
+                val assignments = (0..7).mapNotNull { slot ->
+                    val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
+                    val item = savedItems.firstOrNull { it.id == soundId }
+                    if (item != null) slot to item else null
+                }
+                withContext(Dispatchers.IO) {
+                    if (assignments.isNotEmpty()) {
+                        assignments.forEach { (slot, item) ->
+                            AudioEngineAdapter.syncSlotSoundFont(
+                                slotIndex = slot,
+                                localPath = item.filePath,
+                                presetIndex = 0,
+                                fallback = PianoAudioPlayer()
+                            )
+                        }
+                    } else {
+                        val activeId = SoundLibraryCatalogStore.loadActiveId(this@MainActivity)
+                        val activeItem = savedItems.firstOrNull { it.id == activeId } ?: savedItems.firstOrNull()
+                        if (activeItem != null) {
+                            AudioEngineAdapter.syncSlotSoundFont(
+                                slotIndex = 0,
+                                localPath = activeItem.filePath,
+                                presetIndex = 0,
+                                fallback = PianoAudioPlayer()
+                            )
+                        }
                     }
                 }
             }
