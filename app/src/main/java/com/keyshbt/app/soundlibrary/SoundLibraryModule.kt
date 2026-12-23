@@ -71,7 +71,9 @@ fun SoundLibraryModule(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var displayMode by remember { mutableStateOf(SoundLibraryCatalogStore.loadMode(ctx)) }\n    var libraryTheme by remember { mutableStateOf(LibraryThemeCatalog.load(ctx)) }\n    var showLibraryThemes by remember { mutableStateOf(false) }
+    var displayMode by remember { mutableStateOf(SoundLibraryCatalogStore.loadMode(ctx)) }
+    var libraryTheme by remember { mutableStateOf(LibraryThemeCatalog.load(ctx)) }
+    var showLibraryThemes by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(ctx)) }
     var activeId by remember {
         mutableStateOf(SoundLibraryCatalogStore.loadActiveId(ctx) ?: items.firstOrNull()?.id.orEmpty())
