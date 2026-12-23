@@ -89,48 +89,69 @@ fun TMWebWorkstationScreen(
                         }
 
                         override fun onPageFinished(view: WebView, url: String) {
+                            // O elemento #mainScreen é apenas um contêiner. Em alguns WebViews
+                            // Android ele pode reportar altura zero mesmo quando o FADER filho
+                            // já está renderizado. A validação deve medir a área realmente usada.
                             val probe = """
                                 (function() {
                                     var main = document.getElementById('mainScreen');
+                                    var fader = document.getElementById('faderArea');
                                     var channels = document.getElementById('channels');
-                                    var rect = main ? main.getBoundingClientRect() : null;
-                                    var style = main ? getComputedStyle(main) : null;
-                                    var parent = main ? main.parentElement : null;
-                                    var parentRect = parent ? parent.getBoundingClientRect() : null;
-                                    var info = {
-                                        display: style ? style.display : null,
-                                        visibility: style ? style.visibility : null,
-                                        opacity: style ? style.opacity : null,
-                                        width: rect ? Math.round(rect.width) : 0,
-                                        height: rect ? Math.round(rect.height) : 0,
-                                        top: rect ? Math.round(rect.top) : 0,
-                                        parent: parent ? parent.tagName + '.' + parent.className : null,
-                                        parentWidth: parentRect ? Math.round(parentRect.width) : 0,
-                                        parentHeight: parentRect ? Math.round(parentRect.height) : 0,
-                                        bodyWidth: document.body ? document.body.clientWidth : 0,
-                                        bodyHeight: document.body ? document.body.clientHeight : 0,
-                                        classes: main ? main.className : null
+                                    var rect = function(el) {
+                                        if (!el) return null;
+                                        var r = el.getBoundingClientRect();
+                                        var s = getComputedStyle(el);
+                                        return {
+                                            width: Math.round(r.width), height: Math.round(r.height),
+                                            display: s.display, visibility: s.visibility,
+                                            opacity: s.opacity, position: s.position,
+                                            minHeight: s.minHeight, heightStyle: s.height
+                                        };
                                     };
-                                    if (!document.body) return 'FAIL: documento sem body';
-                                    if (!main) return 'FAIL: elemento mainScreen ausente';
-                                    if (!channels) return 'FAIL: elemento channels ausente';
-                                    if (!style || style.display === 'none' || !rect || rect.width <= 0 || rect.height <= 0) return 'FAIL: layout ' + JSON.stringify(info);
-                                    if (channels.children.length < 8) return 'FAIL: menos de oito canais renderizados (' + channels.children.length + ')';
+                                    var info = {
+                                        main: rect(main),
+                                        fader: rect(fader),
+                                        channels: rect(channels),
+                                        mainChildren: main ? main.children.length : -1,
+                                        faderChildren: fader ? fader.children.length : -1,
+                                        channelCount: channels ? channels.children.length : -1,
+                                        htmlMarker: document.documentElement ? document.documentElement.getAttribute('data-kh-ui') : null,
+                                        bodyHeight: document.body ? document.body.clientHeight : 0,
+                                        shell: document.querySelector('.shell') ? getComputedStyle(document.querySelector('.shell')).display : null
+                                    };
+                                    if (!document.body) return 'WAIT: documento sem body';
+                                    if (!main) return 'FAIL: elemento mainScreen ausente ' + JSON.stringify(info);
+                                    if (!fader) return 'FAIL: elemento faderArea ausente ' + JSON.stringify(info);
+                                    if (!channels) return 'FAIL: elemento channels ausente ' + JSON.stringify(info);
+                                    var fs = getComputedStyle(fader);
+                                    var fr = fader.getBoundingClientRect();
+                                    if (fs.display === 'none' || fs.visibility === 'hidden' || fr.width <= 0 || fr.height <= 0) {
+                                        return 'WAIT: FADER ainda sem área visível ' + JSON.stringify(info);
+                                    }
+                                    if (channels.children.length < 8) return 'WAIT: canais ainda sendo montados ' + JSON.stringify(info);
                                     return 'OK';
                                 })();
                             """.trimIndent()
-                            // Aguarda o WebView concluir o primeiro layout antes de medir os elementos.
                             view.postDelayed({
-                                view.evaluateJavascript(probe) { result ->
-                                    if (result != null && result.contains("OK")) {
-                                        pageReady.value = true
-                                        pageError.value = null
-                                    } else {
-                                        pageReady.value = false
-                                        pageError.value = "O HTML abriu, mas a tela do mixer não ficou visível. Diagnóstico: ${result ?: "sem resposta do JavaScript"}"
+                                fun check(attempt: Int) {
+                                    view.evaluateJavascript(probe) { result ->
+                                        when {
+                                            result != null && result.contains("OK") -> {
+                                                pageReady.value = true
+                                                pageError.value = null
+                                            }
+                                            result != null && result.contains("WAIT:") && attempt < 12 -> {
+                                                view.postDelayed({ check(attempt + 1) }, 300)
+                                            }
+                                            else -> {
+                                                pageReady.value = false
+                                                pageError.value = "O HTML abriu, mas o FADER não ficou visível. Diagnóstico: ${result ?: "sem resposta do JavaScript"}"
+                                            }
+                                        }
                                     }
                                 }
-                            }, 400)
+                                check(0)
+                            }, 250)
                         }
 
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
