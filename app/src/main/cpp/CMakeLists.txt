@@ -34,7 +34,6 @@ endforeach()
 add_library(keyshbt_audio SHARED
     stage_engine.cpp
     jni_bridge.cpp
-    fluidsynth_probe.cpp
 )
 
 target_include_directories(keyshbt_audio PRIVATE
@@ -44,8 +43,7 @@ target_include_directories(keyshbt_audio PRIVATE
 )
 
 target_compile_definitions(keyshbt_audio PRIVATE
-    KEYS_HBT_HAS_TSF=1
-    KEYS_HBT_HAS_FLUIDSYNTH=1
+    KEYS_HBT_ENGINE_FLUIDSYNTH=1
 )
 
 target_link_libraries(keyshbt_audio PRIVATE
