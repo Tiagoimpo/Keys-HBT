@@ -22,6 +22,10 @@ object AudioEngineAdapter {
         return nativeReady
     }
 
+    fun setPreferredDeviceId(deviceId: Int) {
+        if (engine.isLibraryLoaded) runCatching { engine.nativeSetPreferredDeviceId(deviceId) }
+    }
+
     fun isRunning(): Boolean =
         nativeReady && runCatching { engine.nativeIsRunning() }.getOrDefault(false)
 
