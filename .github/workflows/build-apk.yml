@@ -43,6 +43,12 @@ jobs:
         run: |
           mkdir -p app/src/main/assets/licenses
           curl -fL --retry 3 https://raw.githubusercontent.com/FluidSynth/fluidsynth/v2.6.4/LICENSE -o app/src/main/assets/licenses/FluidSynth-LGPL-2.1.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/flac/master/COPYING.Xiph -o app/src/main/assets/licenses/FLAC-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/ogg/master/COPYING -o app/src/main/assets/licenses/Ogg-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/opus/main/COPYING -o app/src/main/assets/licenses/Opus-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/libsndfile/libsndfile/master/COPYING -o app/src/main/assets/licenses/libsndfile-LGPL-2.1.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/vorbis/master/COPYING -o app/src/main/assets/licenses/Vorbis-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/oboe/main/LICENSE -o app/src/main/assets/licenses/Oboe-Apache-2.0.txt
           cp docs/THIRD_PARTY_NOTICES.md app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt
 
       - name: Install official FluidSynth 2.6.4 Android shared libraries
