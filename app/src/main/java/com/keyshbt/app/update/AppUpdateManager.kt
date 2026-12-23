@@ -78,6 +78,9 @@ object AppUpdateManager {
                 apkUrl = apkUrl,
                 notes = notes.ifBlank { "Melhorias e correções." }
             )
+        } catch (error: Exception) {
+            lastCheckStatus = "Falha ao verificar atualização: " + (error.message ?: error.javaClass.simpleName)
+            return null
         } finally {
             connection.disconnect()
         }
