@@ -12,12 +12,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.keyshbt.app.audio.NativeAudioEngine
+import com.keyshbt.app.piano.AudioEngineAdapter
+import com.keyshbt.app.piano.PianoAudioPlayer
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
 import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
 import com.keyshbt.app.ui.TMWebWorkstationScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +32,22 @@ class MainActivity : ComponentActivity() {
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
             var settingsOpen by remember { mutableStateOf(false) }
             var soundLibraryOpen by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(this@MainActivity).isEmpty()) }
+
+            LaunchedEffect(Unit) {
+                val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
+                val activeId = SoundLibraryCatalogStore.loadActiveId(this@MainActivity)
+                val activeItem = savedItems.firstOrNull { it.id == activeId } ?: savedItems.firstOrNull()
+                if (activeItem != null) {
+                    withContext(Dispatchers.IO) {
+                        AudioEngineAdapter.syncSlotSoundFont(
+                            slotIndex = 0,
+                            localPath = activeItem.filePath,
+                            presetIndex = 0,
+                            fallback = PianoAudioPlayer()
+                        )
+                    }
+                }
+            }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
                 Box(Modifier.fillMaxSize()) {
