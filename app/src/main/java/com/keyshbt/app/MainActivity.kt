@@ -161,14 +161,14 @@ class MainActivity : ComponentActivity() {
                         val assignments = (0..7).mapNotNull { slot ->
                             val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
                             val item = savedItems.firstOrNull { it.id == soundId }
-                            if (item != null) slot to item else null
+                            if (item != null) Triple(slot, item, SoundLibraryCatalogStore.loadSlotPresetIndex(this@MainActivity, slot)) else null
                         }
                         if (assignments.isNotEmpty()) {
-                            assignments.forEach { (slot, item) ->
+                            assignments.forEach { (slot, item, presetIndex) ->
                                 AudioEngineAdapter.syncSlotSoundFont(
                                     slotIndex = slot,
                                     localPath = item.filePath,
-                                    presetIndex = 0,
+                                    presetIndex = presetIndex,
                                     fallback = PianoAudioPlayer()
                                 )
                             }
@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
                                 AudioEngineAdapter.syncSlotSoundFont(
                                     slotIndex = 0,
                                     localPath = activeItem.filePath,
-                                    presetIndex = 0,
+                                    presetIndex = SoundLibraryCatalogStore.loadSlotPresetIndex(this@MainActivity, 0),
                                     fallback = PianoAudioPlayer()
                                 )
                             }
