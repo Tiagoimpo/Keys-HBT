@@ -398,10 +398,10 @@ void StageAudioEngine::applySlotGenerators(int slotIndex) {
 
     // SoundFont generator units: filter cutoff in cents, filter Q in centibels,
     // and volume-envelope times in timecents.
-    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_FILTERFC, 2500.0f + cutoff * 10500.0f);
+    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_FILTERFC, -11000.0f + cutoff * 11000.0f);
     fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_FILTERQ, resonance * 960.0f);
-    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVATTACK, -12000.0f + attack * 12000.0f);
-    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVRELEASE, -12000.0f + release * 12000.0f);
+    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVATTACK, attack * 12000.0f);
+    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVRELEASE, release * 12000.0f);
     fluid_synth_cc(fluidSynth_, slotIndex, 91,
         midi7(config.reverbSend.load(std::memory_order_acquire) * reverbAmount_.load() * 127.0f));
     fluid_synth_cc(fluidSynth_, slotIndex, 93,
