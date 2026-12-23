@@ -38,7 +38,6 @@ add_library(keyshbt_audio SHARED
 
 target_include_directories(keyshbt_audio PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/third_party"
     "${FLUIDSYNTH_ROOT}"
 )
 
