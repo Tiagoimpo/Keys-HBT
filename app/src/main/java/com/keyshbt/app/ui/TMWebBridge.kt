@@ -23,7 +23,7 @@ class TMWebBridge(
     @JavascriptInterface
     fun setActiveSlot(slot: Int) {
         if (slot !in 0..7) return
-        MidiHardwareBridge.setActiveSlot(slot)
+        MidiHardwareBridge.setActiveSlot(context, slot)
         Handler(Looper.getMainLooper()).post { onActiveSlotChanged(slot) }
     }
 
@@ -34,7 +34,10 @@ class TMWebBridge(
     fun getUpdateStatus(): String = AppUpdateManager.lastCheckStatus
 
     @JavascriptInterface
-    fun getActiveSlot(): Int = MidiHardwareBridge.activeSlotIndex
+    fun getActiveSlot(): Int {
+        val saved = MidiHardwareBridge.savedActiveSlot(context)
+        return if (saved in 0..7) MidiHardwareBridge.activeSlotIndex else -1
+    }
 
     @JavascriptInterface
     fun getSlotDisplayData(): String {
