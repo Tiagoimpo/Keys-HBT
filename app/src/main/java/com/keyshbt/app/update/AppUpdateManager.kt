@@ -18,6 +18,9 @@ data class ReleaseUpdate(
 )
 
 object AppUpdateManager {
+    @Volatile var lastCheckStatus: String = "Verificação de atualização pendente"
+        private set
+
     private const val RELEASE_API = "https://api.github.com/repos/Tiagoimpo/Keys-HBT/releases/latest"
     private const val MAX_APK_BYTES = 300L * 1024L * 1024L
 
@@ -31,26 +34,43 @@ object AppUpdateManager {
             setRequestProperty("User-Agent", "KEYS-HBT-Android")
         }
         try {
-            if (connection.responseCode !in 200..299) return null
+            val responseCode = connection.responseCode
+            if (responseCode !in 200..299) {
+                lastCheckStatus = if (responseCode == 404) "Nenhuma atualização oficial publicada no GitHub" else "Falha ao consultar atualizações (HTTP $responseCode)"
+                return null
+            }
             val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true)) return null
+            if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true)) {
+                lastCheckStatus = "Nenhuma versão pública disponível"
+                return null
+            }
             val body = release.optString("body", "")
             val versionCode = Regex("(?im)^\\s*Version-Code:\\s*(\\d+)\\s*$")
-                .find(body)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: return null
+                .find(body)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: run {
+                    lastCheckStatus = "A Release não informa o código da versão"
+                    return null
+                }
             val apkUrl = release.optJSONArray("assets")?.let { assets ->
                 (0 until assets.length()).asSequence()
                     .map { assets.optJSONObject(it) }
                     .filterNotNull()
                     .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
                     ?.optString("browser_download_url")
-            }?.takeIf { it.startsWith("https://github.com/") } ?: return null
+            }?.takeIf { it.startsWith("https://github.com/") } ?: run {
+                lastCheckStatus = "A Release não contém um APK válido"
+                return null
+            }
             val installedVersion = if (Build.VERSION.SDK_INT >= 28) {
                 context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
             } else {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0).versionCode.toLong()
             }
-            if (versionCode <= installedVersion) return null
+            if (versionCode <= installedVersion) {
+                lastCheckStatus = "KEYS HBT atualizado"
+                return null
+            }
+            lastCheckStatus = "Nova versão disponível: " + release.optString("tag_name", "Nova versão")
             val notes = body.replace(Regex("(?im)^\\s*Version-Code:\\s*\\d+\\s*$"), "").trim()
             return ReleaseUpdate(
                 versionName = release.optString("tag_name", "Nova versão"),
