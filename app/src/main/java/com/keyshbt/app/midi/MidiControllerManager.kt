@@ -17,7 +17,9 @@ object MidiControllerManager {
         var attack: Float = 0f,
         var release: Float = 0f,
         var reverbSend: Float = 0.15f,
-        var chorusSend: Float = 0.05f
+        var chorusSend: Float = 0.05f,
+        var pan: Float = 0f,
+        var expression: Float = 1f
     )
 
     private val partParams = Array(8) { PartParams() }
@@ -62,6 +64,22 @@ object MidiControllerManager {
             rule.targetKey == "knob_3" -> {
                 partParams[activeSlot].release = normalized
                 applyPartParams(activeSlot)
+            }
+            rule.targetKey == "knob_4" -> {
+                partParams[activeSlot].reverbSend = normalized
+                applyPartParams(activeSlot)
+            }
+            rule.targetKey == "knob_5" -> {
+                partParams[activeSlot].chorusSend = normalized
+                applyPartParams(activeSlot)
+            }
+            rule.targetKey == "knob_6" -> {
+                partParams[activeSlot].pan = normalized * 2f - 1f
+                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotPan(activeSlot, partParams[activeSlot].pan) }
+            }
+            rule.targetKey == "knob_7" -> {
+                partParams[activeSlot].expression = normalized
+                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSlotExpression(activeSlot, normalized) }
             }
             rule.targetKey == "slot_next" -> MidiHardwareBridge.setActiveSlot((activeSlot + 1) % 8)
             rule.targetKey == "slot_prev" -> MidiHardwareBridge.setActiveSlot((activeSlot + 7) % 8)
