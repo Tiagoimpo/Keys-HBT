@@ -263,8 +263,12 @@ class MainActivity : ComponentActivity() {
                         TMWebWorkstationScreen(
                             engine = NativeAudioEngine,
                             onOpenSettings = { settingsOpen = true },
-                            onOpenSoundLibrary = { libraryTargetSlot = 0; soundLibraryOpen = true },
-                            onOpenSoundLibraryForSlot = { slot -> libraryTargetSlot = slot.coerceIn(0, 7); soundLibraryOpen = true },
+                            onOpenSoundLibrary = { libraryTargetSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7); soundLibraryOpen = true },
+                            onOpenSoundLibraryForSlot = { slot ->
+                                libraryTargetSlot = slot.coerceIn(0, 7)
+                                MidiHardwareBridge.setActiveSlot(libraryTargetSlot)
+                                soundLibraryOpen = true
+                            },
                             onActiveSlotChanged = { MidiHardwareBridge.setActiveSlot(it) },
                             modifier = Modifier.fillMaxSize()
                         )
