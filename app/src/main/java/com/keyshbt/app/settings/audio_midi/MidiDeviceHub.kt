@@ -104,6 +104,35 @@ object MidiMappingStore {
     }
 }
 
+object MidiLearnState {
+    @Volatile private var targetKey: String? = null
+    @Volatile private var onCaptured: ((MidiMappingRule) -> Unit)? = null
+
+    @Synchronized
+    fun begin(target: String, callback: (MidiMappingRule) -> Unit) {
+        targetKey = target
+        onCaptured = callback
+    }
+
+    @Synchronized
+    fun cancel() {
+        targetKey = null
+        onCaptured = null
+    }
+
+    @Synchronized
+    fun capture(channel: Int, cc: Int): Boolean {
+        val target = targetKey ?: return false
+        val callback = onCaptured
+        targetKey = null
+        onCaptured = null
+        callback?.invoke(MidiMappingRule(target, "CC", channel.coerceIn(0, 15), cc.coerceIn(0, 127)))
+        return true
+    }
+
+    fun isLearning(): Boolean = targetKey != null
+}
+
 object MidiDeviceHub {
     fun listDevices(context: Context): List<MidiEndpointItem> {
         val manager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return emptyList()
