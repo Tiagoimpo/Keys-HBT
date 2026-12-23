@@ -30,6 +30,7 @@ object SoundLibraryCatalogStore {
     private const val KEY_SLOT_PREFIX = "active_slot_sound_"
     private const val KEY_SLOT_PRESET_PREFIX = "active_slot_preset_"
     private const val KEY_SLOT_PRESET_NAME_PREFIX = "active_slot_preset_name_"
+    private const val KEY_FAVORITES = "favorite_sound_ids"
 
     fun loadMode(context: Context): LibraryDisplayMode {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODE, null)
@@ -80,6 +81,15 @@ object SoundLibraryCatalogStore {
             .putInt(KEY_SLOT_PRESET_PREFIX + slot, index.coerceAtLeast(0))
             .putString(KEY_SLOT_PRESET_NAME_PREFIX + slot, name)
             .apply()
+    }
+
+    fun loadFavoriteIds(context: Context): Set<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_FAVORITES, emptySet())?.toSet().orEmpty()
+
+    fun saveFavoriteIds(context: Context, ids: Set<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putStringSet(KEY_FAVORITES, ids.toSet()).apply()
     }
 
     fun loadItems(context: Context): List<LibrarySoundItem> {
