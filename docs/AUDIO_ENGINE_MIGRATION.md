@@ -24,7 +24,7 @@
 1. Install the generated APK on physical Android devices and verify that FluidSynth loads at runtime, plays notes, and restores the active SF2 after relaunch.
 2. Measure actual audio latency, CPU and memory use with small and large SoundFonts, including several simultaneously loaded banks and high polyphony.
 3. Test sustain, pitch bend, note-off, channel mute/solo, bank/program selection, filter and envelope controls on a MIDI keyboard and the on-screen keyboard.
-4. Test Android 15+ 16 KB page-size compatibility for every packaged shared library.
+4. CI now checks every packaged FluidSynth shared library for 16 KB ELF LOAD-segment alignment (0x4000 or higher); still verify startup on Android 15+ devices with 16 KB page sizes.
 5. Test malformed, truncated and very large SF2 files, interrupted downloads, no-network first launch, and low-storage conditions.
 6. Confirm the target device sample rate and add an explicit FluidSynth recreation/resampling strategy if the Oboe stream does not run at 48 kHz.
 7. Complete LGPL and dependency license/relinking review before commercial distribution.
