@@ -16,6 +16,7 @@ import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
+import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
 import com.keyshbt.app.ui.TMWebWorkstationScreen
 
 class MainActivity : ComponentActivity() {
@@ -26,7 +27,7 @@ class MainActivity : ComponentActivity() {
             val sync by KeysHbtSyncHub.state.collectAsState()
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
             var settingsOpen by remember { mutableStateOf(false) }
-            var soundLibraryOpen by remember { mutableStateOf(false) }
+            var soundLibraryOpen by remember { mutableStateOf(SoundLibraryCatalogStore.loadItems(this@MainActivity).isEmpty()) }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
                 Box(Modifier.fillMaxSize()) {
