@@ -630,7 +630,7 @@ private suspend fun downloadSoundFont(
         require(partial.renameTo(destination))
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
         LibrarySoundItem(
-            id = UUID.randomUUID().toString(),
+            id = "store-${entry.id}",
             name = entry.name,
             fileName = destination.name,
             filePath = destination.absolutePath,
