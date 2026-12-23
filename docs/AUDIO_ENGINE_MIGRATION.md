@@ -14,7 +14,7 @@
 ## SoundFont library
 
 - SF2 import uses Android's document picker, copies the file into the app's private `files/sound_library` folder, and checks the RIFF/SFBK header before adding it to the library.
-- The in-app Sound Store currently has four CC0 SF2 downloads: Upright Piano KW, Drawbar Organ, FM Piano 1 and Synth Pad Choir.
+- The in-app Sound Store currently has eleven CC0 SF2 downloads covering piano, organ, electric piano, synth pad, strings, guitar, kalimba, bass and percussion.
 - Downloads are stored locally and activated after validation.
 - The app opens the SoundFont library on first launch if no SF2 is installed and restores the previously active SF2 on later launches.
 - Imported and downloaded banks are not redistributed in the APK; users choose what to install.
