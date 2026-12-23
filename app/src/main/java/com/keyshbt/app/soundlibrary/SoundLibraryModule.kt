@@ -76,16 +76,18 @@ fun SoundLibraryModule(
     }
     var isImporting by remember { mutableStateOf(false) }
     var showStore by remember { mutableStateOf(false) }
+    var targetSlot by remember { mutableStateOf(0) }
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • Toque em um timbre para ativar ao vivo") }
 
     fun activateItem(item: LibrarySoundItem) {
         activeId = item.id
         SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
+        SoundLibraryCatalogStore.saveSlotSoundId(ctx, targetSlot, item.id)
         syncActiveSoundToPianoSlot(ctx, item)
         val loaded = runCatching {
             AudioEngineAdapter.syncSlotSoundFont(
-                slotIndex = 0,
+                slotIndex = targetSlot,
                 localPath = item.filePath,
                 presetIndex = 0,
                 fallback = PianoAudioPlayer()
@@ -194,6 +196,19 @@ fun SoundLibraryModule(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("PARTE DESTINO", style = MaterialTheme.typography.labelLarge)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                itemsIndexed((0..7).toList()) { index, slot ->
+                    FilterChip(
+                        selected = targetSlot == slot,
+                        onClick = { targetSlot = slot },
+                        label = { Text("PART ${slot + 1}") }
+                    )
+                }
             }
         }
 
