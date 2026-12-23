@@ -1,6 +1,7 @@
 package com.keyshbt.app
 
 import android.os.Bundle
+import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -13,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.fadersknobs.FaderKnobModule
 import com.keyshbt.app.piano.PianoConfig
@@ -45,10 +47,30 @@ class MainActivity : ComponentActivity() {
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
-                Scaffold { innerPadding ->
+                LaunchedEffect(currentTab) {
+                    requestedOrientation = when (currentTab) {
+                        AppTab.PIANO, AppTab.FADERS -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    }
+                }
+                Scaffold(
+                    bottomBar = {
+                        if (currentTab != AppTab.PIANO && currentTab != AppTab.FADERS) {
+                            StageBottomNavigation(
+                                currentTab = currentTab,
+                                onSelectTab = { currentTab = it }
+                            )
+                        }
+                    }
+                ) { innerPadding ->
                     val mod = Modifier.padding(innerPadding)
                     Column(Modifier.fillMaxSize()) {
-                        TopNavAccordionBar(currentTab = currentTab, onSelectTab = { currentTab = it })
+                        if (currentTab == AppTab.PIANO || currentTab == AppTab.FADERS) {
+                            StagePerformanceNavigation(
+                                currentTab = currentTab,
+                                onSelectTab = { currentTab = it }
+                            )
+                        }
                         when (currentTab) {
                             AppTab.HOME -> HomeDashboard(
                                 activeTimbre = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label
@@ -105,59 +127,98 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun AppTab.shortTitle(): String = label
+private fun AppTab.shortTitle(): String = when (this) {
+    AppTab.FADERS -> "Mix"
+    AppTab.LIBRARY -> "Sons"
+    AppTab.SETTINGS -> "Estúdio"
+    AppTab.TM_WEB -> "Web"
+    else -> label
+}
+
+private fun AppTab.navGlyph(): String = when (this) {
+    AppTab.HOME -> "⌂"
+    AppTab.PIANO -> "♫"
+    AppTab.FADERS -> "≋"
+    AppTab.LIBRARY -> "◈"
+    AppTab.SETTINGS -> "⚙"
+    AppTab.TM_WEB -> "▣"
+}
 
 @Composable
-private fun TopNavAccordionBar(
+private fun StageBottomNavigation(
     currentTab: AppTab,
-    onSelectTab: (AppTab) -> Unit,
-    modifier: Modifier = Modifier
+    onSelectTab: (AppTab) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    NavigationBar(
+        containerColor = androidx.compose.ui.graphics.Color(0xFF090E15),
+        contentColor = androidx.compose.ui.graphics.Color(0xFFEAF5FC),
+        tonalElevation = 0.dp
     ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            tonalElevation = 4.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-            modifier = Modifier.clickable { expanded = !expanded }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text("KEYS HBT  •  ${currentTab.shortTitle()}", style = MaterialTheme.typography.labelLarge)
-                Text(if (expanded) "▴" else "▾")
-            }
+        AppTab.entries.forEach { tab ->
+            val selected = tab == currentTab
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onSelectTab(tab) },
+                icon = {
+                    Text(
+                        tab.navGlyph(),
+                        fontSize = 18.sp,
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                label = {
+                    Text(
+                        tab.shortTitle(),
+                        maxLines = 1,
+                        fontSize = 9.sp
+                    )
+                },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                )
+            )
         }
-        AnimatedVisibility(visible = expanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                AppTab.entries.chunked(3).forEach { rowTabs ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        rowTabs.forEach { tab ->
-                            val selected = tab == currentTab
-                            Surface(
-                                modifier = Modifier.weight(1f).clickable {
-                                    onSelectTab(tab)
-                                    expanded = false
-                                },
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    if (selected) 2.dp else 1.dp,
-                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                )
-                            ) {
-                                Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(if (selected) "●" else "◦", color = MaterialTheme.colorScheme.primary)
-                                    Text(tab.shortTitle(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                                }
-                            }
-                        }
-                        if (rowTabs.size < 3) repeat(3 - rowTabs.size) { Spacer(Modifier.weight(1f)) }
-                    }
+    }
+}
+
+@Composable
+private fun StagePerformanceNavigation(
+    currentTab: AppTab,
+    onSelectTab: (AppTab) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Color(0xFF090E15))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        AppTab.entries.forEach { tab ->
+            val selected = tab == currentTab
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(34.dp)
+                    .clickable { onSelectTab(tab) },
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else androidx.compose.ui.graphics.Color(0xFF151F2B),
+                shape = RoundedCornerShape(7.dp),
+                border = BorderStroke(
+                    1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                )
+            ) {
+                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    Text(
+                        tab.shortTitle(),
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        color = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
