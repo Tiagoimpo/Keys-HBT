@@ -1955,7 +1955,7 @@ private fun VisorHudThreeColumnBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 136.dp, max = 168.dp),
+            .heightIn(min = 96.dp, max = 110.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
         border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))
