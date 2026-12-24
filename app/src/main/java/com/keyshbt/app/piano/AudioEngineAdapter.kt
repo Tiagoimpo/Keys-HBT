@@ -11,10 +11,22 @@ object AudioEngineAdapter {
     @Volatile var nativeReady: Boolean = false
         private set
 
-    fun startEngine(preferExclusive: Boolean = true, preferredBufferFrames: Int = 0): Boolean {
+    @Volatile var lastLoadError: String? = null
+        private set
+
+    fun startEngine(preferExclusive: Boolean = true, preferredBufferFrames: Int = 256): Boolean {
+        if (!engine.isLibraryLoaded) {
+            nativeReady = false
+            lastLoadError = "Biblioteca nativa de áudio não carregou: ${engine.lastLoadError ?: "erro desconhecido"}"
+            return false
+        }
         nativeReady = runCatching {
             engine.nativeStartEngine(preferExclusive, preferredBufferFrames)
-        }.getOrDefault(false)
+        }.onFailure { lastLoadError = "Falha ao iniciar áudio: ${it.message ?: it.javaClass.simpleName}" }
+            .getOrDefault(false)
+        if (!nativeReady && lastLoadError.isNullOrBlank()) {
+            lastLoadError = "Não foi possível iniciar a saída de áudio do aparelho."
+        }
         if (nativeReady) {
             runCatching { engine.nativeSetLimiterEnabled(true) }
             runCatching { engine.nativeSetMasterEq(-1.5f, 1.5f) }
@@ -51,9 +63,23 @@ object AudioEngineAdapter {
         fallback: PianoAudioPlayer
     ): Boolean {
         if (!nativeReady) startEngine()
-        if (!nativeReady || !isValidSf2(localPath)) {
+        if (!nativeReady) {
+            if (lastLoadError.isNullOrBlank()) lastLoadError = "Motor de áudio não está iniciado."
             return false
         }
+        if (!isValidSf2(localPath)) {
+            val file = localPath?.let(::File)
+            lastLoadError = when {
+                localPath.isNullOrBlank() -> "Caminho do SF2 está vazio."
+                file == null || !file.exists() -> "Arquivo SF2 não encontrado no armazenamento do app."
+                !file.isFile -> "O caminho selecionado não é um arquivo."
+                file.length() <= 1024L -> "Arquivo SF2 vazio ou incompleto (${file.length()} bytes)."
+                !file.extension.equals("sf2", ignoreCase = true) -> "Formato inválido. Selecione um arquivo .SF2."
+                else -> "Arquivo SF2 inválido."
+            }
+            return false
+        }
+        lastLoadError = null
         val path = localPath!!
         val alreadyLoaded = loadedSf2BySlot[slotIndex] == path
         val loadedOk = if (alreadyLoaded) {
@@ -61,14 +87,26 @@ object AudioEngineAdapter {
         } else {
             runCatching { engine.nativeAllNotesOff() }
             runCatching { fallback.allNotesOff() }
-            val ok = runCatching {
+            val result = runCatching {
                 engine.nativeLoadSoundFont(slotIndex, path, presetIndex)
-            }.getOrDefault(false)
-            if (ok) loadedSf2BySlot[slotIndex] = path
-            ok
+            }
+            if (result.isFailure) {
+                lastLoadError = "Erro nativo ao abrir SF2: ${result.exceptionOrNull()?.message ?: "falha JNI"}"
+                false
+            } else if (result.getOrDefault(false)) {
+                loadedSf2BySlot[slotIndex] = path
+                true
+            } else {
+                lastLoadError = "FluidSynth rejeitou o arquivo SF2. O arquivo pode estar corrompido ou incompatível."
+                false
+            }
         }
         if (loadedOk) {
-            runCatching { engine.nativeSelectPreset(slotIndex, presetIndex) }
+            val selected = runCatching { engine.nativeSelectPreset(slotIndex, presetIndex) }
+            if (selected.isFailure || !selected.getOrDefault(false)) {
+                lastLoadError = "O SF2 abriu, mas não foi possível selecionar o preset."
+                return false
+            }
         }
         return loadedOk
     }
