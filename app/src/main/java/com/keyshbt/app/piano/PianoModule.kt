@@ -228,13 +228,13 @@ fun PianoModule(
 
     }
 
-    LaunchedEffect(activeSlot?.label, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
+    LaunchedEffect(activeSlot?.label, activeSlot?.presetIndex, activeSlot?.localPath, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
         val fk = syncSnap.faderKnobState
         val faderVal = fk.faders.getOrElse(activeSlotIdx) { 0.8f }
         val knobOn = fk.knobEnabled.getOrElse(activeSlotIdx) { true }
         val knobVal = if (knobOn) fk.knobs.getOrElse(activeSlotIdx) { 0.5f } else 0.25f
         val sf2Path = activeSlot?.localPath
-        val presetIdx = 0
+        val presetIdx = activeSlot?.presetIndex ?: 0
         AudioEngineAdapter.syncSlotSoundFont(activeSlotIdx, sf2Path, presetIdx, audioPlayer)
         audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
         AudioEngineAdapter.setSlotVolume(activeSlotIdx, faderVal, audioPlayer, isActiveSlot = true)
@@ -1520,7 +1520,7 @@ private fun keysHbtActiveLayerIndices(slots: List<Any>, activeSlotIdx: Int, mute
         }.getOrDefault(true)
         if (enabledFlag && idx !in mutedSlots) idx else null
     }
-    return if (indices.isNotEmpty()) indices else listOf(activeSlotIdx.coerceAtLeast(0))
+    return indices
 }
 
 @Composable
