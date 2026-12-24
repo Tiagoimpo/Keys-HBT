@@ -10,6 +10,7 @@ data class SavedSlotMedia(
     val soundFontName: String? = "Piano"
 )
 
+@Deprecated("In-memory legacy store; use SoundLibraryCatalogStore for persisted SoundFonts.")
 object PianoLibraryStore {
     private val memory = mutableMapOf<String, SavedSlotMedia>()
 

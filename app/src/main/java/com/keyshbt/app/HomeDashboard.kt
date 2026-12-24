@@ -17,6 +17,7 @@ import com.keyshbt.app.soundlibrary.AppThemeId
 
 enum class HomeAction { PIANO, MIXER, SOUNDS, AUDIO_MIDI, TM_WEB, THEME_STAGE, THEME_AMBER, THEME_OCEAN }
 
+@Deprecated("Legacy dashboard; the active app screen is TMWebWorkstationScreen.")
 @Composable
 fun HomeDashboard(
     activeTimbre: String,

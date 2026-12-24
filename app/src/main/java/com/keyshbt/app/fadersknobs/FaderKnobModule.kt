@@ -31,6 +31,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+@Deprecated("Legacy Compose mixer; the active mixer is the HTML workstation.")
 @Composable
 fun FaderKnobModule(
     state: FaderKnobState,
