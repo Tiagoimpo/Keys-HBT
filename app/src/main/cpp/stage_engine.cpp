@@ -459,7 +459,7 @@ bool StageAudioEngine::selectPreset(int slotIndex, int presetIndex) {
         return false;
     }
     fluid_synth_all_sounds_off(fluidSynth_, slotIndex);
-    for (auto& noteStack : activeNoteMap_[slotIndex]) noteStack.clear();
+    activeNoteCounts_[slotIndex].fill(0);
     slot.currentPreset = presetIndex;
     slot.noteCount = 0;
     slotConfigs_[slotIndex].presetIndex.store(presetIndex, std::memory_order_release);
