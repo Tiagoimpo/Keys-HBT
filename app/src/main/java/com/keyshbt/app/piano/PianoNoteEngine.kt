@@ -9,6 +9,7 @@ class PianoNoteEngine(
     private val pointerToNote = ConcurrentHashMap<Long, Int>()
     private val activeNotes = ConcurrentHashMap.newKeySet<Int>()
 
+    @Synchronized
     fun press(pointerId: Long, midiNote: Int, velocity: Float = 0.9f) {
         val previous = pointerToNote.put(pointerId, midiNote)
         if (previous == midiNote) return
@@ -19,11 +20,13 @@ class PianoNoteEngine(
         if (activeNotes.add(midiNote)) onNoteOn(midiNote, velocity)
     }
 
+    @Synchronized
     fun releasePointer(pointerId: Long) {
         val note = pointerToNote.remove(pointerId) ?: return
         releaseNoteIfUnreferenced(note, ignorePointer = pointerId)
     }
 
+    @Synchronized
     fun allNotesOff() {
         val notes = activeNotes.toList()
         pointerToNote.clear()
@@ -34,8 +37,7 @@ class PianoNoteEngine(
     private fun releaseNoteIfUnreferenced(note: Int, ignorePointer: Long) {
         val stillHeld = pointerToNote.any { (k, v) -> k != ignorePointer && v == note }
         if (!stillHeld) {
-            activeNotes.remove(note)
-            onNoteOff(note)
+            if (activeNotes.remove(note)) onNoteOff(note)
         }
     }
 }
