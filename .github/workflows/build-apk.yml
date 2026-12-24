@@ -124,6 +124,9 @@ jobs:
           echo "KEY_ALIAS=keyshbt" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
       - name: Build APK
         env:
           APP_RELEASE_VERSION: ${{ inputs.release_version }}
