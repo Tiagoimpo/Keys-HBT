@@ -110,6 +110,13 @@ fun SettingsAudioMidiModule(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary
             )
+            if (activeAudioDevice?.category == AudioRouteCategory.BLUETOOTH) {
+                Text(
+                    "Bluetooth costuma acrescentar latência. Para tocar ao vivo, prefira USB ou fone com fio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
 
         // Bloco de Áudio (Alto-falante, Bluetooth, Placa de áudio)

@@ -9,6 +9,7 @@ import org.json.JSONObject
 
 enum class AudioRouteCategory(val label: String) {
     SPEAKER("Alto-falante do celular"),
+    WIRED_HEADPHONES("Fone com fio / P2"),
     BLUETOOTH("Áudio Bluetooth"),
     AUDIO_INTERFACE("Placa de áudio / USB")
 }
@@ -35,6 +36,8 @@ object AudioDeviceRouter {
         return devices.mapNotNull { info ->
             val category = when (info.type) {
                 AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> AudioRouteCategory.SPEAKER
+                AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_WIRED_HEADSET -> AudioRouteCategory.WIRED_HEADPHONES
                 AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
                 AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
                 AudioDeviceInfo.TYPE_BLE_HEADSET,
@@ -116,9 +119,11 @@ object AudioDeviceRouter {
         if (isAutoLockEnabled(context)) {
             val known = loadKnownKeys(context)
             devices.firstOrNull { it.category == AudioRouteCategory.AUDIO_INTERFACE && it.stableKey in known }?.let { return it }
+            devices.firstOrNull { it.category == AudioRouteCategory.WIRED_HEADPHONES && it.stableKey in known }?.let { return it }
             devices.firstOrNull { it.category == AudioRouteCategory.BLUETOOTH && it.stableKey in known }?.let { return it }
         }
         return devices.firstOrNull { it.category == AudioRouteCategory.AUDIO_INTERFACE }
+            ?: devices.firstOrNull { it.category == AudioRouteCategory.WIRED_HEADPHONES }
             ?: devices.firstOrNull { it.category == AudioRouteCategory.SPEAKER }
             ?: devices.first()
     }

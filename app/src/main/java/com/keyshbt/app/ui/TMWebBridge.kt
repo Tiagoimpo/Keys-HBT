@@ -81,7 +81,7 @@ class TMWebBridge(
 
     @JavascriptInterface
     fun setMasterVolume(volume: Float) {
-        engine.safeCall { engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.5f)) }
+        engine.safeCall { engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.25f)) }
     }
 
     @JavascriptInterface
@@ -195,7 +195,7 @@ class TMWebBridge(
     @JavascriptInterface
     fun setSlotVelocityCurve(slot: Int, curve: Int) {
         if (slot !in 0..7) return
-        engine.safeCall { engine.nativeSetSlotVelocityCurve(slot, curve.coerceIn(0, 4)) }
+        engine.safeCall { engine.nativeSetSlotVelocityCurve(slot, curve.coerceIn(0, 3)) }
     }
 
     @JavascriptInterface
