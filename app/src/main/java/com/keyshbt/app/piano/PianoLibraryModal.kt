@@ -224,6 +224,10 @@ fun PianoLibraryModal(
                                     )
                                 } else s
                             }
+                            // Persist the selected sound in the same store that PianoModule reloads.
+                            // Updating only SyncHub caused onAppliedSound() to reload the old empty slot.
+                            PianoSlotStore.saveSlots(ctx, updated)
+                            PianoSlotStore.saveActiveId(ctx, slot.id)
                             KeysHbtSyncHub.setSlots(ctx, updated)
                             KeysHbtSyncHub.setActiveSlot(ctx, slot.id)
                             onAppliedSound()
