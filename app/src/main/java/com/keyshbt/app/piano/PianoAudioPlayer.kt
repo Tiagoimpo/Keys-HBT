@@ -13,11 +13,13 @@ class PianoAudioPlayer(
     private val sampleRate: Int = 22050
 ) {
     private data class Voice(
+        val slotIndex: Int,
         val midiNote: Int,
         val freq: Double,
         var phase: Double = 0.0,
         var env: Double = 0.0,
-        var releasing: Boolean = false,
+        @Volatile var releasing: Boolean = false,
+        @Volatile var pendingRelease: Boolean = false,
         val velocity: Float = 0.85f
     )
 
@@ -25,11 +27,28 @@ class PianoAudioPlayer(
     private val running = AtomicBoolean(false)
     @Volatile var masterGain: Float = 0.8f
     @Volatile var brightness: Float = 0.5f
-    @Volatile var sustainEnabled: Boolean = false
     @Volatile var timbrePreset: String = "Piano"
+
+    @Volatile
+    var sustainEnabled: Boolean = false
+        set(value) {
+            val wasEnabled = field
+            field = value
+            if (wasEnabled && !value) {
+                voices.values.forEach { voice ->
+                    if (voice.pendingRelease) {
+                        voice.pendingRelease = false
+                        voice.releasing = true
+                    }
+                }
+            }
+        }
 
     private var track: AudioTrack? = null
     private var thread: Thread? = null
+
+    private fun voiceKey(slotIndex: Int, midiNote: Int): Int =
+        slotIndex.coerceIn(0, 7) * 128 + midiNote.coerceIn(0, 127)
 
     fun start() {
         if (running.getAndSet(true)) return
@@ -39,35 +58,49 @@ class PianoAudioPlayer(
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(1024)
 
-        val audioTrack = AudioTrack.Builder()
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build()
-            )
-            .setAudioFormat(
-                AudioFormat.Builder()
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(sampleRate)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .build()
-            )
-            .setBufferSizeInBytes(minBuf)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
+        val audioTrack = runCatching {
+            AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(minBuf)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+        }.getOrNull()
+
+        if (audioTrack == null || audioTrack.state != AudioTrack.STATE_INITIALIZED) {
+            running.set(false)
+            runCatching { audioTrack?.release() }
+            return
+        }
 
         track = audioTrack
-        audioTrack.play()
+        if (runCatching { audioTrack.play(); true }.getOrDefault(false).not()) {
+            running.set(false)
+            runCatching { audioTrack.release() }
+            track = null
+            return
+        }
 
         thread = Thread({
             val buf = ShortArray(256)
             val twoPi = 2.0 * PI
+            val toRemove = ArrayList<Int>()
             while (running.get()) {
-                val active = voices.values.toList()
+                val active = voices.entries.toList()
                 if (active.isEmpty()) {
                     buf.fill(0)
-                    audioTrack.write(buf, 0, buf.size)
+                    if (audioTrack.write(buf, 0, buf.size) < 0) break
                     continue
                 }
                 val preset = timbrePreset.lowercase()
@@ -77,16 +110,15 @@ class PianoAudioPlayer(
 
                 for (i in buf.indices) {
                     var mix = 0.0
-                    val toRemove = mutableListOf<Int>()
-                    for (v in active) {
-                        val current = voices[v.midiNote] ?: continue
+                    toRemove.clear()
+                    for (entry in active) {
+                        val current = voices[entry.key] ?: continue
                         if (!current.releasing) {
                             current.env = (current.env + 0.02).coerceAtMost(1.0)
                         } else {
-                            val step = if (sustainEnabled) 0.0008 else 0.018
-                            current.env = (current.env - step).coerceAtLeast(0.0)
+                            current.env = (current.env - 0.018).coerceAtLeast(0.0)
                             if (current.env <= 0.001) {
-                                toRemove.add(v.midiNote)
+                                toRemove.add(entry.key)
                                 continue
                             }
                         }
@@ -106,29 +138,41 @@ class PianoAudioPlayer(
                         .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                     buf[i] = scaled.toShort()
                 }
-                audioTrack.write(buf, 0, buf.size)
+                if (audioTrack.write(buf, 0, buf.size) < 0) break
             }
+            running.set(false)
         }, "KeysHbtAudioThread").apply {
             isDaemon = true
             start()
         }
     }
 
-    fun noteOn(midiNote: Int, velocity: Float = 0.85f) {
+    fun noteOn(midiNote: Int, velocity: Float = 0.85f) = noteOn(0, midiNote, velocity)
+
+    fun noteOn(slotIndex: Int, midiNote: Int, velocity: Float = 0.85f) {
+        if (slotIndex !in 0..7 || midiNote !in 0..127) return
         start()
+        if (!running.get()) return
         val freq = 440.0 * 2.0.pow((midiNote - 69) / 12.0)
-        voices[midiNote] = Voice(
+        voices[voiceKey(slotIndex, midiNote)] = Voice(
+            slotIndex = slotIndex,
             midiNote = midiNote,
             freq = freq,
             phase = 0.0,
             env = 0.08,
             releasing = false,
-            velocity = velocity.coerceIn(0.1f, 1f)
+            pendingRelease = false,
+            velocity = velocity.coerceIn(0.01f, 1f)
         )
     }
 
-    fun noteOff(midiNote: Int) {
-        voices[midiNote]?.releasing = true
+    fun noteOff(midiNote: Int) = noteOff(0, midiNote)
+
+    fun noteOff(slotIndex: Int, midiNote: Int) {
+        if (slotIndex !in 0..7 || midiNote !in 0..127) return
+        voices[voiceKey(slotIndex, midiNote)]?.let { voice ->
+            if (sustainEnabled) voice.pendingRelease = true else voice.releasing = true
+        }
     }
 
     fun allNotesOff() {
@@ -138,7 +182,7 @@ class PianoAudioPlayer(
     fun release() {
         running.set(false)
         voices.clear()
-        runCatching { thread?.join(150) }
+        runCatching { thread?.join(250) }
         thread = null
         runCatching {
             track?.stop()

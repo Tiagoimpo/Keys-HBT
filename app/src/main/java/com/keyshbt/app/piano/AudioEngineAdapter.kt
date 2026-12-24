@@ -142,9 +142,9 @@ object AudioEngineAdapter {
                 engine.nativeNoteOn(slotIndex, note, velInt)
                 true
             }.getOrDefault(false)
-            if (!ok && !loadedSf2BySlot.containsKey(slotIndex)) fallback.noteOn(note, velocity)
+            if (!ok && !loadedSf2BySlot.containsKey(slotIndex)) fallback.noteOn(slotIndex, note, velocity)
         } else {
-            runCatching { fallback.noteOn(note, velocity) }
+            runCatching { fallback.noteOn(slotIndex, note, velocity) }
         }
     }
 
@@ -157,7 +157,7 @@ object AudioEngineAdapter {
         if (nativeReady && hasSf2) {
             runCatching { engine.nativeNoteOff(slotIndex, note) }
         } else {
-            runCatching { fallback.noteOff(note) }
+            runCatching { fallback.noteOff(slotIndex, note) }
         }
     }
 
@@ -200,7 +200,7 @@ object AudioEngineAdapter {
         isActiveSlot: Boolean
     ) {
         val clamped = volume.coerceIn(0f, 1f)
-        if (isActiveSlot) fallback.masterGain = clamped
+        fallback.masterGain = fallback.masterGain.coerceIn(0f, 1.25f)
         if (nativeReady) {
             runCatching { engine.nativeSetSlotVolume(slotIndex, clamped) }
         }

@@ -81,13 +81,13 @@ class TMWebBridge(
 
     @JavascriptInterface
     fun setMasterVolume(volume: Float) {
-        engine.safeCall { engine.nativeSetMasterVolume(volume.coerceIn(0f, 1.25f)) }
+        AudioEngineAdapter.setMasterVolume(volume.coerceIn(0f, 1.25f), fallbackPlayer)
     }
 
     @JavascriptInterface
     fun setSlotVolume(slot: Int, volume: Float) {
         if (slot !in 0..7) return
-        engine.safeCall { engine.nativeSetSlotVolume(slot, volume.coerceIn(0f, 1f)) }
+        AudioEngineAdapter.setSlotVolume(slot, volume.coerceIn(0f, 1f), fallbackPlayer, slot == MidiHardwareBridge.activeSlotIndex)
     }
 
     @JavascriptInterface
