@@ -128,13 +128,13 @@ class TMWebBridge(
     @JavascriptInterface
     fun noteOn(slot: Int, note: Int, velocity: Int) {
         if (slot !in 0..7 || note !in 0..127) return
-        AudioEngineAdapter.noteOn(slot, note, velocity.coerceIn(1, 127) / 127f, fallbackPlayer)
+        AudioEngineAdapter.noteOn(slot, note, velocity.coerceIn(1, 127) / 127f, fallbackPlayer, allowFallback = false)
     }
 
     @JavascriptInterface
     fun noteOff(slot: Int, note: Int) {
         if (slot !in 0..7 || note !in 0..127) return
-        AudioEngineAdapter.noteOff(slot, note, fallbackPlayer)
+        AudioEngineAdapter.noteOff(slot, note, fallbackPlayer, allowFallback = false)
     }
 
     @JavascriptInterface

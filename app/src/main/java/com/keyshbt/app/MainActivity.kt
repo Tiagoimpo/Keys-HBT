@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
                         else -> "MIDI ativo • nota $note • PART " + (slot + 1)
                     }
                     android.os.Handler(android.os.Looper.getMainLooper()).post { onStatus(message) }
-                    AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
+                    AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer, allowFallback = false)
                 }
             },
             onNoteOff = { channel, note ->
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                     val owners = midiNoteSlots[noteKey]
                     val slot = owners?.pollFirst() ?: MidiHardwareBridge.activeSlotIndex
                     if (owners != null && owners.isEmpty()) midiNoteSlots.remove(noteKey, owners)
-                    AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
+                    AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer, allowFallback = false)
                 }
             },
             onSustain = { down ->

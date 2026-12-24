@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap
 object AudioEngineAdapter {
     private val engine: NativeAudioEngine = NativeAudioEngine
     private val loadedSf2BySlot = ConcurrentHashMap<Int, String>()
+    private val fallbackNotes = ConcurrentHashMap.newKeySet<Int>()
 
     @Volatile var nativeReady: Boolean = false
         private set
@@ -58,6 +59,7 @@ object AudioEngineAdapter {
     fun stopEngine(fallback: PianoAudioPlayer? = null) {
         runCatching { engine.nativeAllNotesOff() }
         fallback?.allNotesOff()
+        fallbackNotes.clear()
         runCatching { engine.nativeStopEngine() }
         nativeReady = false
         // Invalidate the adapter cache; MainActivity re-syncs the assigned slots and presets
@@ -102,6 +104,7 @@ object AudioEngineAdapter {
         } else {
             runCatching { engine.nativeAllNotesOff() }
             runCatching { fallback.allNotesOff() }
+            fallbackNotes.removeIf { it / 128 == slotIndex }
             val result = runCatching {
                 engine.nativeLoadSoundFont(slotIndex, path, presetIndex)
             }
@@ -136,31 +139,42 @@ object AudioEngineAdapter {
         slotIndex: Int,
         note: Int,
         velocity: Float,
-        fallback: PianoAudioPlayer
+        fallback: PianoAudioPlayer,
+        allowFallback: Boolean = true
     ) {
+        if (slotIndex !in 0..7 || note !in 0..127) return
         val velInt = (velocity.coerceIn(0f, 1f) * 127f).toInt().coerceIn(1, 127)
         val hasSf2 = loadedSf2BySlot.containsKey(slotIndex)
-        if (nativeReady && hasSf2) {
+        val key = slotIndex * 128 + note
+        if (nativeReady && hasSf2 && isRunning()) {
             val ok = runCatching {
                 engine.nativeNoteOn(slotIndex, note, velInt)
                 true
             }.getOrDefault(false)
-            if (!ok && !loadedSf2BySlot.containsKey(slotIndex)) fallback.noteOn(slotIndex, note, velocity)
-        } else {
-            runCatching { fallback.noteOn(slotIndex, note, velocity) }
+            if (!ok && allowFallback) {
+                fallbackNotes.add(key)
+                fallback.noteOn(slotIndex, note, velocity)
+            }
+        } else if (allowFallback) {
+            fallbackNotes.add(key)
+            fallback.noteOn(slotIndex, note, velocity)
         }
     }
 
     fun noteOff(
         slotIndex: Int,
         note: Int,
-        fallback: PianoAudioPlayer
+        fallback: PianoAudioPlayer,
+        allowFallback: Boolean = true
     ) {
-        val hasSf2 = loadedSf2BySlot.containsKey(slotIndex)
-        if (nativeReady && hasSf2) {
+        if (slotIndex !in 0..7 || note !in 0..127) return
+        val key = slotIndex * 128 + note
+        if (fallbackNotes.remove(key)) {
+            fallback.noteOff(slotIndex, note)
+        } else if (nativeReady && loadedSf2BySlot.containsKey(slotIndex)) {
             runCatching { engine.nativeNoteOff(slotIndex, note) }
-        } else {
-            runCatching { fallback.noteOff(slotIndex, note) }
+        } else if (allowFallback) {
+            fallback.noteOff(slotIndex, note)
         }
     }
 
@@ -169,6 +183,7 @@ object AudioEngineAdapter {
             runCatching { engine.nativeAllNotesOff() }
         }
         fallback.allNotesOff()
+        fallbackNotes.clear()
     }
 
     fun setSustain(enabled: Boolean, fallback: PianoAudioPlayer) {
