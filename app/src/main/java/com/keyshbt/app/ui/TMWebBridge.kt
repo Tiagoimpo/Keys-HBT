@@ -228,9 +228,13 @@ class TMWebBridge(
         val buf = engine.safeInt(0) { engine.nativeGetBufferFrames() }
         val lat = engine.safeFloat(0f) { engine.nativeGetEstimatedLatencyMs() }
         val cpu = engine.safeFloat(0f) { engine.nativeGetCpuLoadPercent() }
+        val cbOverruns = engine.safeInt(0) { engine.nativeGetCallbackOverruns() }
+        val silence = engine.safeInt(0) { engine.nativeGetCallbackSilenceCount() }
+        val queueOverflows = engine.safeInt(0) { engine.nativeGetCommandQueueOverflows() }
+        val renderErrors = engine.safeInt(0) { engine.nativeGetRenderErrors() }
         val pkL = engine.safeFloat(0f) { engine.nativeGetPeakLeft() }
         val pkR = engine.safeFloat(0f) { engine.nativeGetPeakRight() }
         val running = engine.safeBool(false) { engine.nativeIsRunning() }
-        return """{"sr":$sr,"buf":$buf,"lat":$lat,"cpu":$cpu,"pkL":$pkL,"pkR":$pkR,"running":$running}"""
+        return """{"sr":$sr,"buf":$buf,"lat":$lat,"cpu":$cpu,"cbOverruns":$cbOverruns,"silence":$silence,"queueOverflows":$queueOverflows,"renderErrors":$renderErrors,"pkL":$pkL,"pkR":$pkR,"running":$running}"""
     }
 }

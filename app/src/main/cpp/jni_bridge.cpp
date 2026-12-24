@@ -228,6 +228,26 @@ Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetCpuLoadPercent(JNIEnv* /*e
     return engineInstance()->getCpuLoadPercent();
 }
 
+JNIEXPORT jint JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetCallbackOverruns(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return static_cast<jint>(engineInstance()->getCallbackOverruns());
+}
+
+JNIEXPORT jint JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetCallbackSilenceCount(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return static_cast<jint>(engineInstance()->getCallbackSilenceCount());
+}
+
+JNIEXPORT jint JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetCommandQueueOverflows(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return static_cast<jint>(engineInstance()->getCommandQueueOverflows());
+}
+
+JNIEXPORT jint JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetRenderErrors(JNIEnv* /*env*/, jobject /*thiz*/) {
+    return static_cast<jint>(engineInstance()->getRenderErrors());
+}
+
 JNIEXPORT jfloat JNICALL
 Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetPeakLeft(JNIEnv* /*env*/, jobject /*thiz*/) {
     return engineInstance()->getPeakLeft();

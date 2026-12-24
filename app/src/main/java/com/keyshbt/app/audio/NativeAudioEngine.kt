@@ -74,6 +74,10 @@ object NativeAudioEngine {
     external fun nativeGetBufferFrames(): Int
     external fun nativeGetEstimatedLatencyMs(): Float
     external fun nativeGetCpuLoadPercent(): Float
+    external fun nativeGetCallbackOverruns(): Int
+    external fun nativeGetCallbackSilenceCount(): Int
+    external fun nativeGetCommandQueueOverflows(): Int
+    external fun nativeGetRenderErrors(): Int
     external fun nativeGetPeakLeft(): Float
     external fun nativeGetPeakRight(): Float
     external fun nativeIsExclusiveMode(): Boolean

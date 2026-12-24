@@ -482,6 +482,7 @@ int StageAudioEngine::applyVelocityCurve(int rawVel, int curve) const {
 void StageAudioEngine::enqueueAudioCommand(const AudioCommand& command) {
     std::lock_guard<std::mutex> lock(commandMutex_);
     if (commandQueue_.size() >= 2048) {
+        commandQueueOverflows_.fetch_add(1, std::memory_order_relaxed);
         commandQueue_.clear();
         commandQueue_.push_back(AudioCommand{AudioCommandType::AllNotesOff});
         return;
@@ -867,9 +868,11 @@ oboe::DataCallbackResult StageAudioEngine::onAudioReady(
         std::fill(static_cast<int16_t*>(audioData), static_cast<int16_t*>(audioData) + outputSamples, 0);
     }
     if (!synthMutex_.try_lock()) {
+        callbackSilenceCount_.fetch_add(1, std::memory_order_relaxed);
         return oboe::DataCallbackResult::Continue;
     }
     if (fluidSynth_ == nullptr) {
+        callbackSilenceCount_.fetch_add(1, std::memory_order_relaxed);
         synthMutex_.unlock();
         return oboe::DataCallbackResult::Continue;
     }
@@ -923,6 +926,7 @@ oboe::DataCallbackResult StageAudioEngine::onAudioReady(
     synthMutex_.unlock();
 
     if (!renderOk) {
+        renderErrors_.fetch_add(1, std::memory_order_relaxed);
         if (format == oboe::AudioFormat::Float) {
             std::fill(static_cast<float*>(audioData), static_cast<float*>(audioData) + outputSamples, 0.0f);
         } else {
@@ -936,6 +940,7 @@ oboe::DataCallbackResult StageAudioEngine::onAudioReady(
         static_cast<double>(std::max(1, sampleRate_.load(std::memory_order_relaxed)))) * 1e6;
     const float load = static_cast<float>(std::clamp(
         elapsedUs / std::max(1.0, budgetUs) * 100.0, 0.0, 100.0));
+    if (elapsedUs > budgetUs) callbackOverruns_.fetch_add(1, std::memory_order_relaxed);
     const float previousCpu = cpuLoad_.load(std::memory_order_relaxed);
     cpuLoad_.store(previousCpu * 0.85f + load * 0.15f, std::memory_order_relaxed);
 

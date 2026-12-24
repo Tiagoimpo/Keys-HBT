@@ -83,6 +83,10 @@ public:
     int getBufferFrames() const { return bufferFrames_.load(std::memory_order_acquire); }
     float getEstimatedLatencyMs() const;
     float getCpuLoadPercent() const { return cpuLoad_.load(std::memory_order_acquire); }
+    uint32_t getCallbackOverruns() const { return callbackOverruns_.load(std::memory_order_relaxed); }
+    uint32_t getCallbackSilenceCount() const { return callbackSilenceCount_.load(std::memory_order_relaxed); }
+    uint32_t getCommandQueueOverflows() const { return commandQueueOverflows_.load(std::memory_order_relaxed); }
+    uint32_t getRenderErrors() const { return renderErrors_.load(std::memory_order_relaxed); }
     float getPeakLeft() const { return peakL_.load(std::memory_order_relaxed); }
     float getPeakRight() const { return peakR_.load(std::memory_order_relaxed); }
     bool isExclusiveMode() const { return exclusiveMode_.load(std::memory_order_acquire); }
@@ -178,6 +182,10 @@ private:
     std::atomic<float> masterEqHigh_{0.0f};
     std::atomic<float> pitchBend_{0.0f};
     std::atomic<float> cpuLoad_{0.0f};
+    std::atomic<uint32_t> callbackOverruns_{0};
+    std::atomic<uint32_t> callbackSilenceCount_{0};
+    std::atomic<uint32_t> commandQueueOverflows_{0};
+    std::atomic<uint32_t> renderErrors_{0};
     std::atomic<float> peakL_{0.0f};
     std::atomic<float> peakR_{0.0f};
 
