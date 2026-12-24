@@ -120,7 +120,7 @@ fun PianoLibraryModal(
                 val slotIndexForPresets = remember(slot.id, sync.slots) {
                     sync.slots.indexOfFirst { it.id == slot.id }.coerceAtLeast(0)
                 }
-                var selectedPresetIdx by remember(slot.id, slot.localPath) { mutableStateOf(0) }
+                var selectedPresetIdx by remember(slot.id, slot.localPath) { mutableStateOf(slot.presetIndex) }
                 var presetsExpanded by remember(slot.id, slot.localPath) { mutableStateOf(true) }
                 val sf2Presets = remember(slotIndexForPresets, slot.localPath) {
                     val count = runCatching { AudioEngineAdapter.getPresetCount(slotIndexForPresets) }.getOrDefault(0)
@@ -173,6 +173,15 @@ fun PianoLibraryModal(
                                             .background(if (active) Color(0xFF1D4ED8) else Color(0xFF1E293B))
                                             .clickable {
                                                 selectedPresetIdx = presetIdx
+                                                val currentSlots = PianoSlotStore.loadSlots(ctx)
+                                                val updatedSlots = currentSlots.map { current ->
+                                                    if (current.id == slot.id) current.copy(
+                                                        label = presetName.take(18),
+                                                        presetIndex = presetIdx
+                                                    ) else current
+                                                }
+                                                PianoSlotStore.saveSlots(ctx, updatedSlots)
+                                                KeysHbtSyncHub.setSlots(ctx, updatedSlots)
                                                 runCatching {
                                                     AudioEngineAdapter.syncSlotSoundFont(
                                                         slotIndex = slotIndexForPresets,
