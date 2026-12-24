@@ -143,9 +143,16 @@ fun SoundLibraryModule(
                 val detail = AudioEngineAdapter.lastLoadError ?: "Motivo não identificado pelo motor de áudio."
                 statusText = "Falha ao carregar ${item.name}: $detail"
             }
+            val queuedItem = pendingConfirmId
+                ?.takeIf { it != item.id }
+                ?.let { queuedId -> items.firstOrNull { it.id == queuedId } }
             if (pendingConfirmId == item.id) pendingConfirmId = null
             loadingSoundId = null
             if (shouldConfirm) onSoundDoubleTap(item)
+            if (queuedItem != null) {
+                pendingConfirmId = null
+                activateItem(queuedItem, confirmSelection = true)
+            }
         }
     }
 
@@ -676,18 +683,28 @@ private suspend fun importSoundItem(
         ?: uri.lastPathSegment?.substringAfterLast('/')
         ?: "sound_${System.currentTimeMillis()}.sf2"
     val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-    val destination = File(dir, safeName)
+    val requested = File(dir, safeName)
+    val extension = requested.extension
+    val stem = requested.nameWithoutExtension.ifBlank { "soundfont" }
+    var destination = requested
+    var suffix = 2
+    while (destination.exists()) {
+        destination = File(dir, "${stem}_${suffix}.${extension}")
+        suffix++
+    }
+    val temporary = File(dir, ".${destination.name}.${UUID.randomUUID()}.part")
     val imported = runCatching {
         context.contentResolver.openInputStream(uri)?.use { input ->
-            destination.outputStream().use { output -> input.copyTo(output) }
+            temporary.outputStream().use { output -> input.copyTo(output) }
         } ?: return@runCatching null
 
         require(destination.extension.equals("sf2", ignoreCase = true))
-        require(destination.length() in 1024L..250_000_000L)
+        require(temporary.length() in 1024L..250_000_000L)
         val header = ByteArray(12)
-        destination.inputStream().use { input -> require(input.read(header) == 12) }
+        temporary.inputStream().use { input -> require(input.read(header) == 12) }
         require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF")
         require(String(header, 8, 4, Charsets.US_ASCII) == "sfbk")
+        require(temporary.renameTo(destination)) { "Não foi possível finalizar a cópia do SF2." }
 
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
         LibrarySoundItem(
@@ -700,7 +717,7 @@ private suspend fun importSoundItem(
         )
     }.getOrNull()
 
-    if (imported == null) destination.delete()
+    if (imported == null) temporary.delete()
     imported
 }
 
@@ -711,8 +728,16 @@ private suspend fun downloadSoundFont(
 ): LibrarySoundItem? = withContext(Dispatchers.IO) {
     var connection: HttpURLConnection? = null
     val dir = SoundLibraryStore.libraryDir(context)
-    val destination = File(dir, entry.fileName)
-    val partial = File(dir, entry.fileName + ".part")
+    val requested = File(dir, entry.fileName)
+    val stem = requested.nameWithoutExtension
+    val extension = requested.extension
+    var destination = requested
+    var suffix = 2
+    while (destination.exists()) {
+        destination = File(dir, "${stem}_${suffix}.${extension}")
+        suffix++
+    }
+    val partial = File(dir, destination.name + ".part")
     try {
         val url = URL(entry.downloadUrl)
         require(url.host == "simplesoundbank.com" && url.protocol == "https")
@@ -746,7 +771,6 @@ private suspend fun downloadSoundFont(
         partial.inputStream().use { input -> require(input.read(header) == 12) }
         require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF")
         require(String(header, 8, 4, Charsets.US_ASCII) == "sfbk")
-        if (destination.exists()) destination.delete()
         require(partial.renameTo(destination))
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
         LibrarySoundItem(
@@ -762,6 +786,7 @@ private suspend fun downloadSoundFont(
         null
     } finally {
         connection?.disconnect()
+        if (partial.exists()) partial.delete()
     }
 }
 
