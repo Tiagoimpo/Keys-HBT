@@ -305,6 +305,36 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
         }
     }
 
+    // Final compatibility backend: some Android audio HALs reject AAudio
+    // stream configurations even when all optional hints are omitted. Force
+    // OpenSL ES with a conservative, widely supported PCM16 stereo format.
+    if (!tempStream) {
+        oboe::AudioStreamBuilder openSlBuilder;
+        openSlBuilder.setAudioApi(oboe::AudioApi::OpenSLES);
+        openSlBuilder.setDirection(oboe::Direction::Output);
+        openSlBuilder.setSharingMode(oboe::SharingMode::Shared);
+        openSlBuilder.setPerformanceMode(oboe::PerformanceMode::None);
+        openSlBuilder.setFormat(oboe::AudioFormat::I16);
+        openSlBuilder.setChannelCount(2);
+        openSlBuilder.setSampleRate(44100);
+        openSlBuilder.setUsage(oboe::Usage::Media);
+        openSlBuilder.setContentType(oboe::ContentType::Music);
+        openSlBuilder.setCallback(this);
+        result = openSlBuilder.openStream(tempStream);
+
+        if (result == oboe::Result::OK && tempStream) {
+            LOGI("Oboe OpenSL ES fallback opened: format=I16 channels=%d rate=%d",
+                 tempStream->getChannelCount(), tempStream->getSampleRate());
+        } else {
+            attempts += (attempts.empty() ? "" : "; ");
+            attempts += std::string("OPENSL_ES_I16_44100: ") + oboe::convertToText(result);
+            if (tempStream) {
+                tempStream->close();
+                tempStream.reset();
+            }
+        }
+    }
+
     if (result != oboe::Result::OK || !tempStream) {
         const std::string reason = std::string("openStream ") +
             (exclusive ? "exclusivo" : "compartilhado") + ": " +
