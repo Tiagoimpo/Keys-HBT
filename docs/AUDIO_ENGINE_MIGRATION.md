@@ -1,38 +1,45 @@
-# KEYS HBT — Audio engine and SoundFont library
+# KEYS HBT — Motor de áudio e biblioteca SoundFont
 
-## Current implementation
+## Implementação atual
 
-- Android audio output remains on Oboe in low-latency mode.
-- The native synthesizer has been migrated from TinySoundFont to the official FluidSynth 2.6.4 shared libraries.
-- The engine uses one FluidSynth instance with eight MIDI channels, one channel per Stage slot. Each slot can load a different SF2 SoundFont and select its own bank/program preset.
-- Presets are enumerated from the loaded SoundFont. Note-on/off, sustain, pitch bend, volume, pan, filter cutoff, resonance, attack, release, reverb send and chorus send are routed through FluidSynth.
-- FluidSynth renders stereo float audio inside the existing Oboe callback using `fluid_synth_write_float`. The app does not open a second audio output stream.
-- The Stage interface keeps its eight-channel mixer and master output controls. Per-slot EQ and TSF-specific crossfade behavior were removed; master EQ and limiter remain.
-- CI downloads the official Android 2.6.4 package and packages shared libraries for `arm64-v8a` and `armeabi-v7a`. FluidSynth is dynamically linked.
-- The app includes the FluidSynth LGPL-2.1 license notice and third-party notices.
+- A saída principal Android usa Oboe em modo de baixa latência.
+- O sintetizador nativo usa as bibliotecas oficiais FluidSynth 2.6.4.
+- Uma instância FluidSynth contém oito canais MIDI, um por PART do Stage. Cada PART pode carregar um SF2 e selecionar seu próprio banco/programa.
+- Oboe negocia a taxa real de saída. Se ela diferir da taxa atual do FluidSynth, o motor recria o sintetizador nessa taxa antes de iniciar o stream. Os SoundFonts e presets atribuídos são restaurados nessa recriação.
+- O callback trata o formato efetivamente negociado e mistura a saída estéreo para o dispositivo.
+- Eventos Note On, Note Off, All Notes Off, sustain e pitch bend são colocados em uma fila limitada e processados pelo callback. O callback não depende de cada evento MIDI adquirir o mutex do sintetizador.
+- O mapa de notas ativas tem capacidade fixa por PART/nota, evitando alocação dinâmica para registrar a propriedade de notas durante o callback.
+- Note Off é sempre enviado ao FluidSynth. O sustain é controlado por CC64 do próprio sintetizador.
+- A recuperação do stream Oboe é feita por worker separado, com tentativas limitadas e cancelamento quando o usuário troca ou encerra a saída.
+- Volume, pan, mute/solo e parâmetros de PART são armazenados atomicamente e aplicados em limites de bloco.
+- O caminho ativo da workstation usa um único stream Oboe. O antigo `PianoAudioPlayer` baseado em AudioTrack permanece apenas para o módulo Compose legado e não é usado para tocar notas na tela principal.
+- Master EQ e limiter permanecem no caminho nativo. EQ individual por PART não está implementado no motor atual e não deve ser apresentado como funcional.
+- O CI baixa o pacote Android FluidSynth 2.6.4 e empacota as bibliotecas para `arm64-v8a` e `armeabi-v7a`.
+- Os avisos de licença do FluidSynth LGPL-2.1 e dependências de terceiros são incluídos no APK.
 
-## SoundFont library
+## Biblioteca SoundFont
 
-- SF2 import uses Android's document picker, copies the file into the app's private `files/sound_library` folder, and checks the RIFF/SFBK header before adding it to the library.
-- The in-app Sound Store currently has eleven CC0 SF2 downloads covering piano, organ, electric piano, synth pad, strings, guitar, kalimba, bass and percussion.
-- Downloads are stored locally and activated after validation.
-- The app opens the SoundFont library on first launch if no SF2 is installed, lets the user assign a bank to any of the eight Stage parts, and restores those per-part assignments on later launches.
-- Imported and downloaded banks are not redistributed in the APK; users choose what to install.
+- Importação por seletor de documentos Android para a pasta privada `files/sound_library`.
+- Importações e downloads são escritos primeiro em arquivo temporário, validados e renomeados ao final.
+- Arquivos com o mesmo nome recebem nome alternativo; a importação não deve sobrescrever um SF2 existente.
+- A validação verifica extensão, tamanho e cabeçalho RIFF/SFBK. Isso não substitui o teste de carregamento real pelo FluidSynth.
+- O catálogo oferece sons CC0 e mantém favoritos e associações por PART.
+- As atribuições por PART são restauradas quando o Stage inicia.
 
-## Remaining validation before a public release
+## Testes ainda necessários em hardware
 
-1. Install the generated APK on physical Android devices and verify that FluidSynth loads at runtime, plays notes, and restores the active SF2 after relaunch.
-2. Measure actual audio latency, CPU and memory use with small and large SoundFonts, including several simultaneously loaded banks and high polyphony.
-3. Test sustain, pitch bend, note-off, channel mute/solo, bank/program selection, filter and envelope controls on a MIDI keyboard and the on-screen keyboard.
-4. CI enables flexible 16 KB page sizes in the NDK, checks every arm64-v8a shared library inside the final APK for ELF LOAD-segment alignment of 0x4000 or higher, and verifies APK ZIP alignment with zipalign; still verify startup on Android 15+ devices with 16 KB page sizes.
-5. Test malformed, truncated and very large SF2 files, interrupted downloads, no-network first launch, and low-storage conditions.
-6. Confirm the target device sample rate and add an explicit FluidSynth recreation/resampling strategy if the Oboe stream does not run at 48 kHz.
-7. Complete LGPL and dependency license/relinking review before commercial distribution.
+1. Confirmar som real no aparelho após instalar, reiniciar o processo e restaurar as oito PARTs.
+2. Testar saídas USB, fone com fio e alto-falante; não usar Bluetooth como referência de latência de palco.
+3. Verificar taxas negociadas de 44,1 kHz e 48 kHz (e outras que o dispositivo oferecer) e buffers 128/256/512.
+4. Medir latência real por loopback externo; o valor estimado pelo tamanho do buffer não é uma medição física.
+5. Testar teclado MIDI USB/OTG: canais, velocity, Note On/Off, sustain, pitch bend, CC, aprendizado por nota, desconexão e reconexão.
+6. Testar oito SoundFonts simultâneos, bancos grandes, polifonia alta, memória, CPU, aquecimento e execução contínua.
+7. Testar SF2 corrompido, truncado, duplicado, importação interrompida, download interrompido, armazenamento baixo e reinício do app.
+8. Confirmar recuperação após desconectar a interface de áudio durante a execução e reconectá-la.
+9. Verificar instalação/atualização com assinatura idêntica, SHA-256, package ID e versionCode corretos.
+10. Validar em Android com páginas de memória de 16 KB; o workflow verifica alinhamento ELF e ZIP, mas o teste de inicialização no aparelho continua necessário.
+11. Concluir revisão de licenças e obrigações de redistribuição antes de distribuição comercial.
 
-## References
+## Critério de liberação
 
-- FluidSynth 2.6.4 Android support: https://github.com/FluidSynth/fluidsynth/blob/v2.6.4/doc/android/README.md
-- FluidSynth Android build guide: https://www.fluidsynth.org/wiki/BuildingForAndroid/
-- FluidSynth 2.6.4 release: https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.4
-- FluidSynth LGPL-2.1 licensing FAQ: https://www.fluidsynth.org/wiki/LicensingFAQ/
-- SoundFont catalog and CC0 details: https://simplesoundbank.com/soundfonts/
+Build verde e testes unitários não bastam para declarar o aplicativo pronto para palco. A liberação depende dos testes de áudio/MIDI em aparelho físico, com o controlador e a interface que serão usados ao vivo.
