@@ -15,6 +15,9 @@ object AudioEngineAdapter {
         private set
 
     fun startEngine(preferExclusive: Boolean = true, preferredBufferFrames: Int = 256): Boolean {
+        // Never retain a generic error from an earlier attempt: each attempt must report
+        // the current native failure (including JNI lookup/bridge errors).
+        lastLoadError = null
         if (!engine.isLibraryLoaded) {
             nativeReady = false
             lastLoadError = "Biblioteca nativa de áudio não carregou: ${engine.lastLoadError ?: "erro desconhecido"}"
@@ -25,11 +28,15 @@ object AudioEngineAdapter {
         }.onFailure { lastLoadError = "Falha ao iniciar áudio: ${it.message ?: it.javaClass.simpleName}" }
             .getOrDefault(false)
         if (!nativeReady) {
-            val nativeError = runCatching { engine.nativeGetLastAudioError() }.getOrNull()
-            lastLoadError = if (!nativeError.isNullOrBlank()) {
-                "Saída de áudio indisponível: $nativeError"
-            } else {
-                lastLoadError ?: "Não foi possível iniciar a saída de áudio do aparelho."
+            val nativeErrorResult = runCatching { engine.nativeGetLastAudioError() }
+            val nativeError = nativeErrorResult.getOrNull()?.trim()
+            lastLoadError = when {
+                !nativeError.isNullOrBlank() ->
+                    "Saída de áudio indisponível: $nativeError"
+                nativeErrorResult.isFailure ->
+                    "Falha ao consultar o diagnóstico nativo: ${nativeErrorResult.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "erro JNI desconhecido"}"
+                else ->
+                    "O motor nativo falhou ao iniciar, mas não retornou o motivo. Verifique a saída de áudio e o dispositivo selecionado."
             }
         }
         if (nativeReady) {
