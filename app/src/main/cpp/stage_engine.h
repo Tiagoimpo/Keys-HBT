@@ -108,6 +108,7 @@ private:
 
     int applyVelocityCurve(int rawVel, int curve) const;
     bool openStreamInternal(bool exclusive, int preferredBufferFrames);
+    bool rebuildSynthAtSampleRate(int sampleRate);
     void applyChannelControls();
     void applyMasterDsp(float* stereoBuf, int numFrames);
     void applySlotGenerators(int slotIndex);
@@ -123,12 +124,13 @@ private:
     std::array<SlotConfig, kNumSlots> slotConfigs_;
     std::array<SlotRuntime, kNumSlots> slots_;
     std::unordered_map<std::string, int> soundFontIds_;
-    std::array<std::array<bool, 128>, kNumSlots> sustainedNotes_{};
+    std::array<std::array<std::vector<int>, 128>, kNumSlots> activeNoteMap_{};
 
     std::atomic<bool> streamRunning_{false};
     std::atomic<bool> exclusiveMode_{false};
     std::atomic<bool> sustainDown_{false};
     std::atomic<bool> limiterEnabled_{true};
+    int synthSampleRate_ = 48000;
     std::atomic<int> sampleRate_{48000};
     std::atomic<int> preferredDeviceId_{-1};
     std::atomic<int> bufferFrames_{64};

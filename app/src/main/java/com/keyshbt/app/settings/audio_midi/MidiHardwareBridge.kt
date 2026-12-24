@@ -53,7 +53,8 @@ object MidiHardwareBridge {
         onNoteOff: (channel: Int, note: Int) -> Unit,
         onSustain: ((Boolean) -> Unit)? = null,
         onStatus: ((String) -> Unit)? = null,
-        onControlChange: ((channel: Int, cc: Int, value: Int) -> Unit)? = null
+        onControlChange: ((channel: Int, cc: Int, value: Int) -> Unit)? = null,
+        onPitchBend: ((channel: Int, normalized: Float) -> Unit)? = null
     ) {
         val appCtx = context.applicationContext
         val mgr = manager ?: (appCtx.getSystemService(Context.MIDI_SERVICE) as? MidiManager).also { manager = it }
@@ -68,7 +69,7 @@ object MidiHardwareBridge {
                 override fun onDeviceAdded(device: MidiDeviceInfo?) {
                     mainHandler.post {
                         report("Novo dispositivo MIDI detectado", onStatus)
-                        connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus, onControlChange)
+                        connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus, onControlChange, onPitchBend)
                     }
                 }
 
@@ -161,6 +162,11 @@ object MidiHardwareBridge {
                                 onNoteOn(channel, d1, velocity)
                             } else onNoteOff(channel, d1)
                             0x80 -> onNoteOff(channel, d1)
+                            0xE0 -> {
+                                val bend14 = d1 or (d2 shl 7)
+                                val normalized = ((bend14 - 8192) / 8192f).coerceIn(-1f, 1f)
+                                onPitchBend?.invoke(channel, normalized)
+                            }
                             0xB0 -> {
                                 if (d1 == 64) {
                                     val down = d2 >= 64

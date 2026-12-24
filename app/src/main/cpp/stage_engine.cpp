@@ -70,6 +70,134 @@ StageAudioEngine::~StageAudioEngine() {
     }
 }
 
+bool StageAudioEngine::rebuildSynthAtSampleRate(int sampleRate) {
+    if (sampleRate < 8000 || sampleRate > 96000 || fluidSynth_ == nullptr || fluidSettings_ == nullptr) {
+        return false;
+    }
+    if (sampleRate == synthSampleRate_) return true;
+
+    std::lock_guard<std::mutex> lock(synthMutex_);
+    fluid_settings_t* newSettings = new_fluid_settings();
+    if (newSettings == nullptr) return false;
+
+    fluid_settings_setnum(newSettings, "synth.sample-rate", static_cast<double>(sampleRate));
+    fluid_settings_setnum(newSettings, "synth.gain", 0.8);
+    fluid_settings_setint(newSettings, "synth.polyphony", 256);
+    fluid_settings_setint(newSettings, "synth.cpu-cores", 1);
+    fluid_settings_setint(newSettings, "synth.reverb.active", 1);
+    fluid_settings_setint(newSettings, "synth.chorus.active", 1);
+
+    fluid_synth_t* newSynth = new_fluid_synth(newSettings);
+    if (newSynth == nullptr) {
+        delete_fluid_settings(newSettings);
+        return false;
+    }
+    fluid_synth_set_gain(newSynth, 0.8f);
+    fluid_synth_set_polyphony(newSynth, 256);
+    fluid_synth_set_interp_method(newSynth, -1, FLUID_INTERP_4THORDER);
+
+    std::unordered_map<std::string, int> newSoundFontIds;
+    std::array<SlotRuntime, kNumSlots> newSlots;
+    const int bend = std::clamp(
+        static_cast<int>(std::lround((pitchBend_.load(std::memory_order_acquire) + 1.0f) * 8191.5f)),
+        0, 16383);
+
+    for (int slotIndex = 0; slotIndex < kNumSlots; ++slotIndex) {
+        const auto& oldSlot = slots_[slotIndex];
+        if (oldSlot.loadedPath.empty()) continue;
+
+        int soundFontId = -1;
+        auto known = newSoundFontIds.find(oldSlot.loadedPath);
+        if (known != newSoundFontIds.end()) {
+            soundFontId = known->second;
+        } else {
+            soundFontId = fluid_synth_sfload(newSynth, oldSlot.loadedPath.c_str(), 0);
+            if (soundFontId == FLUID_FAILED) {
+                LOGW("Could not restore SoundFont at %d Hz: %s", sampleRate, oldSlot.loadedPath.c_str());
+                continue;
+            }
+        }
+
+        fluid_sfont_t* soundFont = fluid_synth_get_sfont_by_id(newSynth, soundFontId);
+        if (soundFont == nullptr) {
+            LOGW("SoundFont unavailable while rebuilding sample rate: %s", oldSlot.loadedPath.c_str());
+            if (known == newSoundFontIds.end()) fluid_synth_sfunload(newSynth, soundFontId, 0);
+            continue;
+        }
+
+        std::vector<PresetInfo> presets;
+        fluid_sfont_iteration_start(soundFont);
+        fluid_preset_t* preset = nullptr;
+        while ((preset = fluid_sfont_iteration_next(soundFont)) != nullptr) {
+            PresetInfo info;
+            info.bank = fluid_preset_get_banknum(preset);
+            info.program = fluid_preset_get_num(preset);
+            const char* name = fluid_preset_get_name(preset);
+            info.name = name ? name : "Unnamed preset";
+            presets.push_back(std::move(info));
+        }
+        if (presets.empty()) {
+            LOGW("SoundFont has no presets after sample-rate rebuild: %s", oldSlot.loadedPath.c_str());
+            if (known == newSoundFontIds.end()) fluid_synth_sfunload(newSynth, soundFontId, 0);
+            continue;
+        }
+
+        const int safePreset = std::clamp(oldSlot.currentPreset, 0, static_cast<int>(presets.size()) - 1);
+        const auto& selected = presets[safePreset];
+        if (fluid_synth_program_select(newSynth, slotIndex, soundFontId,
+                                       selected.bank, selected.program) != FLUID_OK) {
+            LOGW("Could not restore preset %d for slot %d", safePreset, slotIndex);
+            if (known == newSoundFontIds.end()) fluid_synth_sfunload(newSynth, soundFontId, 0);
+            continue;
+        }
+
+        newSoundFontIds[oldSlot.loadedPath] = soundFontId;
+        newSlots[slotIndex].soundFontId = soundFontId;
+        newSlots[slotIndex].loadedPath = oldSlot.loadedPath;
+        newSlots[slotIndex].presets = std::move(presets);
+        newSlots[slotIndex].currentPreset = safePreset;
+        newSlots[slotIndex].noteCount = 0;
+
+        const auto& config = slotConfigs_[slotIndex];
+        fluid_synth_set_gen(newSynth, slotIndex, GEN_FILTERFC,
+            -11000.0f + config.cutoff.load(std::memory_order_acquire) * 11000.0f);
+        fluid_synth_set_gen(newSynth, slotIndex, GEN_FILTERQ,
+            config.resonance.load(std::memory_order_acquire) * 960.0f);
+        fluid_synth_set_gen(newSynth, slotIndex, GEN_VOLENVATTACK,
+            config.attack.load(std::memory_order_acquire) * 2400.0f);
+        fluid_synth_set_gen(newSynth, slotIndex, GEN_VOLENVRELEASE,
+            config.release.load(std::memory_order_acquire) * 2400.0f);
+        fluid_synth_cc(newSynth, slotIndex, 7,
+            midi7(config.volume.load(std::memory_order_acquire) * 127.0f));
+        fluid_synth_cc(newSynth, slotIndex, 10,
+            midi7((config.pan.load(std::memory_order_acquire) + 1.0f) * 63.5f));
+        fluid_synth_cc(newSynth, slotIndex, 11,
+            midi7(config.expression.load(std::memory_order_acquire) * 127.0f));
+        fluid_synth_cc(newSynth, slotIndex, 91,
+            midi7(config.reverbSend.load(std::memory_order_acquire) * reverbAmount_.load() * 127.0f));
+        fluid_synth_cc(newSynth, slotIndex, 93,
+            midi7(config.chorusSend.load(std::memory_order_acquire) * chorusAmount_.load() * 127.0f));
+        fluid_synth_cc(newSynth, slotIndex, 64, sustainDown_.load() ? 127 : 0);
+        fluid_synth_pitch_bend(newSynth, slotIndex, bend);
+    }
+
+    fluid_synth_t* oldSynth = fluidSynth_;
+    fluid_settings_t* oldSettings = fluidSettings_;
+    fluidSynth_ = newSynth;
+    fluidSettings_ = newSettings;
+    slots_ = std::move(newSlots);
+    soundFontIds_ = std::move(newSoundFontIds);
+    synthSampleRate_ = sampleRate;
+    for (auto& slotNotes : activeNoteMap_) {
+        for (auto& noteStack : slotNotes) noteStack.clear();
+    }
+    delete_fluid_synth(oldSynth);
+    delete_fluid_settings(oldSettings);
+
+    LOGI("FluidSynth rebuilt at negotiated output rate: %d Hz", sampleRate);
+    return true;
+}
+
 bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFrames) {
     if (fluidSynth_ == nullptr) {
         lastAudioError_ += "Motor FluidSynth não foi inicializado. ";
@@ -116,14 +244,20 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
     if (actualFrames <= 0) actualFrames = tempStream->getFramesPerCallback();
     if (actualFrames <= 0) actualFrames = std::max(1, requestedBuffer);
 
+    if (actualRate != synthSampleRate_ && !rebuildSynthAtSampleRate(actualRate)) {
+        const std::string reason = "Não foi possível alinhar o FluidSynth à taxa de saída " +
+            std::to_string(actualRate) + " Hz.";
+        LOGE("%s", reason.c_str());
+        if (!lastAudioError_.empty()) lastAudioError_ += " | ";
+        lastAudioError_ += reason;
+        tempStream->close();
+        return false;
+    }
+
     sampleRate_.store(actualRate, std::memory_order_release);
     bufferFrames_.store(actualFrames, std::memory_order_release);
     exclusiveMode_.store(tempStream->getSharingMode() == oboe::SharingMode::Exclusive,
                          std::memory_order_release);
-
-    if (actualRate != 48000) {
-        LOGW("Device opened at %d Hz while FluidSynth render rate is 48000 Hz", actualRate);
-    }
 
     result = tempStream->requestStart();
     if (result != oboe::Result::OK) {
@@ -186,6 +320,7 @@ bool StageAudioEngine::loadSoundFont(int slotIndex, const std::string& filePath,
 
     std::lock_guard<std::mutex> lock(synthMutex_);
     int soundFontId = -1;
+    bool newlyLoaded = false;
     auto existing = soundFontIds_.find(filePath);
     if (existing != soundFontIds_.end()) {
         soundFontId = existing->second;
@@ -195,12 +330,16 @@ bool StageAudioEngine::loadSoundFont(int slotIndex, const std::string& filePath,
             LOGE("FluidSynth could not load SoundFont: %s", filePath.c_str());
             return false;
         }
-        soundFontIds_[filePath] = soundFontId;
+        newlyLoaded = true;
     }
+    auto rollbackNewSoundFont = [&]() {
+        if (newlyLoaded && soundFontId >= 0) fluid_synth_sfunload(fluidSynth_, soundFontId, 0);
+    };
 
     fluid_sfont_t* soundFont = fluid_synth_get_sfont_by_id(fluidSynth_, soundFontId);
     if (soundFont == nullptr) {
         LOGE("Loaded SoundFont ID %d cannot be queried", soundFontId);
+        rollbackNewSoundFont();
         return false;
     }
 
@@ -218,28 +357,29 @@ bool StageAudioEngine::loadSoundFont(int slotIndex, const std::string& filePath,
 
     if (presets.empty()) {
         LOGE("SoundFont has no readable presets: %s", filePath.c_str());
+        rollbackNewSoundFont();
+        return false;
+    }
+
+    const int safePreset = std::clamp(presetIndex, 0, static_cast<int>(presets.size()) - 1);
+    const PresetInfo& selected = presets[safePreset];
+    if (fluid_synth_program_select(fluidSynth_, slotIndex, soundFontId,
+                                   selected.bank, selected.program) != FLUID_OK) {
+        LOGE("FluidSynth preset selection failed: slot=%d preset=%d", slotIndex, safePreset);
+        rollbackNewSoundFont();
         return false;
     }
 
     const int oldSoundFontId = slots_[slotIndex].soundFontId;
     const std::string oldPath = slots_[slotIndex].loadedPath;
+    if (newlyLoaded) soundFontIds_[filePath] = soundFontId;
 
     slots_[slotIndex].soundFontId = soundFontId;
     slots_[slotIndex].loadedPath = filePath;
     slots_[slotIndex].presets = std::move(presets);
-    slots_[slotIndex].noteCount = 0;
-
-    const int safePreset = std::clamp(presetIndex, 0,
-        static_cast<int>(slots_[slotIndex].presets.size()) - 1);
-    const PresetInfo& selected = slots_[slotIndex].presets[safePreset];
-    const int selectResult = fluid_synth_program_select(
-        fluidSynth_, slotIndex, soundFontId, selected.bank, selected.program);
-    if (selectResult != FLUID_OK) {
-        LOGE("FluidSynth preset selection failed: slot=%d preset=%d", slotIndex, safePreset);
-        return false;
-    }
-
     slots_[slotIndex].currentPreset = safePreset;
+    slots_[slotIndex].noteCount = 0;
+    for (auto& noteStack : activeNoteMap_[slotIndex]) noteStack.clear();
     slotConfigs_[slotIndex].presetIndex.store(safePreset, std::memory_order_release);
     fluid_synth_all_sounds_off(fluidSynth_, slotIndex);
     applySlotGenerators(slotIndex);
@@ -292,6 +432,7 @@ bool StageAudioEngine::selectPreset(int slotIndex, int presetIndex) {
         return false;
     }
     fluid_synth_all_sounds_off(fluidSynth_, slotIndex);
+    for (auto& noteStack : activeNoteMap_[slotIndex]) noteStack.clear();
     slot.currentPreset = presetIndex;
     slot.noteCount = 0;
     slotConfigs_[slotIndex].presetIndex.store(presetIndex, std::memory_order_release);
@@ -327,36 +468,30 @@ void StageAudioEngine::noteOn(int slotIndex, int note, int velocity) {
 
     std::lock_guard<std::mutex> lock(synthMutex_);
     if (slots_[slotIndex].soundFontId < 0) return;
-    if (sustainedNotes_[slotIndex][transposed]) {
-        sustainedNotes_[slotIndex][transposed] = false;
-        fluid_synth_noteoff(fluidSynth_, slotIndex, transposed);
-    }
     if (fluid_synth_noteon(fluidSynth_, slotIndex, transposed, curvedVelocity) == FLUID_OK) {
+        activeNoteMap_[slotIndex][note].push_back(transposed);
         ++slots_[slotIndex].noteCount;
     }
 }
 
 void StageAudioEngine::noteOff(int slotIndex, int note) {
     if (slotIndex < 0 || slotIndex >= kNumSlots || fluidSynth_ == nullptr) return;
-    const int transposed = std::clamp(
-        note + slotConfigs_[slotIndex].transposeSemitones.load(std::memory_order_acquire), 0, 127);
-
+    if (note < 0 || note > 127) return;
     std::lock_guard<std::mutex> lock(synthMutex_);
-    if (sustainDown_.load(std::memory_order_acquire)) {
-        sustainedNotes_[slotIndex][transposed] = true;
-        return;
-    }
-    if (slots_[slotIndex].soundFontId >= 0) {
-        fluid_synth_noteoff(fluidSynth_, slotIndex, transposed);
-        slots_[slotIndex].noteCount = std::max(0, slots_[slotIndex].noteCount - 1);
-    }
+    auto& noteStack = activeNoteMap_[slotIndex][note];
+    if (noteStack.empty() || slots_[slotIndex].soundFontId < 0) return;
+    const int transposed = noteStack.back();
+    noteStack.pop_back();
+    // Always send Note Off. FluidSynth itself holds the release while CC64 is down.
+    fluid_synth_noteoff(fluidSynth_, slotIndex, transposed);
+    slots_[slotIndex].noteCount = std::max(0, slots_[slotIndex].noteCount - 1);
 }
 
 void StageAudioEngine::allNotesOff() {
     sustainDown_.store(false, std::memory_order_release);
     std::lock_guard<std::mutex> lock(synthMutex_);
     for (int s = 0; s < kNumSlots; ++s) {
-        sustainedNotes_[s].fill(false);
+        for (auto& noteStack : activeNoteMap_[s]) noteStack.clear();
         slots_[s].noteCount = 0;
         if (fluidSynth_ != nullptr) {
             fluid_synth_all_sounds_off(fluidSynth_, s);
@@ -371,9 +506,6 @@ void StageAudioEngine::setSustain(bool down) {
     std::lock_guard<std::mutex> lock(synthMutex_);
     for (int s = 0; s < kNumSlots; ++s) {
         fluid_synth_cc(fluidSynth_, s, 64, down ? 127 : 0);
-        if (!down) {
-            sustainedNotes_[s].fill(false);
-        }
     }
 }
 
@@ -467,8 +599,9 @@ void StageAudioEngine::applySlotGenerators(int slotIndex) {
     // and volume-envelope times in timecents.
     fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_FILTERFC, -11000.0f + cutoff * 11000.0f);
     fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_FILTERQ, resonance * 960.0f);
-    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVATTACK, attack * 12000.0f);
-    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVRELEASE, release * 12000.0f);
+    // Keep the envelope range practical for a live instrument: 2400 timecents ~= 4 seconds.
+    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVATTACK, attack * 2400.0f);
+    fluid_synth_set_gen(fluidSynth_, slotIndex, GEN_VOLENVRELEASE, release * 2400.0f);
     fluid_synth_cc(fluidSynth_, slotIndex, 91,
         midi7(config.reverbSend.load(std::memory_order_acquire) * reverbAmount_.load() * 127.0f));
     fluid_synth_cc(fluidSynth_, slotIndex, 93,

@@ -103,6 +103,9 @@ class MainActivity : ComponentActivity() {
                 if (!MidiLearnState.capture(channel, cc)) {
                     MidiControllerManager.handleIncomingCc(this, channel, cc, value, midiFallbackPlayer)
                 }
+            },
+            onPitchBend = { _, normalized ->
+                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetPitchBend(normalized) }
             }
         )
     }
