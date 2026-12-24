@@ -205,6 +205,7 @@ class PianoAudioPlayer(
     }
 
     fun allNotesOff() {
+        sustainEnabled = false
         voices.clear()
     }
 

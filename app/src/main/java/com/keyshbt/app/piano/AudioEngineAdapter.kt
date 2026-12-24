@@ -53,8 +53,9 @@ object AudioEngineAdapter {
     fun isRunning(): Boolean =
         nativeReady && runCatching { engine.nativeIsRunning() }.getOrDefault(false)
 
-    fun stopEngine() {
+    fun stopEngine(fallback: PianoAudioPlayer? = null) {
         runCatching { engine.nativeAllNotesOff() }
+        fallback?.allNotesOff()
         runCatching { engine.nativeStopEngine() }
         nativeReady = false
         // The native FluidSynth instance loses its slot state when the stream is restarted.
@@ -240,7 +241,7 @@ object AudioEngineAdapter {
     }
 
     fun setMasterVolume(volume: Float, fallback: PianoAudioPlayer) {
-        val clamped = volume.coerceIn(0f, 1f)
+        val clamped = volume.coerceIn(0f, 1.25f)
         fallback.masterGain = clamped
         if (nativeReady) {
             runCatching { engine.nativeSetMasterVolume(clamped) }

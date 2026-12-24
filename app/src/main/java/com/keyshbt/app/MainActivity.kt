@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
-        AudioEngineAdapter.stopEngine()
+        AudioEngineAdapter.stopEngine(midiFallbackPlayer)
         midiFallbackPlayer.release()
         super.onDestroy()
     }
