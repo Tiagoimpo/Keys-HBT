@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -70,6 +71,7 @@ fun SoundLibraryModule(
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
+    BackHandler(enabled = true) { onDoubleTapClose() }
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val scope = rememberCoroutineScope()
 
@@ -212,21 +214,30 @@ fun SoundLibraryModule(
                         text = "BIBLIOTECA DE TIMBRES",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { showStore = !showStore }) {
-                            Text(if (showStore) "FECHAR LOJA" else "ABRIR LOJA")
-                        }
-                        Button(
-                            onClick = { importLauncher.launch(arrayOf("application/octet-stream", "audio/x-soundfont", "*/*")) },
-                            enabled = !isImporting && downloadingId == null,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                        ) {
-                            Text(if (isImporting) "Importando..." else "+ IMPORTAR SF2")
-                        }
+                    OutlinedButton(
+                        onClick = onDoubleTapClose,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)
+                    ) { Text("← VOLTAR", maxLines = 1) }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { showStore = !showStore },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)
+                    ) { Text(if (showStore) "FECHAR LOJA" else "ABRIR LOJA", maxLines = 1) }
+                    Button(
+                        onClick = { importLauncher.launch(arrayOf("application/octet-stream", "audio/x-soundfont", "*/*")) },
+                        enabled = !isImporting && downloadingId == null,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)
+                    ) {
+                        Text(if (isImporting) "IMPORTANDO..." else "+ IMPORTAR SF2", maxLines = 1)
                     }
-                    OutlinedButton(onClick = onDoubleTapClose) { Text("← Voltar", maxLines = 1) }
                 }
                 if (!isLandscape) {
                     Text("DESTINO: PART ${targetSlot + 1}  •  TOQUE DUAS VEZES PARA CARREGAR", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
@@ -245,6 +256,13 @@ fun SoundLibraryModule(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    activeItem?.let { selected ->
+                        OutlinedButton(
+                            onClick = { activateItem(selected, confirmSelection = true) },
+                            enabled = loadingSoundId == null,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) { Text("APLICAR NO FADER ${targetSlot + 1}", maxLines = 1) }
+                    }
                     TextButton(onClick = { showLicenses = true }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                         Text("LICENÇAS E CRÉDITOS")
                     }
