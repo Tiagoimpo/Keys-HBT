@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val resumeCounter = androidx.compose.runtime.mutableIntStateOf(0)
-    private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, java.util.concurrent.ConcurrentLinkedDeque<Int>>()
     private val midiFallbackPlayer = PianoAudioPlayer()
 
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
@@ -51,9 +51,10 @@ class MainActivity : ComponentActivity() {
         MidiHardwareBridge.connect(
             context = this,
             preferredId = preferredId,
-            onNoteOn = { note, velocity ->
+            onNoteOn = { channel, note, velocity ->
                 val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
-                midiNoteSlots[note] = slot
+                val noteKey = (channel.coerceIn(0, 15) shl 7) or note.coerceIn(0, 127)
+                midiNoteSlots.computeIfAbsent(noteKey) { java.util.concurrent.ConcurrentLinkedDeque<Int>() }.addLast(slot)
                 val engineRunning = AudioEngineAdapter.isRunning()
                 val presetCount = AudioEngineAdapter.getPresetCount(slot)
                 onStatus(
@@ -65,8 +66,11 @@ class MainActivity : ComponentActivity() {
                 )
                 AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
             },
-            onNoteOff = { note ->
-                val slot = midiNoteSlots.remove(note) ?: MidiHardwareBridge.activeSlotIndex
+            onNoteOff = { channel, note ->
+                val noteKey = (channel.coerceIn(0, 15) shl 7) or note.coerceIn(0, 127)
+                val owners = midiNoteSlots[noteKey]
+                val slot = owners?.pollFirst() ?: MidiHardwareBridge.activeSlotIndex
+                if (owners != null && owners.isEmpty()) midiNoteSlots.remove(noteKey, owners)
                 AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
             },
             onSustain = { down ->

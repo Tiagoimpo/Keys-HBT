@@ -4,6 +4,7 @@ import android.content.Context
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.settings.audio_midi.MidiMappingStore
+import java.util.concurrent.ConcurrentHashMap
 
 data class MidiCcBinding(
     val cc: Int = 0,
@@ -11,6 +12,8 @@ data class MidiCcBinding(
 )
 
 object MidiControllerManager {
+    private val gateStates = ConcurrentHashMap<String, Boolean>()
+
     fun load(context: Context) {
         MidiMappingStore.loadRules(context)
     }
@@ -24,6 +27,11 @@ object MidiControllerManager {
         } ?: return
 
         val activeSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
+        if (rule.targetKey == "slot_next" || rule.targetKey == "slot_prev" || rule.targetKey == "panic") {
+            val pressed = value >= 64
+            val wasPressed = gateStates.put(rule.targetKey, pressed) ?: false
+            if (!pressed || wasPressed) return
+        }
         when {
             rule.targetKey.startsWith("fader_") -> {
                 val slot = rule.targetKey.substringAfter("fader_").toIntOrNull() ?: return

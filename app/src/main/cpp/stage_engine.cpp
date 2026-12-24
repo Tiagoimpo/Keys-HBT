@@ -18,7 +18,8 @@ inline int midi7(float value) {
 }
 
 StageAudioEngine::StageAudioEngine()
-    : renderScratch_(kRenderChunkFrames * 2, 0.0f) {
+    : renderScratch_(kRenderChunkFrames * 2, 0.0f),
+      outputScratch_(kRenderChunkFrames * 2, 0.0f) {
     fluidSettings_ = new_fluid_settings();
     if (fluidSettings_ == nullptr) {
         LOGE("FluidSynth settings allocation failed");
@@ -85,8 +86,11 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
     builder.setFormat(oboe::AudioFormat::Float);
     builder.setUsage(oboe::Usage::Media);
     builder.setContentType(oboe::ContentType::Music);
-    // Do not force a device ID, sample rate, channel count, or frames per callback.
-    // The Android audio policy chooses a valid route/configuration for this device.
+    const int requestedDeviceId = preferredDeviceId_.load(std::memory_order_acquire);
+    if (requestedDeviceId >= 0) {
+        builder.setDeviceId(requestedDeviceId);
+    }
+    // Let Android negotiate sample rate, channel count and callback burst size.
     builder.setCallback(this);
 
     std::shared_ptr<oboe::AudioStream> tempStream;
@@ -101,10 +105,16 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
         return false;
     }
 
+    // Apply the user's requested stream buffer after the device has negotiated
+    // its burst size. Oboe may clamp this to a supported value.
+    const int requestedBuffer = std::clamp(preferredBufferFrames, 32, 2048);
+    (void) tempStream->setBufferSizeInFrames(requestedBuffer);
+
     int actualRate = tempStream->getSampleRate();
     if (actualRate <= 0) actualRate = 48000;
-    int actualFrames = tempStream->getFramesPerCallback();
-    if (actualFrames <= 0) actualFrames = std::max(1, preferredBufferFrames);
+    int actualFrames = tempStream->getBufferSizeInFrames();
+    if (actualFrames <= 0) actualFrames = tempStream->getFramesPerCallback();
+    if (actualFrames <= 0) actualFrames = std::max(1, requestedBuffer);
 
     sampleRate_.store(actualRate, std::memory_order_release);
     bufferFrames_.store(actualFrames, std::memory_order_release);
@@ -587,12 +597,25 @@ void StageAudioEngine::applyMasterDsp(float* stereoBuf, int numFrames) {
 }
 
 oboe::DataCallbackResult StageAudioEngine::onAudioReady(
-    oboe::AudioStream* /*audioStream*/, void* audioData, int32_t numFrames) {
+    oboe::AudioStream* audioStream, void* audioData, int32_t numFrames) {
     const auto start = std::chrono::steady_clock::now();
-    float* output = static_cast<float*>(audioData);
-    if (output == nullptr || numFrames <= 0) return oboe::DataCallbackResult::Continue;
+    if (audioStream == nullptr || audioData == nullptr || numFrames <= 0) {
+        return oboe::DataCallbackResult::Continue;
+    }
 
-    std::fill(output, output + static_cast<size_t>(numFrames) * 2, 0.0f);
+    const int channelCount = audioStream->getChannelCount();
+    const oboe::AudioFormat format = audioStream->getFormat();
+    if (channelCount <= 0 ||
+        (format != oboe::AudioFormat::Float && format != oboe::AudioFormat::I16)) {
+        return oboe::DataCallbackResult::Stop;
+    }
+
+    const size_t outputSamples = static_cast<size_t>(numFrames) * channelCount;
+    if (format == oboe::AudioFormat::Float) {
+        std::fill(static_cast<float*>(audioData), static_cast<float*>(audioData) + outputSamples, 0.0f);
+    } else {
+        std::fill(static_cast<int16_t*>(audioData), static_cast<int16_t*>(audioData) + outputSamples, 0);
+    }
     if (fluidSynth_ == nullptr || !synthMutex_.try_lock()) {
         return oboe::DataCallbackResult::Continue;
     }
@@ -610,16 +633,47 @@ oboe::DataCallbackResult StageAudioEngine::onAudioReady(
             renderOk = false;
             break;
         }
+
         for (int i = 0; i < frames; ++i) {
-            output[(offset + i) * 2] = renderScratch_[i];
-            output[(offset + i) * 2 + 1] = renderScratch_[kRenderChunkFrames + i];
+            outputScratch_[i * 2] = renderScratch_[i];
+            outputScratch_[i * 2 + 1] = renderScratch_[kRenderChunkFrames + i];
+        }
+        applyMasterDsp(outputScratch_.data(), frames);
+
+        for (int i = 0; i < frames; ++i) {
+            const float left = outputScratch_[i * 2];
+            const float right = outputScratch_[i * 2 + 1];
+            if (format == oboe::AudioFormat::Float) {
+                auto* out = static_cast<float*>(audioData) + static_cast<size_t>(offset + i) * channelCount;
+                if (channelCount == 1) {
+                    out[0] = 0.5f * (left + right);
+                } else {
+                    out[0] = left;
+                    out[1] = right;
+                    for (int ch = 2; ch < channelCount; ++ch) out[ch] = 0.0f;
+                }
+            } else {
+                auto* out = static_cast<int16_t*>(audioData) + static_cast<size_t>(offset + i) * channelCount;
+                if (channelCount == 1) {
+                    out[0] = static_cast<int16_t>(std::clamp(0.5f * (left + right), -1.0f, 1.0f) * 32767.0f);
+                } else {
+                    out[0] = static_cast<int16_t>(std::clamp(left, -1.0f, 1.0f) * 32767.0f);
+                    out[1] = static_cast<int16_t>(std::clamp(right, -1.0f, 1.0f) * 32767.0f);
+                    for (int ch = 2; ch < channelCount; ++ch) out[ch] = 0;
+                }
+            }
         }
         offset += frames;
     }
     synthMutex_.unlock();
 
-    if (renderOk) applyMasterDsp(output, numFrames);
-    else std::fill(output, output + static_cast<size_t>(numFrames) * 2, 0.0f);
+    if (!renderOk) {
+        if (format == oboe::AudioFormat::Float) {
+            std::fill(static_cast<float*>(audioData), static_cast<float*>(audioData) + outputSamples, 0.0f);
+        } else {
+            std::fill(static_cast<int16_t*>(audioData), static_cast<int16_t*>(audioData) + outputSamples, 0);
+        }
+    }
 
     const auto end = std::chrono::steady_clock::now();
     const double elapsedUs = std::chrono::duration<double, std::micro>(end - start).count();

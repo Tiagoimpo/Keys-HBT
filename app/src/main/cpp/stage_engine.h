@@ -144,6 +144,7 @@ private:
 
     static constexpr int kRenderChunkFrames = 4096;
     std::vector<float> renderScratch_;
+    std::vector<float> outputScratch_;
     float masterLpL_ = 0.0f;
     float masterLpR_ = 0.0f;
     float masterHpL_ = 0.0f;

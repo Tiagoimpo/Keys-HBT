@@ -49,8 +49,8 @@ object MidiHardwareBridge {
     fun connect(
         context: Context,
         preferredId: String? = null,
-        onNoteOn: (note: Int, velocity: Float) -> Unit,
-        onNoteOff: (note: Int) -> Unit,
+        onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
+        onNoteOff: (channel: Int, note: Int) -> Unit,
         onSustain: ((Boolean) -> Unit)? = null,
         onStatus: ((String) -> Unit)? = null,
         onControlChange: ((channel: Int, cc: Int, value: Int) -> Unit)? = null
@@ -158,9 +158,9 @@ object MidiHardwareBridge {
                         when (command) {
                             0x90 -> if (d2 > 0) {
                                 val velocity = (d2 / 127f).coerceIn(0.01f, 1f)
-                                onNoteOn(d1, velocity)
-                            } else onNoteOff(d1)
-                            0x80 -> onNoteOff(d1)
+                                onNoteOn(channel, d1, velocity)
+                            } else onNoteOff(channel, d1)
+                            0x80 -> onNoteOff(channel, d1)
                             0xB0 -> {
                                 if (d1 == 64) {
                                     val down = d2 >= 64

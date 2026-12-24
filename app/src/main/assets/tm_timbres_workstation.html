@@ -411,7 +411,31 @@ function octave(d){oct=Math.max(-3,Math.min(3,oct+d));buildKeys()}
 function toggleSustain(){sustain=!sustain;call('setSustain',sustain);document.getElementById('sustain').textContent='SUSTAIN '+(sustain?'ON':'OFF');document.getElementById('sustain').classList.toggle('active',sustain)}
 function panic(){call('allNotesOff')}
 function buildKeys(){let root=document.getElementById('keyboard');root.innerHTML='';let base=48+oct*12,wh=[0,2,4,5,7,9,11],bl=[1,3,6,8,10];for(let o=0;o<2;o++)wh.forEach(n=>{let e=document.createElement('div');e.className='white';let note=base+o*12+n;bind(e,note);root.appendChild(e)});[1,3,6,8,10,13,15,18,20,22].forEach((idx,j)=>{let e=document.createElement('div');e.className='black';e.style.left=((idx+.5)/14*100)+'%';bind(e,base+Math.floor(j/5)*12+bl[j%5]);root.appendChild(e)})}
-function bind(e,n){e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('aria-label','Nota MIDI '+n+'. Toque duas vezes ou pressione Enter para tocar.');let down=x=>{x.preventDefault();e.classList.add('down');call('noteOn',selected,n,100)},up=x=>{x.preventDefault();e.classList.remove('down');if(!sustain)call('noteOff',selected,n)};e.onpointerdown=down;e.onkeydown=x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();down(x)}};e.onkeyup=x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();up(x)}};['pointerup','pointercancel','pointerleave'].forEach(k=>e.addEventListener(k,up))}
+function bind(e,n){
+ let held=false,heldSlot=-1;
+ e.setAttribute('role','button');e.setAttribute('tabindex','0');
+ e.setAttribute('aria-label','Nota MIDI '+n+'. Toque ou pressione Enter para tocar.');
+ const down=x=>{
+  if(held||x.repeat)return;
+  x.preventDefault();held=true;heldSlot=selected;
+  if(x.pointerId!==undefined&&e.setPointerCapture){try{e.setPointerCapture(x.pointerId)}catch(err){}}
+  e.classList.add('down');call('noteOn',heldSlot,n,100);
+ };
+ const up=x=>{
+  if(!held)return;
+  if(x&&x.preventDefault)x.preventDefault();
+  held=false;e.classList.remove('down');
+  // Note Off precisa chegar ao FluidSynth mesmo com sustain ligado.
+  // O próprio motor segura a nota até receber Sustain Off.
+  call('noteOff',heldSlot,n);heldSlot=-1;
+ };
+ e.addEventListener('pointerdown',down);
+ e.addEventListener('pointerup',up);
+ e.addEventListener('pointercancel',up);
+ e.addEventListener('lostpointercapture',up);
+ e.addEventListener('keydown',x=>{if(x.key==='Enter'||x.key===' '){if(!x.repeat)down(x)}});
+ e.addEventListener('keyup',x=>{if(x.key==='Enter'||x.key===' ')up(x)});
+}
 function updateSoundFinder(){let input=document.getElementById("soundFinder"),box=document.getElementById("finderResults");if(!input||!box)return;let q=input.value.trim().toLocaleLowerCase("pt-BR");box.innerHTML="";if(!q){box.classList.remove("open");return}let matches=partNames.map((name,i)=>({name,i})).filter(x=>("part "+String(x.i+1).padStart(2,"0")+" "+x.name).toLocaleLowerCase("pt-BR").includes(q));if(!matches.length){let empty=document.createElement("div");empty.textContent="Nenhum timbre/parte encontrado nos 8 canais.";empty.style.cssText="padding:10px;color:#aaa;font-size:11px";box.appendChild(empty)}else matches.forEach(x=>{let b=document.createElement("button");b.type="button";b.textContent="PART "+String(x.i+1).padStart(2,"0")+" · "+x.name;b.onclick=()=>{select(x.i);box.classList.remove("open");input.value="";showStageSection("timbres");call("openSoundLibraryForSlot",x.i)};box.appendChild(b)});box.classList.add("open")}
 const finder=document.getElementById("soundFinder");finder.addEventListener("input",updateSoundFinder);finder.addEventListener("keydown",e=>{if(e.key==="Enter"){let first=document.querySelector("#finderResults button");if(first)first.click()}if(e.key==="Escape"){document.getElementById("finderResults").classList.remove("open")}});document.addEventListener("click",e=>{if(!e.target.closest(".sound-finder"))document.getElementById("finderResults").classList.remove("open")});
 document.querySelectorAll('input[type=range]').forEach((el,i)=>{if(!el.hasAttribute('aria-label')){let label=el.closest('.module')?.querySelector('.module-head b')?.textContent||'Controle';el.setAttribute('aria-label',label+' controle '+(i+1));}});try{let savedPart=Number(B().getActiveSlot());if(savedPart>=0&&savedPart<8)selected=savedPart}catch(e){}applyTheme(theme);build();mountRotaryControls();initMasterTouch();buildKeys();refreshSlotDisplays();select(selected);showStageSection("fader");forceFaderLayout();requestAnimationFrame(()=>requestAnimationFrame(forceFaderLayout));applyAllSlotParams();readTelemetry();setInterval(()=>{readTelemetry();refreshSlotDisplays()},2000);
