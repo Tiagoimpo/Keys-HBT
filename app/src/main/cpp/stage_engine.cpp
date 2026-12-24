@@ -204,9 +204,7 @@ bool StageAudioEngine::rebuildSynthAtSampleRate(int sampleRate) {
     slots_ = std::move(newSlots);
     soundFontIds_ = std::move(newSoundFontIds);
     synthSampleRate_ = sampleRate;
-    for (auto& slotNotes : activeNoteMap_) {
-        for (auto& noteStack : slotNotes) noteStack.clear();
-    }
+    for (auto& slotCounts : activeNoteCounts_) slotCounts.fill(0);
     LOGI("FluidSynth rebuilt at negotiated output rate: %d Hz", sampleRate);
     return true;
 }
@@ -408,7 +406,7 @@ bool StageAudioEngine::loadSoundFont(int slotIndex, const std::string& filePath,
     slots_[slotIndex].presets = std::move(presets);
     slots_[slotIndex].currentPreset = safePreset;
     slots_[slotIndex].noteCount = 0;
-    for (auto& noteStack : activeNoteMap_[slotIndex]) noteStack.clear();
+    activeNoteCounts_[slotIndex].fill(0);
     slotConfigs_[slotIndex].presetIndex.store(safePreset, std::memory_order_release);
     fluid_synth_all_sounds_off(fluidSynth_, slotIndex);
     applySlotGenerators(slotIndex);
@@ -538,8 +536,11 @@ void StageAudioEngine::noteOnLocked(int slotIndex, int note, int velocity) {
         note + config.transposeSemitones.load(std::memory_order_acquire), 0, 127);
     const int curvedVelocity = applyVelocityCurve(
         velocity, config.velocityCurve.load(std::memory_order_acquire));
+    auto& activeCount = activeNoteCounts_[slotIndex][note];
+    if (activeCount >= 16) return;
     if (fluid_synth_noteon(fluidSynth_, slotIndex, transposed, curvedVelocity) == FLUID_OK) {
-        activeNoteMap_[slotIndex][note].push_back(transposed);
+        activeNoteMap_[slotIndex][note][activeCount] = transposed;
+        ++activeCount;
         ++slots_[slotIndex].noteCount;
     }
 }
@@ -547,10 +548,10 @@ void StageAudioEngine::noteOnLocked(int slotIndex, int note, int velocity) {
 void StageAudioEngine::noteOffLocked(int slotIndex, int note) {
     if (slotIndex < 0 || slotIndex >= kNumSlots || note < 0 || note > 127 ||
         fluidSynth_ == nullptr) return;
-    auto& noteStack = activeNoteMap_[slotIndex][note];
-    if (noteStack.empty() || slots_[slotIndex].soundFontId < 0) return;
-    const int transposed = noteStack.back();
-    noteStack.pop_back();
+    auto& activeCount = activeNoteCounts_[slotIndex][note];
+    if (activeCount == 0 || slots_[slotIndex].soundFontId < 0) return;
+    --activeCount;
+    const int transposed = activeNoteMap_[slotIndex][note][activeCount];
     fluid_synth_noteoff(fluidSynth_, slotIndex, transposed);
     slots_[slotIndex].noteCount = std::max(0, slots_[slotIndex].noteCount - 1);
 }
@@ -558,7 +559,7 @@ void StageAudioEngine::noteOffLocked(int slotIndex, int note) {
 void StageAudioEngine::allNotesOffLocked() {
     sustainDown_.store(false, std::memory_order_release);
     for (int s = 0; s < kNumSlots; ++s) {
-        for (auto& noteStack : activeNoteMap_[s]) noteStack.clear();
+        activeNoteCounts_[s].fill(0);
         slots_[s].noteCount = 0;
         if (fluidSynth_ != nullptr) {
             fluid_synth_all_sounds_off(fluidSynth_, s);

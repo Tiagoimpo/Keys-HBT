@@ -159,7 +159,9 @@ private:
     std::atomic<uint32_t> fxVersion_{1};
     uint32_t appliedFxVersion_ = 0;
     std::unordered_map<std::string, int> soundFontIds_;
-    std::array<std::array<std::vector<int>, 128>, kNumSlots> activeNoteMap_{};
+    // Fixed-capacity note ownership avoids heap allocation in the real-time audio callback.
+    std::array<std::array<std::array<int, 16>, 128>, kNumSlots> activeNoteMap_{};
+    std::array<std::array<uint8_t, 128>, kNumSlots> activeNoteCounts_{};
 
     std::atomic<bool> streamRunning_{false};
     std::atomic<bool> exclusiveMode_{false};
