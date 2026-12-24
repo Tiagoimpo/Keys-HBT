@@ -24,9 +24,14 @@ class PianoAudioPlayer(
     )
 
     private val voices = ConcurrentHashMap<Int, Voice>()
+    private val slotVolumes = ConcurrentHashMap<Int, Float>()
+    private val slotExpressions = ConcurrentHashMap<Int, Float>()
+    private val slotEnabled = ConcurrentHashMap<Int, Boolean>()
+    private val slotSolo = ConcurrentHashMap<Int, Boolean>()
     private val running = AtomicBoolean(false)
     @Volatile var masterGain: Float = 0.8f
     @Volatile var brightness: Float = 0.5f
+    @Volatile var pitchBendNormalized: Float = 0f
     @Volatile var timbrePreset: String = "Piano"
 
     @Volatile
@@ -95,9 +100,10 @@ class PianoAudioPlayer(
         thread = Thread({
             val buf = ShortArray(256)
             val twoPi = 2.0 * PI
-            val toRemove = ArrayList<Int>()
             while (running.get()) {
                 val active = voices.entries.toList()
+                val anySolo = (0..7).any { slotSolo[it] == true }
+                val bendRatio = 2.0.pow((pitchBendNormalized * 2.0) / 12.0)
                 if (active.isEmpty()) {
                     buf.fill(0)
                     if (audioTrack.write(buf, 0, buf.size) < 0) break
@@ -110,15 +116,17 @@ class PianoAudioPlayer(
 
                 for (i in buf.indices) {
                     var mix = 0.0
-                    toRemove.clear()
                     for (entry in active) {
                         val current = voices[entry.key] ?: continue
+                        val partEnabled = slotEnabled[current.slotIndex] != false
+                        val partSolo = slotSolo[current.slotIndex] == true
+                        if (!partEnabled || (anySolo && !partSolo)) continue
                         if (!current.releasing) {
                             current.env = (current.env + 0.02).coerceAtMost(1.0)
                         } else {
                             current.env = (current.env - 0.018).coerceAtLeast(0.0)
                             if (current.env <= 0.001) {
-                                toRemove.add(entry.key)
+                                voices.remove(entry.key, current)
                                 continue
                             }
                         }
@@ -129,11 +137,12 @@ class PianoAudioPlayer(
                             isPad -> sin(p) * 0.55 + sin(p * 1.005) * 0.35 + sin(p * 0.5) * 0.2
                             else -> sin(p) * 0.65 + sin(p * 2.0) * (0.25 * brightness) + sin(p * 3.0) * (0.10 * brightness)
                         }
-                        mix += sample * current.env * current.velocity
-                        current.phase += twoPi * current.freq / sampleRate
+                        val partVolume = slotVolumes[current.slotIndex] ?: 1f
+                        val expression = slotExpressions[current.slotIndex] ?: 1f
+                        mix += sample * current.env * current.velocity * partVolume * expression
+                        current.phase += twoPi * current.freq * bendRatio / sampleRate
                         if (current.phase >= twoPi * 64.0) current.phase -= twoPi * 64.0
                     }
-                    toRemove.forEach { voices.remove(it) }
                     val scaled = (mix * masterGain * 0.45 * Short.MAX_VALUE).toInt()
                         .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                     buf[i] = scaled.toShort()
@@ -173,6 +182,26 @@ class PianoAudioPlayer(
         voices[voiceKey(slotIndex, midiNote)]?.let { voice ->
             if (sustainEnabled) voice.pendingRelease = true else voice.releasing = true
         }
+    }
+
+    fun setSlotVolume(slotIndex: Int, volume: Float) {
+        if (slotIndex in 0..7) slotVolumes[slotIndex] = volume.coerceIn(0f, 1.25f)
+    }
+
+    fun setSlotExpression(slotIndex: Int, expression: Float) {
+        if (slotIndex in 0..7) slotExpressions[slotIndex] = expression.coerceIn(0f, 1f)
+    }
+
+    fun setSlotEnabled(slotIndex: Int, enabled: Boolean) {
+        if (slotIndex in 0..7) slotEnabled[slotIndex] = enabled
+    }
+
+    fun setSlotSolo(slotIndex: Int, solo: Boolean) {
+        if (slotIndex in 0..7) slotSolo[slotIndex] = solo
+    }
+
+    fun setPitchBend(normalized: Float) {
+        pitchBendNormalized = normalized.coerceIn(-1f, 1f)
     }
 
     fun allNotesOff() {

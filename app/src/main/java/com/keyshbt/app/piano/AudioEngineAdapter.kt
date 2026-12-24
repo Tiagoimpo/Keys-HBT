@@ -175,19 +175,22 @@ object AudioEngineAdapter {
         }
     }
 
-    fun setPitchBend(normValue: Float) {
+    fun setPitchBend(normValue: Float, fallback: PianoAudioPlayer? = null) {
+        fallback?.setPitchBend(normValue)
         if (nativeReady) {
             runCatching { engine.nativeSetPitchBend(normValue.coerceIn(-1f, 1f)) }
         }
     }
 
-    fun setSlotEnabled(slotIndex: Int, enabled: Boolean) {
+    fun setSlotEnabled(slotIndex: Int, enabled: Boolean, fallback: PianoAudioPlayer? = null) {
+        fallback?.setSlotEnabled(slotIndex, enabled)
         if (nativeReady) {
             runCatching { engine.nativeSetSlotEnabled(slotIndex, enabled) }
         }
     }
 
-    fun setSlotSolo(slotIndex: Int, solo: Boolean) {
+    fun setSlotSolo(slotIndex: Int, solo: Boolean, fallback: PianoAudioPlayer? = null) {
+        fallback?.setSlotSolo(slotIndex, solo)
         if (nativeReady) {
             runCatching { engine.nativeSetSlotSolo(slotIndex, solo) }
         }
@@ -200,7 +203,7 @@ object AudioEngineAdapter {
         isActiveSlot: Boolean
     ) {
         val clamped = volume.coerceIn(0f, 1f)
-        fallback.masterGain = fallback.masterGain.coerceIn(0f, 1.25f)
+        fallback.setSlotVolume(slotIndex, clamped)
         if (nativeReady) {
             runCatching { engine.nativeSetSlotVolume(slotIndex, clamped) }
         }

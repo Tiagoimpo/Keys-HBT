@@ -76,30 +76,30 @@ object MidiControllerManager {
         when {
             rule.targetKey.startsWith("fader_") -> {
                 val slot = rule.targetKey.substringAfter("fader_").toIntOrNull() ?: return
-                if (slot in 0..7) NativeAudioEngine.safeCall {
-                    NativeAudioEngine.nativeSetSlotVolume(slot, normalized)
-                }
+                if (slot in 0..7) AudioEngineAdapter.setSlotVolume(slot, normalized, fallback, slot == activeSlot)
             }
             rule.targetKey.startsWith("knob_") && rule.targetKey.endsWith("_toggle") -> {
                 NativeAudioEngine.safeCall {
                     NativeAudioEngine.nativeSetSlotEnabled(activeSlot, value >= 64)
                 }
             }
-            rule.targetKey == "knob_0" -> setPartParam(activeSlot, 0, 0.05f + normalized * 0.95f)
-            rule.targetKey == "knob_1" -> setPartParam(activeSlot, 1, normalized)
-            rule.targetKey == "knob_2" -> setPartParam(activeSlot, 2, normalized)
-            rule.targetKey == "knob_3" -> setPartParam(activeSlot, 3, normalized)
-            rule.targetKey == "knob_4" -> setPartParam(activeSlot, 4, normalized)
-            rule.targetKey == "knob_5" -> setPartParam(activeSlot, 5, normalized)
-            rule.targetKey == "knob_6" -> setPartParam(activeSlot, 6, normalized * 2f - 1f)
-            rule.targetKey == "knob_7" -> setPartParam(activeSlot, 7, normalized)
+            rule.targetKey == "knob_0" -> setPartParam(activeSlot, 0, 0.05f + normalized * 0.95f, fallback)
+            rule.targetKey == "knob_1" -> setPartParam(activeSlot, 1, normalized, fallback)
+            rule.targetKey == "knob_2" -> setPartParam(activeSlot, 2, normalized, fallback)
+            rule.targetKey == "knob_3" -> setPartParam(activeSlot, 3, normalized, fallback)
+            rule.targetKey == "knob_4" -> setPartParam(activeSlot, 4, normalized, fallback)
+            rule.targetKey == "knob_5" -> setPartParam(activeSlot, 5, normalized, fallback)
+            rule.targetKey == "knob_6" -> setPartParam(activeSlot, 6, normalized * 2f - 1f, fallback)
+            rule.targetKey == "knob_7" -> setPartParam(activeSlot, 7, normalized, fallback)
             rule.targetKey == "slot_next" -> MidiHardwareBridge.setActiveSlot(context, (activeSlot + 1) % 8)
             rule.targetKey == "slot_prev" -> MidiHardwareBridge.setActiveSlot(context, (activeSlot + 7) % 8)
             rule.targetKey == "panic" -> AudioEngineAdapter.allNotesOff(fallback)
         }
     }
 
-    private fun setPartParam(slot: Int, parameter: Int, value: Float) {
+    private fun setPartParam(slot: Int, parameter: Int, value: Float, fallback: PianoAudioPlayer) {
+        if (parameter == 0) fallback.brightness = value.coerceIn(0f, 1f)
+        if (parameter == 7) fallback.setSlotExpression(slot, value)
         NativeAudioEngine.safeCall {
             NativeAudioEngine.nativeSetSlotParam(slot, parameter, value)
         }

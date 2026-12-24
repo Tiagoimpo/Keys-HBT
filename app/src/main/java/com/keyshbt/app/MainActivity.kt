@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 }
             },
             onPitchBend = { _, normalized ->
-                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetPitchBend(normalized) }
+                AudioEngineAdapter.setPitchBend(normalized, midiFallbackPlayer)
             }
         )
     }
