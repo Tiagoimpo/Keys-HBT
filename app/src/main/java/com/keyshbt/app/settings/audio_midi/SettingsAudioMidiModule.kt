@@ -1,5 +1,7 @@
 package com.keyshbt.app.settings.audio_midi
 
+import com.keyshbt.app.midi.MidiControllerManager
+
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
@@ -271,6 +273,7 @@ fun SettingsAudioMidiModule(
                                     MidiLearnState.begin(target.key) { newRule ->
                                         MidiMappingStore.saveRule(ctx, newRule)
                                         rules = MidiMappingStore.loadRules(ctx)
+                                        MidiControllerManager.load(ctx)
                                         learningTarget = null
                                     }
                                 }
@@ -282,6 +285,7 @@ fun SettingsAudioMidiModule(
                                 onClick = {
                                     MidiMappingStore.removeRule(ctx, target.key)
                                     rules = MidiMappingStore.loadRules(ctx)
+                                    MidiControllerManager.load(ctx)
                                 }
                             ) { Text("Limpar") }
                         }

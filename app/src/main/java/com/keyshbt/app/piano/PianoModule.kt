@@ -206,12 +206,14 @@ fun PianoModule(
 
             context = midiCtx,
 
-            onNoteOn = { note: Int, vel: Float ->
-                runCatching { engine.press(Long.MIN_VALUE + note, note, vel) }
+            onNoteOn = { channel: Int, note: Int, vel: Float ->
+                val pointerId = Long.MIN_VALUE + (channel.coerceIn(0, 15) * 128L) + note.coerceIn(0, 127)
+                runCatching { engine.press(pointerId, note, vel) }
             },
 
-            onNoteOff = { note: Int ->
-                runCatching { engine.releasePointer(Long.MIN_VALUE + note) }
+            onNoteOff = { channel: Int, note: Int ->
+                val pointerId = Long.MIN_VALUE + (channel.coerceIn(0, 15) * 128L) + note.coerceIn(0, 127)
+                runCatching { engine.releasePointer(pointerId) }
             },
 
             onSustain = { down ->

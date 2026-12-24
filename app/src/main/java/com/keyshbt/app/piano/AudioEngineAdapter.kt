@@ -156,8 +156,9 @@ object AudioEngineAdapter {
         val hasSf2 = loadedSf2BySlot.containsKey(slotIndex)
         if (nativeReady && hasSf2) {
             runCatching { engine.nativeNoteOff(slotIndex, note) }
+        } else {
+            runCatching { fallback.noteOff(note) }
         }
-        runCatching { fallback.noteOff(note) }
     }
 
     fun allNotesOff(fallback: PianoAudioPlayer) {

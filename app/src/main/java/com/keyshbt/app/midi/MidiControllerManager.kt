@@ -4,6 +4,9 @@ import android.content.Context
 import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.settings.audio_midi.MidiMappingStore
+import com.keyshbt.app.settings.audio_midi.MidiMappingRule
+import com.keyshbt.app.piano.AudioEngineAdapter
+import com.keyshbt.app.piano.PianoAudioPlayer
 import java.util.concurrent.ConcurrentHashMap
 
 data class MidiCcBinding(
@@ -13,14 +16,22 @@ data class MidiCcBinding(
 
 object MidiControllerManager {
     private val gateStates = ConcurrentHashMap<String, Boolean>()
+    @Volatile private var cachedRules: List<MidiMappingRule> = emptyList()
 
     fun load(context: Context) {
-        MidiMappingStore.loadRules(context)
+        cachedRules = MidiMappingStore.loadRules(context)
+        gateStates.clear()
     }
 
-    fun handleIncomingCc(context: Context, channel: Int, cc: Int, value: Int) {
+    fun handleIncomingCc(
+        context: Context,
+        channel: Int,
+        cc: Int,
+        value: Int,
+        fallback: PianoAudioPlayer
+    ) {
         val normalized = value.coerceIn(0, 127) / 127f
-        val rule = MidiMappingStore.loadRules(context).firstOrNull {
+        val rule = cachedRules.firstOrNull {
             it.messageType.equals("CC", ignoreCase = true) &&
                 it.channel == channel.coerceIn(0, 15) &&
                 it.data1 == cc.coerceIn(0, 127)
@@ -29,7 +40,8 @@ object MidiControllerManager {
         val activeSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
         if (rule.targetKey == "slot_next" || rule.targetKey == "slot_prev" || rule.targetKey == "panic") {
             val pressed = value >= 64
-            val wasPressed = gateStates.put(rule.targetKey, pressed) ?: false
+            val gateKey = "${rule.targetKey}:$channel"
+            val wasPressed = gateStates.put(gateKey, pressed) ?: false
             if (!pressed || wasPressed) return
         }
         when {
@@ -54,7 +66,7 @@ object MidiControllerManager {
             rule.targetKey == "knob_7" -> setPartParam(activeSlot, 7, normalized)
             rule.targetKey == "slot_next" -> MidiHardwareBridge.setActiveSlot(context, (activeSlot + 1) % 8)
             rule.targetKey == "slot_prev" -> MidiHardwareBridge.setActiveSlot(context, (activeSlot + 7) % 8)
-            rule.targetKey == "panic" -> NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+            rule.targetKey == "panic" -> AudioEngineAdapter.allNotesOff(fallback)
         }
     }
 

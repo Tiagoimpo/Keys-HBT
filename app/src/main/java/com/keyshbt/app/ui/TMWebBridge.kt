@@ -116,12 +116,12 @@ class TMWebBridge(
 
     @JavascriptInterface
     fun allNotesOff() {
-        engine.safeCall { engine.nativeAllNotesOff() }
+        AudioEngineAdapter.allNotesOff(fallbackPlayer)
     }
 
     @JavascriptInterface
     fun setSustain(down: Boolean) {
-        engine.safeCall { engine.nativeSetSustain(down) }
+        AudioEngineAdapter.setSustain(down, fallbackPlayer)
     }
 
     @JavascriptInterface

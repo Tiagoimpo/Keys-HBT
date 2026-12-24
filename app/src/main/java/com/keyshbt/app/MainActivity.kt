@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     private val midiFallbackPlayer = PianoAudioPlayer()
 
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
-        NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+        AudioEngineAdapter.allNotesOff(midiFallbackPlayer)
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
         MidiControllerManager.load(this)
@@ -75,18 +75,18 @@ class MainActivity : ComponentActivity() {
                 AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
             },
             onSustain = { down ->
-                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
+                AudioEngineAdapter.setSustain(down, midiFallbackPlayer)
             },
             onStatus = { status ->
                 if (status.contains("desconectado", ignoreCase = true) || status.contains("procurando", ignoreCase = true)) {
                     midiNoteSlots.clear()
-                    NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+                    AudioEngineAdapter.allNotesOff(midiFallbackPlayer)
                 }
                 onStatus(status)
             },
             onControlChange = { channel, cc, value ->
                 if (!MidiLearnState.capture(channel, cc)) {
-                    MidiControllerManager.handleIncomingCc(this, channel, cc, value)
+                    MidiControllerManager.handleIncomingCc(this, channel, cc, value, midiFallbackPlayer)
                 }
             }
         )
