@@ -255,6 +255,14 @@
   border:0!important;
   border-radius:0!important;
 }
+
+/* Cabeçalho responsivo: mantém CONFIG visível no Android */
+@media(max-width:760px){
+ .header{display:flex;flex-wrap:wrap;align-items:center;row-gap:8px}
+ .brand{flex:1 1 100%;min-width:0}
+ .head-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px}
+ .head-actions .btn{min-width:0;width:100%;padding:9px 2px;font-size:8px;letter-spacing:.4px;white-space:nowrap}
+}
 </style></head><body><main class="shell fader-only">
 <header class="header"><div class="brand"><div class="logo">KH</div><div><b>KEYS HBT</b><small>STAGE PERFORMANCE SYSTEM</small></div></div><div class="head-actions"><button class="btn" onclick="call('openSoundLibrary')">SOUNDS ↓</button><button class="btn" onclick="call('openSettings')">⚙ CONFIG</button><button class="btn" onclick="openThemes()">TEMAS</button><button class="btn hot" id="screenBtn" onclick="switchScreen()">KEYBOARD ↗</button></div></header>
 <div id="mainScreen" class="screen show">
