@@ -99,7 +99,7 @@ fun SoundLibraryModule(
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var loadingSoundId by remember { mutableStateOf<String?>(null) }
     var pendingConfirmId by remember { mutableStateOf<String?>(null) }
-    var statusText by remember { mutableStateOf("Pronto • toque uma vez no timbre para carregar e voltar") }
+    var statusText by remember { mutableStateOf("Pronto • toque para pré-visualizar; use APLICAR para enviar ao FADER") }
 
     fun activateItem(item: LibrarySoundItem, confirmSelection: Boolean = false) {
         val destinationSlot = targetSlot
@@ -253,9 +253,9 @@ fun SoundLibraryModule(
                     Text(
                         text = statusText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFB8C7D9),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        color = if (statusText.startsWith("Falha")) Color(0xFFFF8A80) else Color(0xFFB8C7D9),
+                        maxLines = 4,
+                        overflow = TextOverflow.Clip
                     )
                     activeItem?.let { selected ->
                         OutlinedButton(
