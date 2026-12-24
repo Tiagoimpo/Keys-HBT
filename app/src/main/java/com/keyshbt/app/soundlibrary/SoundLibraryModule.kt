@@ -140,7 +140,8 @@ fun SoundLibraryModule(
             } else if (loaded) {
                 statusText = "Prévia ativa: ${item.name} • toque duas vezes para confirmar no FADER ${destinationSlot + 1}"
             } else {
-                statusText = "Falha ao carregar ${item.name}. O timbre anterior foi mantido."
+                val detail = AudioEngineAdapter.lastLoadError ?: "Motivo não identificado pelo motor de áudio."
+                statusText = "Falha ao carregar ${item.name}: $detail"
             }
             if (pendingConfirmId == item.id) pendingConfirmId = null
             loadingSoundId = null
