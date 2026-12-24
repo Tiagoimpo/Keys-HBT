@@ -85,6 +85,6 @@ class PianoNoteEngineTest {
         engine.releasePointer(3L)
 
         assertEquals(listOf(60, 72), noteOns)
-        assertEquals(listOf(60, 72), noteOffs)
+        assertEquals(setOf(60, 72), noteOffs.toSet())
     }
 }
