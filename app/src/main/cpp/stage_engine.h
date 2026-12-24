@@ -108,10 +108,24 @@ private:
         int noteCount = 0;
     };
 
+    enum class AudioCommandType : uint8_t { NoteOn, NoteOff, AllNotesOff, Sustain, PitchBend };
+    struct AudioCommand {
+        AudioCommandType type = AudioCommandType::AllNotesOff;
+        int slotIndex = 0;
+        int note = 0;
+        int value = 0;
+        float floatValue = 0.0f;
+    };
+
     int applyVelocityCurve(int rawVel, int curve) const;
     bool openStreamInternal(bool exclusive, int preferredBufferFrames);
     bool rebuildSynthAtSampleRate(int sampleRate);
     void recoveryLoop();
+    void enqueueAudioCommand(const AudioCommand& command);
+    void processAudioCommands();
+    void noteOnLocked(int slotIndex, int note, int velocity);
+    void noteOffLocked(int slotIndex, int note);
+    void allNotesOffLocked();
     void applyChannelControls();
     void applyMasterDsp(float* stereoBuf, int numFrames);
     void applySlotGenerators(int slotIndex);
@@ -120,6 +134,9 @@ private:
     std::mutex streamMutex_;
     std::string lastAudioError_;
     std::mutex synthMutex_;
+    std::mutex commandMutex_;
+    std::vector<AudioCommand> commandQueue_;
+    std::vector<AudioCommand> commandBuffer_;
     std::mutex recoveryMutex_;
     std::condition_variable recoveryCv_;
     std::thread recoveryThread_;
@@ -135,6 +152,12 @@ private:
 
     std::array<SlotConfig, kNumSlots> slotConfigs_;
     std::array<SlotRuntime, kNumSlots> slots_;
+    std::array<std::atomic<uint32_t>, kNumSlots> slotConfigVersions_{};
+    std::array<uint32_t, kNumSlots> appliedSlotConfigVersions_{};
+    std::array<int, kNumSlots> lastVolumeCc_{};
+    std::array<int, kNumSlots> lastPanCc_{};
+    std::atomic<uint32_t> fxVersion_{1};
+    uint32_t appliedFxVersion_ = 0;
     std::unordered_map<std::string, int> soundFontIds_;
     std::array<std::array<std::vector<int>, 128>, kNumSlots> activeNoteMap_{};
 
