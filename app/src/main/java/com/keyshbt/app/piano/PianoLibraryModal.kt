@@ -212,26 +212,31 @@ fun PianoLibraryModal(
                     SoundLibraryModule(
                         selectedTheme = sync.appTheme,
                         onThemeChange = { theme -> KeysHbtSyncHub.setAppTheme(ctx, theme) },
-                        onSoundActivated = { item ->
+                        onSoundActivated = { item, destinationIndex ->
                             val current = PianoSlotStore.loadSlots(ctx)
-                            val updated = current.map { s ->
-                                if (s.id == slot.id) {
-                                    s.copy(
-                                        label = item.name.take(18),
-                                        sourceUri = item.filePath,
-                                        localPath = item.filePath,
-                                        accentHex = item.accentHex
-                                    )
-                                } else s
+                            val target = current.getOrNull(destinationIndex.coerceIn(0, 7))
+                            if (target != null) {
+                                val updated = current.map { s ->
+                                    if (s.id == target.id) {
+                                        s.copy(
+                                            label = item.name.take(18),
+                                            sourceUri = item.filePath,
+                                            localPath = item.filePath,
+                                            accentHex = item.accentHex,
+                                            presetIndex = 0
+                                        )
+                                    } else s
+                                }
+                                // Persist and activate the exact FADER chosen in the library.
+                                PianoSlotStore.saveSlots(ctx, updated)
+                                PianoSlotStore.saveActiveId(ctx, target.id)
+                                KeysHbtSyncHub.setSlots(ctx, updated)
+                                KeysHbtSyncHub.setActiveSlot(ctx, target.id)
+                                onAppliedSound()
                             }
-                            // Persist the selected sound in the same store that PianoModule reloads.
-                            // Updating only SyncHub caused onAppliedSound() to reload the old empty slot.
-                            PianoSlotStore.saveSlots(ctx, updated)
-                            PianoSlotStore.saveActiveId(ctx, slot.id)
-                            KeysHbtSyncHub.setSlots(ctx, updated)
-                            KeysHbtSyncHub.setActiveSlot(ctx, slot.id)
-                            onAppliedSound()
                 },
+                        initialTargetSlot = PianoSlotStore.loadSlots(ctx)
+                            .indexOfFirst { it.id == slot.id }.coerceAtLeast(0),
                 onSoundDoubleTap = {
                     onConfirmAndClose()
                         },
