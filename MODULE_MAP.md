@@ -21,9 +21,9 @@
 
 ## Persistência
 
-- SF2, favoritos e associação de timbre por PART: `SoundLibraryCatalogStore`.
-- Regras MIDI: `MidiMappingStore`.
-- Configuração de buffer e áudio: `AudioMidiConfig` (`AudioMidiConfig.kt`).
+- SF2, favoritos e associação de timbre por PART: `SoundLibraryCatalogStore` em `soundlibrary/SoundLibraryCatalog.kt`.
+- Regras MIDI: `MidiMappingStore` em `settings/audio_midi/MidiDeviceHub.kt`.
+- Configuração de buffer e áudio: `AudioMidiConfigStore` em `settings/audio_midi/AudioMidiConfig.kt`.
 - Rota de saída e PART ativa: `AudioDeviceRouter` e `MidiHardwareBridge`.
 - `PianoSlotStore` é um espelho de compatibilidade, não a fonte principal do catálogo SF2.
 
