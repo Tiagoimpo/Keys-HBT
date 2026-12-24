@@ -21,6 +21,7 @@ import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.piano.AudioEngineAdapter
 import com.keyshbt.app.piano.PianoAudioPlayer
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
+import com.keyshbt.app.settings.audio_midi.AudioMidiConfigStore
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
 import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import com.keyshbt.app.settings.audio_midi.MidiMappingStore
@@ -110,7 +111,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val resumeTick = resumeCounter.intValue
             val sync by KeysHbtSyncHub.state.collectAsState()
-            var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
+            var audioMidiConfig by remember { mutableStateOf(AudioMidiConfigStore.load(this@MainActivity)) }
+            var midiInitialized by remember { mutableStateOf(false) }
             var settingsOpen by remember { mutableStateOf(false) }
             var soundLibraryOpen by remember { mutableStateOf(false) }
             var libraryTargetSlot by remember { mutableStateOf(0) }
@@ -166,15 +168,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(Unit) {
-                MidiHardwareBridge.restoreActiveSlot(this@MainActivity)
+            LaunchedEffect(audioMidiConfig.bufferFrames) {
+                if (!midiInitialized) MidiHardwareBridge.restoreActiveSlot(this@MainActivity)
                 val audioReady = withContext(Dispatchers.IO) {
+                    // Reabrir o stream aplica de verdade o buffer selecionado na configuração.
+                    AudioEngineAdapter.stopEngine()
                     val preferredOutput = AudioDeviceRouter.resolvePreferredDevice(
                         this@MainActivity,
                         AudioDeviceRouter.listOutputDevices(this@MainActivity)
                     )
                     AudioEngineAdapter.setPreferredDeviceId(preferredOutput?.id ?: -1)
-                    val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                    val started = AudioEngineAdapter.startEngine(
+                        preferExclusive = true,
+                        preferredBufferFrames = audioMidiConfig.bufferFrames
+                    )
                     if (started) {
                         val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
                         val assignments = (0..7).mapNotNull { slot ->
@@ -207,7 +214,10 @@ class MainActivity : ComponentActivity() {
                     started
                 }
                 if (!audioReady) midiStatus = "Áudio indisponível — verifique a saída de som"
-                reconnectMidi(MidiMappingStore.loadSelectedMidiId(this@MainActivity))
+                if (!midiInitialized) {
+                    reconnectMidi(MidiMappingStore.loadSelectedMidiId(this@MainActivity))
+                    midiInitialized = true
+                }
             }
 
             KeysHbtAppTheme(themeId = sync.appTheme) {
@@ -374,7 +384,10 @@ class MainActivity : ComponentActivity() {
                                     HorizontalDivider()
                                     SettingsAudioMidiModule(
                                         config = audioMidiConfig,
-                                        onConfigChange = { audioMidiConfig = it },
+                                        onConfigChange = {
+                                            audioMidiConfig = it
+                                            AudioMidiConfigStore.save(this@MainActivity, it)
+                                        },
                                         midiConnectionStatus = midiStatus,
                                         onMidiDeviceSelected = { id -> reconnectMidi(id) },
                                         onAudioDeviceSelected = { deviceId ->
@@ -382,7 +395,10 @@ class MainActivity : ComponentActivity() {
                                                 val restartResult = withContext(Dispatchers.IO) {
                                                     AudioEngineAdapter.stopEngine()
                                                     AudioEngineAdapter.setPreferredDeviceId(deviceId ?: -1)
-                                                    val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                                                    val started = AudioEngineAdapter.startEngine(
+                                                        preferExclusive = true,
+                                                        preferredBufferFrames = audioMidiConfig.bufferFrames
+                                                    )
                                                     var allSoundsRestored = true
                                                     if (started) {
                                                         val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
