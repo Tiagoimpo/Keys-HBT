@@ -215,29 +215,61 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
         return false;
     }
 
-    // Keep the stream request conservative. Several Android devices reject a forced
-    // 48 kHz + channel count + callback size combination with ErrorIllegalArgument.
-    // Let Oboe negotiate the device's native rate and burst size instead.
-    oboe::AudioStreamBuilder builder;
-    builder.setDirection(oboe::Direction::Output);
-    builder.setPerformanceMode(oboe::PerformanceMode::LowLatency);
-    builder.setSharingMode(exclusive ? oboe::SharingMode::Exclusive : oboe::SharingMode::Shared);
-    builder.setFormat(oboe::AudioFormat::Float);
-    builder.setUsage(oboe::Usage::Media);
-    builder.setContentType(oboe::ContentType::Music);
+    // Android devices/drivers differ in supported output formats and performance
+    // modes. Try a small compatibility matrix instead of assuming FLOAT + LowLatency.
+    // The callback already converts both FLOAT and I16 and supports mono/stereo output.
     const int requestedDeviceId = preferredDeviceId_.load(std::memory_order_acquire);
-    if (requestedDeviceId >= 0) {
-        builder.setDeviceId(requestedDeviceId);
-    }
-    // Let Android negotiate sample rate, channel count and callback burst size.
-    builder.setCallback(this);
+    const oboe::AudioFormat formats[] = {
+        oboe::AudioFormat::Float,
+        oboe::AudioFormat::I16
+    };
+    const oboe::PerformanceMode performanceModes[] = {
+        oboe::PerformanceMode::LowLatency,
+        oboe::PerformanceMode::None
+    };
 
     std::shared_ptr<oboe::AudioStream> tempStream;
-    oboe::Result result = builder.openStream(tempStream);
+    oboe::Result result = oboe::Result::ErrorUnspecified;
+    std::string attempts;
+    for (const auto format : formats) {
+        for (const auto performanceMode : performanceModes) {
+            oboe::AudioStreamBuilder builder;
+            builder.setDirection(oboe::Direction::Output);
+            builder.setPerformanceMode(performanceMode);
+            builder.setSharingMode(exclusive ? oboe::SharingMode::Exclusive : oboe::SharingMode::Shared);
+            builder.setFormat(format);
+            builder.setUsage(oboe::Usage::Media);
+            builder.setContentType(oboe::ContentType::Music);
+            if (requestedDeviceId >= 0) builder.setDeviceId(requestedDeviceId);
+            // Leave sample rate, channel count and callback size to Android.
+            builder.setCallback(this);
+
+            result = builder.openStream(tempStream);
+            if (result == oboe::Result::OK && tempStream) {
+                LOGI("Oboe stream opened: format=%s performance=%s sharing=%s",
+                     format == oboe::AudioFormat::Float ? "FLOAT" : "I16",
+                     performanceMode == oboe::PerformanceMode::LowLatency ? "LOW_LATENCY" : "NONE",
+                     exclusive ? "EXCLUSIVE" : "SHARED");
+                break;
+            }
+
+            const std::string attempt = std::string(format == oboe::AudioFormat::Float ? "FLOAT" : "I16") +
+                "/" + (performanceMode == oboe::PerformanceMode::LowLatency ? "LOW_LATENCY" : "NONE") +
+                ": " + oboe::convertToText(result);
+            if (!attempts.empty()) attempts += "; ";
+            attempts += attempt;
+            if (tempStream) {
+                tempStream->close();
+                tempStream.reset();
+            }
+        }
+        if (tempStream) break;
+    }
+
     if (result != oboe::Result::OK || !tempStream) {
         const std::string reason = std::string("openStream ") +
-            (exclusive ? "exclusivo" : "compartilhado") + " (configuração automática): " +
-            oboe::convertToText(result);
+            (exclusive ? "exclusivo" : "compartilhado") + ": " +
+            (attempts.empty() ? oboe::convertToText(result) : attempts);
         LOGW("Oboe %s", reason.c_str());
         if (!lastAudioError_.empty()) lastAudioError_ += " | ";
         lastAudioError_ += reason;
