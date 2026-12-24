@@ -383,6 +383,10 @@ bool StageAudioEngine::startEngine(bool preferExclusive, int preferredBufferFram
     return false;
 }
 
+void StageAudioEngine::setTestToneEnabled(bool enabled) {
+    testToneEnabled_.store(enabled, std::memory_order_release);
+}
+
 std::string StageAudioEngine::getLastAudioError() {
     std::lock_guard<std::mutex> lock(streamMutex_);
     return lastAudioError_.empty() ? "Sem detalhes adicionais do Oboe." : lastAudioError_;
@@ -938,6 +942,36 @@ oboe::DataCallbackResult StageAudioEngine::onAudioReady(
     } else {
         std::fill(static_cast<int16_t*>(audioData), static_cast<int16_t*>(audioData) + outputSamples, 0);
     }
+
+    // Isolated output-path diagnostic: a 440 Hz sine wave bypasses FluidSynth,
+    // SoundFonts, MIDI and the synth mutex. If this is audible, Oboe output works.
+    if (testToneEnabled_.load(std::memory_order_acquire)) {
+        constexpr float kTwoPi = 6.28318530717958647692f;
+        constexpr float kFrequencyHz = 440.0f;
+        constexpr float kAmplitude = 0.12f;
+        const int rate = std::max(1, audioStream->getSampleRate());
+        const float phaseStep = kTwoPi * kFrequencyHz / static_cast<float>(rate);
+        float peak = 0.0f;
+        for (int frame = 0; frame < numFrames; ++frame) {
+            const float sample = std::sin(testTonePhase_) * kAmplitude;
+            testTonePhase_ += phaseStep;
+            if (testTonePhase_ >= kTwoPi) testTonePhase_ -= kTwoPi;
+            peak = std::max(peak, std::abs(sample));
+            for (int channel = 0; channel < channelCount; ++channel) {
+                const size_t index = static_cast<size_t>(frame) * channelCount + channel;
+                if (format == oboe::AudioFormat::Float) {
+                    static_cast<float*>(audioData)[index] = sample;
+                } else {
+                    static_cast<int16_t*>(audioData)[index] =
+                        static_cast<int16_t>(sample * 32767.0f);
+                }
+            }
+        }
+        peakL_.store(peak, std::memory_order_relaxed);
+        peakR_.store(peak, std::memory_order_relaxed);
+        return oboe::DataCallbackResult::Continue;
+    }
+
     if (!synthMutex_.try_lock()) {
         callbackSilenceCount_.fetch_add(1, std::memory_order_relaxed);
         return oboe::DataCallbackResult::Continue;
