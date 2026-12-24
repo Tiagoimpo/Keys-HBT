@@ -11,7 +11,7 @@
 | Fachada do motor de áudio | `app/src/main/java/com/keyshbt/app/piano/AudioEngineAdapter.kt` |
 | JNI | `app/src/main/cpp/jni_bridge.cpp` |
 | Motor FluidSynth/Oboe | `app/src/main/cpp/stage_engine.cpp`, `stage_engine.h` |
-| Biblioteca SF2 | `app/src/main/java/com/keyshbt/app/soundlibrary/SoundLibraryModule.kt`, `SoundLibraryCatalogStore.kt` |
+| Biblioteca SF2 | `app/src/main/java/com/keyshbt/app/soundlibrary/SoundLibraryModule.kt`, `SoundLibraryCatalog.kt` |
 | Configuração de áudio e MIDI | `app/src/main/java/com/keyshbt/app/settings/audio_midi/SettingsAudioMidiModule.kt` |
 | Roteamento de saída | `app/src/main/java/com/keyshbt/app/settings/audio_midi/AudioDeviceRouter.kt` |
 | Conexão e parser MIDI | `app/src/main/java/com/keyshbt/app/settings/audio_midi/MidiHardwareBridge.kt` |
@@ -23,7 +23,7 @@
 
 - SF2, favoritos e associação de timbre por PART: `SoundLibraryCatalogStore`.
 - Regras MIDI: `MidiMappingStore`.
-- Configuração de buffer e áudio: `AudioMidiConfigStore`.
+- Configuração de buffer e áudio: `AudioMidiConfig` (`AudioMidiConfig.kt`).
 - Rota de saída e PART ativa: `AudioDeviceRouter` e `MidiHardwareBridge`.
 - `PianoSlotStore` é um espelho de compatibilidade, não a fonte principal do catálogo SF2.
 

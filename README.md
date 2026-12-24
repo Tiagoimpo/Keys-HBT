@@ -27,9 +27,9 @@ O áudio principal usa um único stream Oboe. O motor negocia a taxa de amostrag
 
 ## Dados
 
-- `SoundLibraryCatalogStore`: catálogo, favoritos e associações SF2 por PART.
+- `SoundLibraryCatalogStore (em `SoundLibraryCatalog.kt`)`: catálogo, favoritos e associações SF2 por PART.
 - `MidiMappingStore`: mapeamentos MIDI.
-- `AudioMidiConfigStore`: configuração de áudio/MIDI.
+- `AudioMidiConfigStore (`AudioMidiConfig.kt`)`: configuração de áudio/MIDI.
 - `PianoSlotStore`: espelho de compatibilidade usado por módulos antigos.
 
 ## Build e testes
