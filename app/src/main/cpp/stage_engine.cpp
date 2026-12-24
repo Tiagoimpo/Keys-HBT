@@ -55,10 +55,19 @@ StageAudioEngine::StageAudioEngine()
     }
 
     LOGI("FluidSynth engine initialized: sampleRate=48000 polyphony=256 channels=%d", kNumSlots);
+    recoveryThread_ = std::thread(&StageAudioEngine::recoveryLoop, this);
 }
 
 StageAudioEngine::~StageAudioEngine() {
+    shuttingDown_.store(true, std::memory_order_release);
     stopEngine();
+    {
+        std::lock_guard<std::mutex> lock(recoveryMutex_);
+        recoveryStop_ = true;
+        recoveryPending_ = false;
+    }
+    recoveryCv_.notify_all();
+    if (recoveryThread_.joinable()) recoveryThread_.join();
     std::lock_guard<std::mutex> lock(synthMutex_);
     if (fluidSynth_ != nullptr) {
         delete_fluid_synth(fluidSynth_);
@@ -96,6 +105,14 @@ bool StageAudioEngine::rebuildSynthAtSampleRate(int sampleRate) {
     fluid_synth_set_polyphony(newSynth, 256);
     fluid_synth_set_interp_method(newSynth, -1, FLUID_INTERP_4THORDER);
 
+    const auto previousSlots = slots_;
+    fluid_synth_t* oldSynth = fluidSynth_;
+    fluid_settings_t* oldSettings = fluidSettings_;
+    fluidSynth_ = newSynth;
+    fluidSettings_ = newSettings;
+    delete_fluid_synth(oldSynth);
+    delete_fluid_settings(oldSettings);
+
     std::unordered_map<std::string, int> newSoundFontIds;
     std::array<SlotRuntime, kNumSlots> newSlots;
     const int bend = std::clamp(
@@ -103,7 +120,7 @@ bool StageAudioEngine::rebuildSynthAtSampleRate(int sampleRate) {
         0, 16383);
 
     for (int slotIndex = 0; slotIndex < kNumSlots; ++slotIndex) {
-        const auto& oldSlot = slots_[slotIndex];
+        const auto& oldSlot = previousSlots[slotIndex];
         if (oldSlot.loadedPath.empty()) continue;
 
         int soundFontId = -1;
@@ -181,19 +198,12 @@ bool StageAudioEngine::rebuildSynthAtSampleRate(int sampleRate) {
         fluid_synth_pitch_bend(newSynth, slotIndex, bend);
     }
 
-    fluid_synth_t* oldSynth = fluidSynth_;
-    fluid_settings_t* oldSettings = fluidSettings_;
-    fluidSynth_ = newSynth;
-    fluidSettings_ = newSettings;
     slots_ = std::move(newSlots);
     soundFontIds_ = std::move(newSoundFontIds);
     synthSampleRate_ = sampleRate;
     for (auto& slotNotes : activeNoteMap_) {
         for (auto& noteStack : slotNotes) noteStack.clear();
     }
-    delete_fluid_synth(oldSynth);
-    delete_fluid_settings(oldSettings);
-
     LOGI("FluidSynth rebuilt at negotiated output rate: %d Hz", sampleRate);
     return true;
 }
@@ -277,10 +287,13 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
 }
 
 bool StageAudioEngine::startEngine(bool preferExclusive, int preferredBufferFrames) {
+    streamGeneration_.fetch_add(1, std::memory_order_acq_rel);
+    recoveryAllowed_.store(true, std::memory_order_release);
     std::lock_guard<std::mutex> lock(streamMutex_);
     if (streamRunning_.load(std::memory_order_acquire)) return true;
     lastAudioError_.clear();
     if (fluidSynth_ == nullptr) {
+        recoveryAllowed_.store(false, std::memory_order_release);
         lastAudioError_ = "Motor FluidSynth não foi inicializado.";
         return false;
     }
@@ -304,6 +317,12 @@ std::string StageAudioEngine::getLastAudioError() {
 }
 
 void StageAudioEngine::stopEngine() {
+    recoveryAllowed_.store(false, std::memory_order_release);
+    streamGeneration_.fetch_add(1, std::memory_order_acq_rel);
+    {
+        std::lock_guard<std::mutex> recoveryLock(recoveryMutex_);
+        recoveryPending_ = false;
+    }
     std::lock_guard<std::mutex> lock(streamMutex_);
     streamRunning_.store(false, std::memory_order_release);
     if (stream_) {
@@ -822,8 +841,64 @@ oboe::DataCallbackResult StageAudioEngine::onAudioReady(
 
 void StageAudioEngine::onErrorAfterClose(
     oboe::AudioStream* /*audioStream*/, oboe::Result error) {
-    LOGW("Oboe stream closed with error %s; retrying shared mode",
+    LOGW("Oboe stream closed with error %s; scheduling bounded recovery",
          oboe::convertToText(error));
     streamRunning_.store(false, std::memory_order_release);
-    openStreamInternal(false, bufferFrames_.load(std::memory_order_acquire));
+    if (shuttingDown_.load(std::memory_order_acquire) ||
+        !recoveryAllowed_.load(std::memory_order_acquire)) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(recoveryMutex_);
+        recoveryGeneration_ = streamGeneration_.load(std::memory_order_acquire);
+        recoveryPending_ = true;
+    }
+    recoveryCv_.notify_one();
+}
+
+void StageAudioEngine::recoveryLoop() {
+    std::unique_lock<std::mutex> lock(recoveryMutex_);
+    while (!recoveryStop_) {
+        recoveryCv_.wait(lock, [this] { return recoveryStop_ || recoveryPending_; });
+        if (recoveryStop_) break;
+
+        const uint64_t generation = recoveryGeneration_;
+        recoveryPending_ = false;
+        lock.unlock();
+
+        bool recovered = false;
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            if (shuttingDown_.load(std::memory_order_acquire) ||
+                !recoveryAllowed_.load(std::memory_order_acquire) ||
+                streamGeneration_.load(std::memory_order_acquire) != generation) {
+                break;
+            }
+
+            {
+                std::lock_guard<std::mutex> streamLock(streamMutex_);
+                if (shuttingDown_.load(std::memory_order_acquire) ||
+                    !recoveryAllowed_.load(std::memory_order_acquire) ||
+                    streamGeneration_.load(std::memory_order_acquire) != generation ||
+                    streamRunning_.load(std::memory_order_acquire)) {
+                    break;
+                }
+
+                const int buffer = std::clamp(bufferFrames_.load(std::memory_order_acquire), 32, 1024);
+                recovered = openStreamInternal(false, buffer);
+                if (!recovered && preferredDeviceId_.exchange(-1, std::memory_order_acq_rel) >= 0) {
+                    recovered = openStreamInternal(false, buffer);
+                }
+                if (!recovered) recovered = openStreamInternal(false, 256);
+            }
+
+            if (recovered) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100 * (attempt + 1)));
+        }
+
+        if (!recovered && recoveryAllowed_.load(std::memory_order_acquire) &&
+            streamGeneration_.load(std::memory_order_acquire) == generation) {
+            LOGE("Automatic Oboe recovery exhausted its retry budget");
+        }
+        lock.lock();
+    }
 }

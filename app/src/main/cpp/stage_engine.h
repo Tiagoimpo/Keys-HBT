@@ -2,10 +2,12 @@
 
 #include <array>
 #include <atomic>
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -109,6 +111,7 @@ private:
     int applyVelocityCurve(int rawVel, int curve) const;
     bool openStreamInternal(bool exclusive, int preferredBufferFrames);
     bool rebuildSynthAtSampleRate(int sampleRate);
+    void recoveryLoop();
     void applyChannelControls();
     void applyMasterDsp(float* stereoBuf, int numFrames);
     void applySlotGenerators(int slotIndex);
@@ -117,6 +120,15 @@ private:
     std::mutex streamMutex_;
     std::string lastAudioError_;
     std::mutex synthMutex_;
+    std::mutex recoveryMutex_;
+    std::condition_variable recoveryCv_;
+    std::thread recoveryThread_;
+    bool recoveryStop_ = false;
+    bool recoveryPending_ = false;
+    uint64_t recoveryGeneration_ = 0;
+    std::atomic<uint64_t> streamGeneration_{0};
+    std::atomic<bool> recoveryAllowed_{false};
+    std::atomic<bool> shuttingDown_{false};
 
     fluid_settings_t* fluidSettings_ = nullptr;
     fluid_synth_t* fluidSynth_ = nullptr;
