@@ -2,7 +2,7 @@ name: Build Keys-HBT APK
 
 on:
   push:
-    branches: [ "main", "audit/keys-hbt-stability", "live/**" ]
+    branches: [ "main", "audit/keys-hbt-stability", "live/**", "rebuild/**" ]
   workflow_dispatch:
     inputs:
       release_version:
