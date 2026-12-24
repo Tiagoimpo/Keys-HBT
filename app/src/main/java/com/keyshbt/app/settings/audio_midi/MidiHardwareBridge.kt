@@ -170,9 +170,9 @@ object MidiHardwareBridge {
                             0xB0 -> {
                                 if (d1 == 64) {
                                     val down = d2 >= 64
-                                    mainHandler.post { onSustain?.invoke(down) }
+                                    onSustain?.invoke(down)
                                 } else {
-                                    mainHandler.post { onControlChange?.invoke(channel, d1, d2) }
+                                    onControlChange?.invoke(channel, d1, d2)
                                 }
                             }
                         }

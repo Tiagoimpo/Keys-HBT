@@ -66,14 +66,13 @@ class MainActivity : ComponentActivity() {
                     val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
                     midiNoteSlots.computeIfAbsent(noteKey) { java.util.concurrent.ConcurrentLinkedDeque<Int>() }.addLast(slot)
                     val engineRunning = AudioEngineAdapter.isRunning()
-                    val presetCount = AudioEngineAdapter.getPresetCount(slot)
-                    onStatus(
-                        when {
-                            !engineRunning -> "MIDI recebeu nota $note • motor de áudio parado"
-                            presetCount <= 0 -> "MIDI recebeu nota $note • PART " + (slot + 1) + " sem SF2"
-                            else -> "MIDI ativo • nota $note • PART " + (slot + 1)
-                        }
-                    )
+                    val hasSoundFont = AudioEngineAdapter.hasSoundFont(slot)
+                    val message = when {
+                        !engineRunning -> "MIDI recebeu nota $note • motor de áudio parado"
+                        !hasSoundFont -> "MIDI recebeu nota $note • PART " + (slot + 1) + " sem SF2"
+                        else -> "MIDI ativo • nota $note • PART " + (slot + 1)
+                    }
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { onStatus(message) }
                     AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
                 }
             },

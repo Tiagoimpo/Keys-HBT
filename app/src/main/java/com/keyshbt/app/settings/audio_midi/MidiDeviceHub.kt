@@ -136,7 +136,8 @@ object MidiLearnState {
         val callback = onCaptured
         targetKey = null
         onCaptured = null
-        callback?.invoke(MidiMappingRule(target, "CC", channel.coerceIn(0, 15), cc.coerceIn(0, 127)))
+        val rule = MidiMappingRule(target, "CC", channel.coerceIn(0, 15), cc.coerceIn(0, 127))
+        Handler(Looper.getMainLooper()).post { callback?.invoke(rule) }
         return true
     }
 

@@ -53,13 +53,15 @@ object AudioEngineAdapter {
     fun isRunning(): Boolean =
         nativeReady && runCatching { engine.nativeIsRunning() }.getOrDefault(false)
 
+    fun hasSoundFont(slotIndex: Int): Boolean = loadedSf2BySlot.containsKey(slotIndex)
+
     fun stopEngine(fallback: PianoAudioPlayer? = null) {
         runCatching { engine.nativeAllNotesOff() }
         fallback?.allNotesOff()
         runCatching { engine.nativeStopEngine() }
         nativeReady = false
-        // The native FluidSynth instance loses its slot state when the stream is restarted.
-        // Clear this cache so every assigned SoundFont is loaded again after audio-device changes.
+        // Invalidate the adapter cache; MainActivity re-syncs the assigned slots and presets
+        // after the stream restarts. The native engine may retain the loaded SoundFont resources.
         loadedSf2BySlot.clear()
     }
 
