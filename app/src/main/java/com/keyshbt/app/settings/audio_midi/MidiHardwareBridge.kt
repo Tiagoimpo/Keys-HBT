@@ -80,7 +80,12 @@ object MidiHardwareBridge {
                             activeDeviceId = null
                             openingDeviceId = null
                             report("MIDI desconectado — procurando outro controlador", onStatus)
-                            connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus, onControlChange)
+                            // Preserve every MIDI callback after hot-unplug/reconnect.
+                            // Previously pitch bend and CC mapping silently stopped working.
+                            connect(
+                                appCtx, preferredId, onNoteOn, onNoteOff,
+                                onSustain, onStatus, onControlChange, onPitchBend
+                            )
                         }
                     }
                 }

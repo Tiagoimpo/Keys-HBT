@@ -54,7 +54,15 @@ object AudioEngineAdapter {
     fun isRunning(): Boolean =
         nativeReady && runCatching { engine.nativeIsRunning() }.getOrDefault(false)
 
-    fun hasSoundFont(slotIndex: Int): Boolean = loadedSf2BySlot.containsKey(slotIndex)
+    // The Oboe stream can close independently after a route change or device error.
+    // Do not trust the cached nativeReady flag alone: reopen the stream before loading
+    // or sending notes so a recovered SF2 does not remain silently assigned to a dead stream.
+    private fun ensureEngineRunning(): Boolean {
+        if (isRunning()) return true
+        return startEngine()
+    }
+
+    fun hasSoundFont(slotIndex: Int): Boolean = slotIndex in 0..7 && loadedSf2BySlot.containsKey(slotIndex)
 
     fun stopEngine(fallback: PianoAudioPlayer? = null) {
         runCatching { engine.nativeAllNotesOff() }
@@ -79,9 +87,12 @@ object AudioEngineAdapter {
         presetIndex: Int,
         fallback: PianoAudioPlayer
     ): Boolean {
-        if (!nativeReady) startEngine()
-        if (!nativeReady) {
-            if (lastLoadError.isNullOrBlank()) lastLoadError = "Motor de áudio não está iniciado."
+        if (slotIndex !in 0..7) {
+            lastLoadError = "PART inválida. Selecione uma PART entre 1 e 8."
+            return false
+        }
+        if (!ensureEngineRunning()) {
+            if (lastLoadError.isNullOrBlank()) lastLoadError = "Motor de áudio não está iniciado ou a saída foi desconectada."
             return false
         }
         if (!isValidSf2(localPath)) {
@@ -146,7 +157,7 @@ object AudioEngineAdapter {
         val velInt = (velocity.coerceIn(0f, 1f) * 127f).toInt().coerceIn(1, 127)
         val hasSf2 = loadedSf2BySlot.containsKey(slotIndex)
         val key = slotIndex * 128 + note
-        if (nativeReady && hasSf2 && isRunning()) {
+        if (hasSf2 && ensureEngineRunning()) {
             val ok = runCatching {
                 engine.nativeNoteOn(slotIndex, note, velInt)
                 true
