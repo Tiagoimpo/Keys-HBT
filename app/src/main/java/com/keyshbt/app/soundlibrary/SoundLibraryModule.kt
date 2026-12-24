@@ -98,12 +98,16 @@ fun SoundLibraryModule(
     var loadingSoundId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • toque uma vez no timbre para carregar e voltar") }
 
-    fun activateItem(item: LibrarySoundItem, closeAfterLoad: Boolean = false) {
+    fun activateItem(item: LibrarySoundItem, confirmSelection: Boolean = false) {
         if (loadingSoundId != null) return
         val destinationSlot = targetSlot
         activeId = item.id
         loadingSoundId = item.id
-        statusText = "Carregando ${item.name} na PART ${destinationSlot + 1}..."
+        statusText = if (confirmSelection) {
+            "Confirmando ${item.name} na PART ${destinationSlot + 1}..."
+        } else {
+            "Prévia: carregando ${item.name} na PART ${destinationSlot + 1}..."
+        }
         scope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
@@ -116,18 +120,22 @@ fun SoundLibraryModule(
                 }.getOrDefault(false)
             }
             if (loaded) {
-                val presetName = AudioEngineAdapter.getPresetName(destinationSlot, 0).ifBlank { item.name }
-                SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
-                SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
-                SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, presetName)
-                syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
-                onSoundActivated(item)
-                statusText = "${item.name} carregado na PART ${destinationSlot + 1}"
+                if (confirmSelection) {
+                    val presetName = AudioEngineAdapter.getPresetName(destinationSlot, 0).ifBlank { item.name }
+                    SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
+                    SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
+                    SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, presetName)
+                    syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
+                    onSoundActivated(item)
+                    statusText = "${item.name} confirmado no FADER ${destinationSlot + 1}"
+                } else {
+                    statusText = "Prévia ativa: ${item.name} • toque duas vezes para confirmar no FADER ${destinationSlot + 1}"
+                }
             } else {
                 statusText = "Falha ao carregar ${item.name}. O timbre anterior foi mantido."
             }
             loadingSoundId = null
-            if (closeAfterLoad) onSoundDoubleTap(item)
+            if (confirmSelection && loaded) onSoundDoubleTap(item)
         }
     }
 
@@ -436,7 +444,7 @@ fun SoundLibraryModule(
                         }
                     } else {
                         when (displayMode) {
-                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, closeAfterLoad = true) }, { activateItem(it, closeAfterLoad = true) }, ::toggleFavorite)
+                            LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, confirmSelection = false) }, { activateItem(it, confirmSelection = true) }, ::toggleFavorite)
                             LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, closeAfterLoad = true) }, { activateItem(it, closeAfterLoad = true) }, ::toggleFavorite)
                             LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, closeAfterLoad = true) }, { activateItem(it, closeAfterLoad = true) }, ::toggleFavorite)
                         }
