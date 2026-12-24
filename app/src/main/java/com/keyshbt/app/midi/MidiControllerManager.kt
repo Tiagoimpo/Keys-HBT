@@ -79,9 +79,7 @@ object MidiControllerManager {
                 if (slot in 0..7) AudioEngineAdapter.setSlotVolume(slot, normalized, fallback, slot == activeSlot)
             }
             rule.targetKey.startsWith("knob_") && rule.targetKey.endsWith("_toggle") -> {
-                NativeAudioEngine.safeCall {
-                    NativeAudioEngine.nativeSetSlotEnabled(activeSlot, value >= 64)
-                }
+                AudioEngineAdapter.setSlotEnabled(activeSlot, value >= 64, fallback)
             }
             rule.targetKey == "knob_0" -> setPartParam(activeSlot, 0, 0.05f + normalized * 0.95f, fallback)
             rule.targetKey == "knob_1" -> setPartParam(activeSlot, 1, normalized, fallback)
