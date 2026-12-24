@@ -24,8 +24,13 @@ object AudioEngineAdapter {
             engine.nativeStartEngine(preferExclusive, preferredBufferFrames)
         }.onFailure { lastLoadError = "Falha ao iniciar áudio: ${it.message ?: it.javaClass.simpleName}" }
             .getOrDefault(false)
-        if (!nativeReady && lastLoadError.isNullOrBlank()) {
-            lastLoadError = "Não foi possível iniciar a saída de áudio do aparelho."
+        if (!nativeReady) {
+            val nativeError = runCatching { engine.nativeGetLastAudioError() }.getOrNull()
+            lastLoadError = if (!nativeError.isNullOrBlank()) {
+                "Saída de áudio indisponível: $nativeError"
+            } else {
+                lastLoadError ?: "Não foi possível iniciar a saída de áudio do aparelho."
+            }
         }
         if (nativeReady) {
             runCatching { engine.nativeSetLimiterEnabled(true) }
