@@ -10,7 +10,8 @@ data class PianoTimbreSlot(
     val label: String = "Piano",
     val sourceUri: String? = null,
     val localPath: String? = null,
-    val accentHex: Long = 0xFF00E5FF
+    val accentHex: Long = 0xFF00E5FF,
+    val presetIndex: Int = 0
 )
 
 object PianoSlotStore {
@@ -32,7 +33,8 @@ object PianoSlotStore {
                             label = o.optString("label", "PART ${i + 1}"),
                             sourceUri = o.optString("sourceUri").ifBlank { null },
                             localPath = o.optString("localPath").ifBlank { null },
-                            accentHex = o.optLong("accentHex", 0xFF00E5FF)
+                            accentHex = o.optLong("accentHex", 0xFF00E5FF),
+                            presetIndex = o.optInt("presetIndex", 0).coerceAtLeast(0)
                         )
                     )
                 }
@@ -67,6 +69,7 @@ object PianoSlotStore {
                     put("sourceUri", s.sourceUri ?: "")
                     put("localPath", s.localPath ?: "")
                     put("accentHex", s.accentHex)
+                    put("presetIndex", s.presetIndex)
                 }
             )
         }
