@@ -570,7 +570,7 @@ void StageAudioEngine::allNotesOffLocked() {
 
 void StageAudioEngine::noteOn(int slotIndex, int note, int velocity) {
     if (slotIndex < 0 || slotIndex >= kNumSlots || note < 0 || note > 127 ||
-        velocity <= 0 || fluidSynth_ == nullptr) return;
+        velocity <= 0) return;
     const AudioCommand command{AudioCommandType::NoteOn, slotIndex, note, velocity, 0.0f};
     if (streamRunning_.load(std::memory_order_acquire)) {
         enqueueAudioCommand(command);
@@ -581,8 +581,7 @@ void StageAudioEngine::noteOn(int slotIndex, int note, int velocity) {
 }
 
 void StageAudioEngine::noteOff(int slotIndex, int note) {
-    if (slotIndex < 0 || slotIndex >= kNumSlots || note < 0 || note > 127 ||
-        fluidSynth_ == nullptr) return;
+    if (slotIndex < 0 || slotIndex >= kNumSlots || note < 0 || note > 127) return;
     const AudioCommand command{AudioCommandType::NoteOff, slotIndex, note, 0, 0.0f};
     if (streamRunning_.load(std::memory_order_acquire)) {
         enqueueAudioCommand(command);
