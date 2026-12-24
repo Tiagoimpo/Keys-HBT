@@ -157,7 +157,7 @@ object MidiHardwareBridge {
                 return@openDevice
             }
             openOutputPort = port
-            runCatching { port.connect(parser) }
+            runCatching { port.connect(receiver) }
                 .onSuccess {
                     openingDeviceId = null
                     val label = target.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
