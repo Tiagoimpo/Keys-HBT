@@ -28,6 +28,11 @@ Java_com_keyshbt_app_audio_NativeAudioEngine_nativeStartEngine(
     return engineInstance()->startEngine(preferExclusive == JNI_TRUE, preferredBufferFrames) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetTestTone(JNIEnv* /*env*/, jobject /*thiz*/, jboolean enabled) {
+    engineInstance()->setTestToneEnabled(enabled == JNI_TRUE);
+}
+
 JNIEXPORT jstring JNICALL
 Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetLastAudioError(JNIEnv* env, jobject /*thiz*/) {
     const std::string error = engineInstance()->getLastAudioError();
