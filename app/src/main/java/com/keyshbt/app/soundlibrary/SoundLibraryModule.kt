@@ -452,8 +452,8 @@ fun SoundLibraryModule(
                     } else {
                         when (displayMode) {
                             LibraryDisplayMode.WORKSTATION_OLED -> WorkstationOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, confirmSelection = false) }, { activateItem(it, confirmSelection = true) }, ::toggleFavorite)
-                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, closeAfterLoad = true) }, { activateItem(it, closeAfterLoad = true) }, ::toggleFavorite)
-                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, closeAfterLoad = true) }, { activateItem(it, closeAfterLoad = true) }, ::toggleFavorite)
+                            LibraryDisplayMode.SYNTH_MATRIX -> SynthMatrixView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, confirmSelection = false) }, { activateItem(it, confirmSelection = true) }, ::toggleFavorite)
+                            LibraryDisplayMode.MIXER_STRIP -> MixerOledView(visibleItems, activeId, favoriteIds, libraryTheme.panel, { activateItem(it, confirmSelection = false) }, { activateItem(it, confirmSelection = true) }, ::toggleFavorite)
                         }
                     }
                 }
