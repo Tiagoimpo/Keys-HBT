@@ -229,7 +229,7 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
     };
 
     std::shared_ptr<oboe::AudioStream> tempStream;
-    oboe::Result result = oboe::Result::ErrorUnspecified;
+    oboe::Result result = oboe::Result::OK;
     std::string attempts;
     for (const auto format : formats) {
         for (const auto performanceMode : performanceModes) {
