@@ -223,6 +223,20 @@ class TMWebBridge(
     }
 
     @JavascriptInterface
+    fun testAudioOutput(): String {
+        if (!AudioEngineAdapter.startEngine()) {
+            return "FALHA AO INICIAR ÁUDIO: " +
+                (AudioEngineAdapter.lastLoadError ?: "saída de áudio indisponível.")
+        }
+        if (!engine.isLibraryLoaded) return "FALHA: biblioteca nativa não carregada."
+        engine.safeCall { engine.nativeSetTestTone(true) }
+        Handler(Looper.getMainLooper()).postDelayed({
+            engine.safeCall { engine.nativeSetTestTone(false) }
+        }, 2000)
+        return "Teste iniciado: você deve ouvir um tom de 440 Hz por 2 segundos."
+    }
+
+    @JavascriptInterface
     fun getTelemetry(): String {
         val sr = engine.safeInt(48000) { engine.nativeGetSampleRate() }
         val buf = engine.safeInt(0) { engine.nativeGetBufferFrames() }
