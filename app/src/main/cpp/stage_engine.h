@@ -44,6 +44,7 @@ public:
     bool startEngine(bool preferExclusive = true, int preferredBufferFrames = 64);
     void stopEngine();
     bool isRunning() const { return streamRunning_.load(std::memory_order_acquire); }
+    std::string getLastAudioError();
 
     bool loadSoundFont(int slotIndex, const std::string& filePath, int presetIndex);
     int getPresetCount(int slotIndex);
@@ -113,6 +114,7 @@ private:
 
     std::shared_ptr<oboe::AudioStream> stream_;
     std::mutex streamMutex_;
+    std::string lastAudioError_;
     std::mutex synthMutex_;
 
     fluid_settings_t* fluidSettings_ = nullptr;
