@@ -9,11 +9,6 @@ import com.keyshbt.app.piano.AudioEngineAdapter
 import com.keyshbt.app.piano.PianoAudioPlayer
 import java.util.concurrent.ConcurrentHashMap
 
-data class MidiCcBinding(
-    val cc: Int = 0,
-    val target: String = ""
-)
-
 object MidiControllerManager {
     private val gateStates = ConcurrentHashMap<String, Boolean>()
     @Volatile private var cachedRules: List<MidiMappingRule> = emptyList()
@@ -30,20 +25,54 @@ object MidiControllerManager {
         value: Int,
         fallback: PianoAudioPlayer
     ) {
-        val normalized = value.coerceIn(0, 127) / 127f
-        val rule = cachedRules.firstOrNull {
-            it.messageType.equals("CC", ignoreCase = true) &&
-                it.channel == channel.coerceIn(0, 15) &&
-                it.data1 == cc.coerceIn(0, 127)
-        } ?: return
-
-        val activeSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
-        if (rule.targetKey == "slot_next" || rule.targetKey == "slot_prev" || rule.targetKey == "panic") {
-            val pressed = value >= 64
-            val gateKey = "${rule.targetKey}:$channel"
-            val wasPressed = gateStates.put(gateKey, pressed) ?: false
+        val rule = findRule("CC", channel, cc) ?: return
+        val pressed = value.coerceIn(0, 127) >= 64
+        if (isGateAction(rule.targetKey)) {
+            val key = "${rule.targetKey}:$channel"
+            val wasPressed = gateStates.put(key, pressed) ?: false
             if (!pressed || wasPressed) return
         }
+        applyRule(context, rule, value, fallback)
+    }
+
+    fun handleIncomingNote(
+        context: Context,
+        channel: Int,
+        note: Int,
+        velocity: Int,
+        noteOn: Boolean,
+        fallback: PianoAudioPlayer
+    ): Boolean {
+        val rule = findRule("NOTE", channel, note) ?: return false
+        if (!noteOn) {
+            if (isGateAction(rule.targetKey)) {
+                gateStates["${rule.targetKey}:$channel"] = false
+            }
+            return true
+        }
+        if (isGateAction(rule.targetKey)) {
+            val key = "${rule.targetKey}:$channel"
+            val wasPressed = gateStates.put(key, true) ?: false
+            if (wasPressed) return true
+        }
+        applyRule(context, rule, velocity, fallback)
+        return true
+    }
+
+    private fun findRule(type: String, channel: Int, data1: Int): MidiMappingRule? =
+        cachedRules.firstOrNull {
+            it.messageType.equals(type, ignoreCase = true) &&
+                it.channel == channel.coerceIn(0, 15) &&
+                it.data1 == data1.coerceIn(0, 127)
+        }
+
+    private fun isGateAction(target: String): Boolean =
+        target == "slot_next" || target == "slot_prev" || target == "panic"
+
+    private fun applyRule(context: Context, rule: MidiMappingRule, rawValue: Int, fallback: PianoAudioPlayer) {
+        val value = rawValue.coerceIn(0, 127)
+        val normalized = value / 127f
+        val activeSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
         when {
             rule.targetKey.startsWith("fader_") -> {
                 val slot = rule.targetKey.substringAfter("fader_").toIntOrNull() ?: return

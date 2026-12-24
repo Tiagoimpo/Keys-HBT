@@ -140,6 +140,17 @@ object MidiLearnState {
         return true
     }
 
+    @Synchronized
+    fun captureNote(channel: Int, note: Int): Boolean {
+        val target = targetKey ?: return false
+        val callback = onCaptured
+        targetKey = null
+        onCaptured = null
+        val rule = MidiMappingRule(target, "NOTE", channel.coerceIn(0, 15), note.coerceIn(0, 127))
+        android.os.Handler(android.os.Looper.getMainLooper()).post { callback?.invoke(rule) }
+        return true
+    }
+
     fun isLearning(): Boolean = targetKey != null
 }
 

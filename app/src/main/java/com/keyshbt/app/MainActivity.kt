@@ -42,37 +42,51 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val resumeCounter = androidx.compose.runtime.mutableIntStateOf(0)
     private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, java.util.concurrent.ConcurrentLinkedDeque<Int>>()
+    private val midiMappedNotes = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private val midiFallbackPlayer = PianoAudioPlayer()
 
     private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
         AudioEngineAdapter.allNotesOff(midiFallbackPlayer)
         MidiHardwareBridge.disconnect()
         midiNoteSlots.clear()
+        midiMappedNotes.clear()
         MidiControllerManager.load(this)
         MidiHardwareBridge.connect(
             context = this,
             preferredId = preferredId,
             onNoteOn = { channel, note, velocity ->
-                val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
                 val noteKey = (channel.coerceIn(0, 15) shl 7) or note.coerceIn(0, 127)
-                midiNoteSlots.computeIfAbsent(noteKey) { java.util.concurrent.ConcurrentLinkedDeque<Int>() }.addLast(slot)
-                val engineRunning = AudioEngineAdapter.isRunning()
-                val presetCount = AudioEngineAdapter.getPresetCount(slot)
-                onStatus(
-                    when {
-                        !engineRunning -> "MIDI recebeu nota $note • motor de áudio parado"
-                        presetCount <= 0 -> "MIDI recebeu nota $note • PART " + (slot + 1) + " sem SF2"
-                        else -> "MIDI ativo • nota $note • PART " + (slot + 1)
-                    }
+                val learned = MidiLearnState.captureNote(channel, note)
+                val mapped = !learned && MidiControllerManager.handleIncomingNote(
+                    this, channel, note, (velocity * 127f).toInt(), true, midiFallbackPlayer
                 )
-                AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
+                if (learned || mapped) {
+                    midiMappedNotes.add(noteKey)
+                } else {
+                    val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
+                    midiNoteSlots.computeIfAbsent(noteKey) { java.util.concurrent.ConcurrentLinkedDeque<Int>() }.addLast(slot)
+                    val engineRunning = AudioEngineAdapter.isRunning()
+                    val presetCount = AudioEngineAdapter.getPresetCount(slot)
+                    onStatus(
+                        when {
+                            !engineRunning -> "MIDI recebeu nota $note • motor de áudio parado"
+                            presetCount <= 0 -> "MIDI recebeu nota $note • PART " + (slot + 1) + " sem SF2"
+                            else -> "MIDI ativo • nota $note • PART " + (slot + 1)
+                        }
+                    )
+                    AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
+                }
             },
             onNoteOff = { channel, note ->
                 val noteKey = (channel.coerceIn(0, 15) shl 7) or note.coerceIn(0, 127)
-                val owners = midiNoteSlots[noteKey]
-                val slot = owners?.pollFirst() ?: MidiHardwareBridge.activeSlotIndex
-                if (owners != null && owners.isEmpty()) midiNoteSlots.remove(noteKey, owners)
-                AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
+                if (midiMappedNotes.remove(noteKey)) {
+                    MidiControllerManager.handleIncomingNote(this, channel, note, 0, false, midiFallbackPlayer)
+                } else {
+                    val owners = midiNoteSlots[noteKey]
+                    val slot = owners?.pollFirst() ?: MidiHardwareBridge.activeSlotIndex
+                    if (owners != null && owners.isEmpty()) midiNoteSlots.remove(noteKey, owners)
+                    AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
+                }
             },
             onSustain = { down ->
                 AudioEngineAdapter.setSustain(down, midiFallbackPlayer)
@@ -80,6 +94,7 @@ class MainActivity : ComponentActivity() {
             onStatus = { status ->
                 if (status.contains("desconectado", ignoreCase = true) || status.contains("procurando", ignoreCase = true)) {
                     midiNoteSlots.clear()
+                    midiMappedNotes.clear()
                     AudioEngineAdapter.allNotesOff(midiFallbackPlayer)
                 }
                 onStatus(status)
