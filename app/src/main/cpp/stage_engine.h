@@ -47,6 +47,7 @@ public:
     void stopEngine();
     bool isRunning() const { return streamRunning_.load(std::memory_order_acquire); }
     std::string getLastAudioError();
+    void setTestToneEnabled(bool enabled);
 
     bool loadSoundFont(int slotIndex, const std::string& filePath, int presetIndex);
     int getPresetCount(int slotIndex);
@@ -168,6 +169,8 @@ private:
     std::array<std::array<uint8_t, 128>, kNumSlots> activeNoteCounts_{};
 
     std::atomic<bool> streamRunning_{false};
+    std::atomic<bool> testToneEnabled_{false};
+    float testTonePhase_ = 0.0f; // Audio callback thread only.
     std::atomic<bool> exclusiveMode_{false};
     std::atomic<bool> sustainDown_{false};
     std::atomic<bool> limiterEnabled_{true};
