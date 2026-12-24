@@ -64,7 +64,7 @@ fun SoundLibraryModule(
     onDoubleTapClose: () -> Unit = {},
     selectedTheme: AppThemeId,
     onThemeChange: (AppThemeId) -> Unit,
-    onSoundActivated: (LibrarySoundItem) -> Unit = {},
+    onSoundActivated: (LibrarySoundItem, Int) -> Unit = { _, _ -> },
     onSoundDoubleTap: (LibrarySoundItem) -> Unit = {},
     initialTargetSlot: Int = 0,
     modifier: Modifier = Modifier
@@ -96,13 +96,20 @@ fun SoundLibraryModule(
     }
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var loadingSoundId by remember { mutableStateOf<String?>(null) }
+    var pendingConfirmId by remember { mutableStateOf<String?>(null) }
     var statusText by remember { mutableStateOf("Pronto • toque uma vez no timbre para carregar e voltar") }
 
     fun activateItem(item: LibrarySoundItem, confirmSelection: Boolean = false) {
-        if (loadingSoundId != null) return
         val destinationSlot = targetSlot
+        if (loadingSoundId != null) {
+            // A double tap can arrive while the first-tap preview is still loading.
+            // Queue the confirmation instead of dropping the second tap.
+            if (confirmSelection) pendingConfirmId = item.id
+            return
+        }
         activeId = item.id
         loadingSoundId = item.id
+        if (confirmSelection) pendingConfirmId = item.id
         statusText = if (confirmSelection) {
             "Confirmando ${item.name} na PART ${destinationSlot + 1}..."
         } else {
@@ -119,23 +126,23 @@ fun SoundLibraryModule(
                     )
                 }.getOrDefault(false)
             }
-            if (loaded) {
-                if (confirmSelection) {
-                    val presetName = AudioEngineAdapter.getPresetName(destinationSlot, 0).ifBlank { item.name }
-                    SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
-                    SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
-                    SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, presetName)
-                    syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
-                    onSoundActivated(item)
-                    statusText = "${item.name} confirmado no FADER ${destinationSlot + 1}"
-                } else {
-                    statusText = "Prévia ativa: ${item.name} • toque duas vezes para confirmar no FADER ${destinationSlot + 1}"
-                }
+            val shouldConfirm = loaded && (confirmSelection || pendingConfirmId == item.id)
+            if (loaded && shouldConfirm) {
+                val presetName = AudioEngineAdapter.getPresetName(destinationSlot, 0).ifBlank { item.name }
+                SoundLibraryCatalogStore.saveActiveId(ctx, item.id)
+                SoundLibraryCatalogStore.saveSlotSoundId(ctx, destinationSlot, item.id)
+                SoundLibraryCatalogStore.saveSlotPreset(ctx, destinationSlot, 0, presetName)
+                syncActiveSoundToPianoSlot(ctx, item, destinationSlot)
+                onSoundActivated(item, destinationSlot)
+                statusText = "${item.name} confirmado no FADER ${destinationSlot + 1}"
+            } else if (loaded) {
+                statusText = "Prévia ativa: ${item.name} • toque duas vezes para confirmar no FADER ${destinationSlot + 1}"
             } else {
                 statusText = "Falha ao carregar ${item.name}. O timbre anterior foi mantido."
             }
+            if (pendingConfirmId == item.id) pendingConfirmId = null
             loadingSoundId = null
-            if (confirmSelection && loaded) onSoundDoubleTap(item)
+            if (shouldConfirm) onSoundDoubleTap(item)
         }
     }
 
