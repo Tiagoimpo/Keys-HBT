@@ -30,6 +30,7 @@ object NativeAudioEngine {
     external fun nativeStopEngine()
     external fun nativeIsRunning(): Boolean
     external fun nativeGetLastAudioError(): String
+    external fun nativeSetTestTone(enabled: Boolean)
 
     external fun nativeLoadSoundFont(slotIndex: Int, filePath: String, presetIndex: Int): Boolean
     external fun nativeGetPresetCount(slotIndex: Int): Int
