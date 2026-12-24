@@ -266,6 +266,45 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
         if (tempStream) break;
     }
 
+    // Last-resort path: let Android choose the output format, channel count,
+    // sample rate, usage and device. This avoids rejecting a valid device because
+    // one of the optional stream hints is unsupported by its audio HAL.
+    if (!tempStream) {
+        oboe::AudioStreamBuilder fallbackBuilder;
+        fallbackBuilder.setDirection(oboe::Direction::Output);
+        fallbackBuilder.setSharingMode(oboe::SharingMode::Shared);
+        fallbackBuilder.setPerformanceMode(oboe::PerformanceMode::None);
+        fallbackBuilder.setCallback(this);
+        result = fallbackBuilder.openStream(tempStream);
+
+        if (result == oboe::Result::OK && tempStream) {
+            const auto negotiatedFormat = tempStream->getFormat();
+            const int negotiatedChannels = tempStream->getChannelCount();
+            const bool supportedFormat =
+                negotiatedFormat == oboe::AudioFormat::Float ||
+                negotiatedFormat == oboe::AudioFormat::I16;
+            if (!supportedFormat || negotiatedChannels < 1) {
+                LOGW("Oboe default fallback negotiated unsupported output: format=%d channels=%d",
+                     static_cast<int>(negotiatedFormat), negotiatedChannels);
+                tempStream->close();
+                tempStream.reset();
+                attempts += (attempts.empty() ? "" : "; ");
+                attempts += "DEFAULT_SHARED: formato/canais negociados não suportados";
+            } else {
+                LOGI("Oboe default fallback opened: format=%d channels=%d rate=%d device=%d",
+                     static_cast<int>(negotiatedFormat), negotiatedChannels,
+                     tempStream->getSampleRate(), tempStream->getDeviceId());
+            }
+        } else {
+            attempts += (attempts.empty() ? "" : "; ");
+            attempts += std::string("DEFAULT_SHARED: ") + oboe::convertToText(result);
+            if (tempStream) {
+                tempStream->close();
+                tempStream.reset();
+            }
+        }
+    }
+
     if (result != oboe::Result::OK || !tempStream) {
         const std::string reason = std::string("openStream ") +
             (exclusive ? "exclusivo" : "compartilhado") + ": " +
