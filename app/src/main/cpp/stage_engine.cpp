@@ -75,26 +75,26 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
         return false;
     }
 
+    // Keep the stream request conservative. Several Android devices reject a forced
+    // 48 kHz + channel count + callback size combination with ErrorIllegalArgument.
+    // Let Oboe negotiate the device's native rate and burst size instead.
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Output);
     builder.setPerformanceMode(oboe::PerformanceMode::LowLatency);
     builder.setSharingMode(exclusive ? oboe::SharingMode::Exclusive : oboe::SharingMode::Shared);
-    builder.setSampleRate(48000);
-    builder.setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium);
-    builder.setChannelCount(2);
     builder.setFormat(oboe::AudioFormat::Float);
-    builder.setFramesPerCallback(preferredBufferFrames);
-    builder.setUsage(oboe::Usage::Game);
+    builder.setUsage(oboe::Usage::Media);
     builder.setContentType(oboe::ContentType::Music);
-    const int preferredDeviceId = preferredDeviceId_.load(std::memory_order_acquire);
-    if (preferredDeviceId >= 0) builder.setDeviceId(preferredDeviceId);
+    // Do not force a device ID, sample rate, channel count, or frames per callback.
+    // The Android audio policy chooses a valid route/configuration for this device.
     builder.setCallback(this);
 
     std::shared_ptr<oboe::AudioStream> tempStream;
     oboe::Result result = builder.openStream(tempStream);
     if (result != oboe::Result::OK || !tempStream) {
         const std::string reason = std::string("openStream ") +
-            (exclusive ? "exclusivo" : "compartilhado") + ": " + oboe::convertToText(result);
+            (exclusive ? "exclusivo" : "compartilhado") + " (configuração automática): " +
+            oboe::convertToText(result);
         LOGW("Oboe %s", reason.c_str());
         if (!lastAudioError_.empty()) lastAudioError_ += " | ";
         lastAudioError_ += reason;
@@ -104,7 +104,7 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
     int actualRate = tempStream->getSampleRate();
     if (actualRate <= 0) actualRate = 48000;
     int actualFrames = tempStream->getFramesPerCallback();
-    if (actualFrames <= 0) actualFrames = preferredBufferFrames;
+    if (actualFrames <= 0) actualFrames = std::max(1, preferredBufferFrames);
 
     sampleRate_.store(actualRate, std::memory_order_release);
     bufferFrames_.store(actualFrames, std::memory_order_release);
@@ -112,7 +112,7 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
                          std::memory_order_release);
 
     if (actualRate != 48000) {
-        LOGW("Device opened at %d Hz while FluidSynth is configured for 48000 Hz", actualRate);
+        LOGW("Device opened at %d Hz while FluidSynth render rate is 48000 Hz", actualRate);
     }
 
     result = tempStream->requestStart();
