@@ -11,11 +11,12 @@ class PianoNoteEngine(
 
     fun press(pointerId: Long, midiNote: Int, velocity: Float = 0.9f) {
         val previous = pointerToNote.put(pointerId, midiNote)
-        if (previous != null && previous != midiNote) {
+        if (previous == midiNote) return
+        if (previous != null) {
             releaseNoteIfUnreferenced(previous, ignorePointer = pointerId)
         }
-        activeNotes.add(midiNote)
-        onNoteOn(midiNote, velocity)
+        // Emit one Note On per pitch; additional pointers share the same held voice.
+        if (activeNotes.add(midiNote)) onNoteOn(midiNote, velocity)
     }
 
     fun releasePointer(pointerId: Long) {

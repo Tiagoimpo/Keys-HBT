@@ -7,7 +7,6 @@ import com.keyshbt.app.piano.PianoTimbreSlot
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,6 +89,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.Orientation
 private val WHITE_SEMITONES = listOf(0, 2, 4, 5, 7, 9, 11)
 
+@Deprecated("Legacy Compose piano. MainActivity owns the live WebView/MIDI session.")
 @Composable
 fun PianoModule(
     config: PianoConfig,
@@ -140,6 +140,7 @@ fun PianoModule(
     var keysHbtGlowPercent by remember { mutableFloatStateOf(0.75f) }
 
     val audioPlayer = remember { PianoAudioPlayer() }
+    val noteLayerOwners = remember { java.util.concurrent.ConcurrentHashMap<Int, List<Int>>() }
     val activeLayerIndices by rememberUpdatedState(
         keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots)
     )
@@ -147,13 +148,16 @@ fun PianoModule(
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                activeLayerIndices.forEach { layerIdx ->
+                val owners = activeLayerIndices.toList()
+                noteLayerOwners[note] = owners
+                owners.forEach { layerIdx ->
                     AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer)
                 }
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                activeLayerIndices.forEach { layerIdx ->
+                val owners = noteLayerOwners.remove(note) ?: activeLayerIndices.toList()
+                owners.forEach { layerIdx ->
                     AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer)
                 }
             }
@@ -164,7 +168,6 @@ fun PianoModule(
         AudioEngineAdapter.startEngine()
             AudioEngineAdapter.setLimiterEnabled(true)
             AudioEngineAdapter.setMasterEq(-1.5f, 1.5f)
-            audioPlayer.start()
         onDispose {
             engine.allNotesOff()
             audioPlayer.release()
@@ -194,40 +197,6 @@ fun PianoModule(
             PianoSlotStore.saveActiveId(ctx, target.id)
         }
         editingSlot = null
-    }
-
-    val keysHbtContext = androidx.compose.ui.platform.LocalContext.current
-
-    DisposableEffect(Unit) {
-
-        val midiCtx = keysHbtContext
-
-        MidiHardwareBridge.connect(
-
-            context = midiCtx,
-
-            onNoteOn = { channel: Int, note: Int, vel: Float ->
-                val pointerId = Long.MIN_VALUE + (channel.coerceIn(0, 15) * 128L) + note.coerceIn(0, 127)
-                runCatching { engine.press(pointerId, note, vel) }
-            },
-
-            onNoteOff = { channel: Int, note: Int ->
-                val pointerId = Long.MIN_VALUE + (channel.coerceIn(0, 15) * 128L) + note.coerceIn(0, 127)
-                runCatching { engine.releasePointer(pointerId) }
-            },
-
-            onSustain = { down ->
-                    runCatching {
-                        val effectiveDown = if (invertSustain) !down else down
-                        AudioEngineAdapter.setSustain(effectiveDown, audioPlayer)
-                        onConfigChange(config.copy(sustainEnabled = effectiveDown))
-                    }
-                }
-
-        )
-
-        onDispose { MidiHardwareBridge.disconnect() }
-
     }
 
     LaunchedEffect(activeSlot?.label, activeSlot?.presetIndex, activeSlot?.localPath, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
