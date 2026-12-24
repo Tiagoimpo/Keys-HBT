@@ -70,7 +70,10 @@ StageAudioEngine::~StageAudioEngine() {
 }
 
 bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFrames) {
-    if (fluidSynth_ == nullptr) return false;
+    if (fluidSynth_ == nullptr) {
+        lastAudioError_ += "Motor FluidSynth não foi inicializado. ";
+        return false;
+    }
 
     oboe::AudioStreamBuilder builder;
     builder.setDirection(oboe::Direction::Output);
@@ -90,8 +93,11 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
     std::shared_ptr<oboe::AudioStream> tempStream;
     oboe::Result result = builder.openStream(tempStream);
     if (result != oboe::Result::OK || !tempStream) {
-        LOGW("Oboe openStream failed (exclusive=%d): %s",
-             exclusive ? 1 : 0, oboe::convertToText(result));
+        const std::string reason = std::string("openStream ") +
+            (exclusive ? "exclusivo" : "compartilhado") + ": " + oboe::convertToText(result);
+        LOGW("Oboe %s", reason.c_str());
+        if (!lastAudioError_.empty()) lastAudioError_ += " | ";
+        lastAudioError_ += reason;
         return false;
     }
 
@@ -111,7 +117,10 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
 
     result = tempStream->requestStart();
     if (result != oboe::Result::OK) {
-        LOGE("Oboe requestStart failed: %s", oboe::convertToText(result));
+        const std::string reason = std::string("requestStart: ") + oboe::convertToText(result);
+        LOGE("Oboe %s", reason.c_str());
+        if (!lastAudioError_.empty()) lastAudioError_ += " | ";
+        lastAudioError_ += reason;
         tempStream->close();
         return false;
     }
@@ -126,7 +135,11 @@ bool StageAudioEngine::openStreamInternal(bool exclusive, int preferredBufferFra
 bool StageAudioEngine::startEngine(bool preferExclusive, int preferredBufferFrames) {
     std::lock_guard<std::mutex> lock(streamMutex_);
     if (streamRunning_.load(std::memory_order_acquire)) return true;
-    if (fluidSynth_ == nullptr) return false;
+    lastAudioError_.clear();
+    if (fluidSynth_ == nullptr) {
+        lastAudioError_ = "Motor FluidSynth não foi inicializado.";
+        return false;
+    }
 
     const int clampedFrames = std::clamp(preferredBufferFrames, 32, 1024);
     if (preferExclusive && openStreamInternal(true, clampedFrames)) return true;
@@ -135,7 +148,15 @@ bool StageAudioEngine::startEngine(bool preferExclusive, int preferredBufferFram
         LOGW("Preferred output device unavailable; falling back to system default");
         if (openStreamInternal(false, clampedFrames)) return true;
     }
-    return openStreamInternal(false, 256);
+    if (openStreamInternal(false, 256)) return true;
+    if (lastAudioError_.empty()) lastAudioError_ = "Oboe não conseguiu abrir a saída de áudio.";
+    LOGE("Audio output could not start after all fallback attempts: %s", lastAudioError_.c_str());
+    return false;
+}
+
+std::string StageAudioEngine::getLastAudioError() {
+    std::lock_guard<std::mutex> lock(streamMutex_);
+    return lastAudioError_.empty() ? "Sem detalhes adicionais do Oboe." : lastAudioError_;
 }
 
 void StageAudioEngine::stopEngine() {
