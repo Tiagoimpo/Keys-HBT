@@ -120,68 +120,25 @@ object MidiHardwareBridge {
         openingDeviceId = targetId
         report("Conectando ao teclado MIDI…", onStatus)
 
-        val parser = object : MidiReceiver() {
-            private var runningStatus = 0
-            private var expectedLen = 0
-            private val buf = ByteArray(2)
-            private var idx = 0
-
+        val messageParser = MidiMessageParser(
+            onNoteOn = { channel, note, velocity ->
+                onNoteOn(channel, note, (velocity / 127f).coerceIn(0.01f, 1f))
+            },
+            onNoteOff = onNoteOff,
+            onSustain = { down -> onSustain?.invoke(down) },
+            onControlChange = { channel, cc, value ->
+                onControlChange?.invoke(channel, cc, value)
+            },
+            onPitchBend = { channel, normalized ->
+                onPitchBend?.invoke(channel, normalized)
+            }
+        )
+        val receiver = object : MidiReceiver() {
             override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
-                val end = offset + count
-                var i = offset
-                while (i < end) {
-                    val b = msg[i].toInt() and 0xFF
-                    i++
-                    if (b >= 0xF8) continue
-                    if ((b and 0x80) != 0) {
-                        if (b < 0xF0) {
-                            runningStatus = b
-                            idx = 0
-                            expectedLen = when (b and 0xF0) {
-                                0xC0, 0xD0 -> 1
-                                else -> 2
-                            }
-                        } else {
-                            runningStatus = 0
-                            expectedLen = 0
-                            idx = 0
-                        }
-                        continue
-                    }
-                    if (runningStatus == 0 || expectedLen == 0) continue
-                    if (idx < buf.size) buf[idx++] = b.toByte()
-                    if (idx == expectedLen) {
-                        val status = runningStatus
-                        val command = status and 0xF0
-                        val channel = status and 0x0F
-                        val d1 = buf[0].toInt() and 0x7F
-                        val d2 = if (expectedLen > 1) buf[1].toInt() and 0x7F else 0
-                        when (command) {
-                            0x90 -> if (d2 > 0) {
-                                val velocity = (d2 / 127f).coerceIn(0.01f, 1f)
-                                onNoteOn(channel, d1, velocity)
-                            } else onNoteOff(channel, d1)
-                            0x80 -> onNoteOff(channel, d1)
-                            0xE0 -> {
-                                val bend14 = d1 or (d2 shl 7)
-                                val normalized = ((bend14 - 8192) / 8192f).coerceIn(-1f, 1f)
-                                onPitchBend?.invoke(channel, normalized)
-                            }
-                            0xB0 -> {
-                                if (d1 == 64) {
-                                    val down = d2 >= 64
-                                    onSustain?.invoke(down)
-                                } else {
-                                    onControlChange?.invoke(channel, d1, d2)
-                                }
-                            }
-                        }
-                        idx = 0
-                    }
-                }
+                messageParser.consume(msg, offset, count)
             }
         }
-        currentReceiver = parser
+        currentReceiver = receiver
 
         mgr.openDevice(target, { device ->
             if (device == null) {
