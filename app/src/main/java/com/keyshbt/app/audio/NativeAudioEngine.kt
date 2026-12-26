@@ -29,6 +29,7 @@ object NativeAudioEngine {
     external fun nativeStartEngine(preferExclusive: Boolean, preferredBufferFrames: Int): Boolean
     external fun nativeStopEngine()
     external fun nativeIsRunning(): Boolean
+    external fun nativeGetLastAudioError(): String
 
     external fun nativeLoadSoundFont(slotIndex: Int, filePath: String, presetIndex: Int): Boolean
     external fun nativeGetPresetCount(slotIndex: Int): Int
@@ -45,6 +46,9 @@ object NativeAudioEngine {
     external fun nativeSetSlotSolo(slotIndex: Int, solo: Boolean)
     external fun nativeSetSlotVolume(slotIndex: Int, volume: Float)
     external fun nativeSetSlotPan(slotIndex: Int, pan: Float)
+    external fun nativeSetSlotExpression(slotIndex: Int, expression: Float)
+    external fun nativeSetSlotParam(slotIndex: Int, parameter: Int, value: Float)
+    external fun nativeSetPreferredDeviceId(deviceId: Int)
     external fun nativeSetSlotTranspose(slotIndex: Int, semitones: Int)
     external fun nativeSetSlotKeyRange(slotIndex: Int, minNote: Int, maxNote: Int)
     external fun nativeSetSlotVelocityCurve(slotIndex: Int, curve: Int)

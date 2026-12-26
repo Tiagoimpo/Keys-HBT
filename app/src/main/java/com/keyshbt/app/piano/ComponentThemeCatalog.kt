@@ -9,13 +9,19 @@ enum class KeyboardThemeStyle(
     val whiteBottom: Long,
     val blackBase: Long,
     val glow: Long,
-    val frameBorder: Long
+    val frameBorder: Long,
+    val rainbow: Boolean = false
 ) {
     NEON_CYAN("Ciano Palco", 0xFFF4F8FC, 0xFFDCE6F2, 0xFF121722, 0xFF00E5FF, 0xFF00E5FF),
     IVORY_CLASSIC("Marfim Real", 0xFFFFFDF7, 0xFFEAE2D3, 0xFF231E1A, 0xFFD4A359, 0xFFB8925A),
     NORD_CHARCOAL("Carvão Nord", 0xFFEDEFF2, 0xFFC9CFD8, 0xFF1B1014, 0xFFFF4D6D, 0xFFFF4D6D),
     GOLD_GRAND("Ouro Fantom", 0xFFFBF6E9, 0xFFE2D3B0, 0xFF19150E, 0xFFFFB703, 0xFFFFB703),
-    MINT_STAGE("Menta ao Vivo", 0xFFF2FBF7, 0xFFD2ECE2, 0xFF0D1D18, 0xFF2EE6A6, 0xFF2EE6A6)
+    MINT_STAGE("Menta ao Vivo", 0xFFF2FBF7, 0xFFD2ECE2, 0xFF0D1D18, 0xFF2EE6A6, 0xFF2EE6A6),
+    ALL_BLACK("Teclas Pretas", 0xFF353B46, 0xFF171C25, 0xFF05070B, 0xFF55D9D1, 0xFF55D9D1),
+    PURPLE_NEON("Roxo Neon", 0xFFD8B8FF, 0xFF503080, 0xFF10091B, 0xFFB16AFF, 0xFFB16AFF),
+    RED_NEON("Vermelho Neon", 0xFFFFC2C7, 0xFF6D2634, 0xFF17070B, 0xFFFF485D, 0xFFFF485D),
+    BLUE_ICE("Azul Gelo", 0xFFD7F5FF, 0xFF397EA6, 0xFF071725, 0xFF35C9FF, 0xFF35C9FF),
+    RAINBOW("Arco-íris RGB", 0xFFFFFFFF, 0xFFE8E8F2, 0xFF100D1A, 0xFFB16AFF, 0xFFB16AFF, rainbow = true)
 }
 
 enum class KnobThemeStyle(
@@ -58,3 +64,19 @@ object ComponentThemePrefs {
 
 fun KeyboardThemeStyle.glowColor(): Color = Color(glow)
 fun KnobThemeStyle.primaryColor(): Color = Color(primary)
+
+
+enum class WorkstationPanelStyle(val label: String, val cornerDp: Int) {
+    CLASSIC("Clássico", 10), ROUNDED("Arredondado", 20), FUTURISTIC("Futurista", 4)
+}
+object WorkstationPanelPrefs {
+    private const val PREFS = "keys_hbt_component_themes"
+    private const val KEY_PANEL = "workstation_panel_style"
+    fun load(context: Context): WorkstationPanelStyle {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PANEL, null)
+        return runCatching { WorkstationPanelStyle.valueOf(raw ?: "") }.getOrDefault(WorkstationPanelStyle.ROUNDED)
+    }
+    fun save(context: Context, style: WorkstationPanelStyle) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_PANEL, style.name).apply()
+    }
+}

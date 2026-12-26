@@ -1,180 +1,414 @@
 package com.keyshbt.app
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.Surface
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.AnimatedVisibility
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import com.keyshbt.app.fadersknobs.FaderKnobModule
-import com.keyshbt.app.piano.PianoConfig
-import com.keyshbt.app.piano.PianoModule
-import com.keyshbt.app.piano.PianoCleanHost
-import com.keyshbt.app.piano.PianoAudioPlayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.keyshbt.app.audio.NativeAudioEngine
 import com.keyshbt.app.piano.AudioEngineAdapter
-import com.keyshbt.app.piano.PianoNoteEngine
+import com.keyshbt.app.piano.PianoAudioPlayer
 import com.keyshbt.app.settings.audio_midi.AudioMidiConfig
 import com.keyshbt.app.settings.audio_midi.SettingsAudioMidiModule
+import com.keyshbt.app.settings.audio_midi.MidiHardwareBridge
+import com.keyshbt.app.settings.audio_midi.MidiMappingStore
+import com.keyshbt.app.settings.audio_midi.AudioDeviceRouter
+import com.keyshbt.app.settings.audio_midi.MidiLearnState
+import com.keyshbt.app.midi.MidiControllerManager
 import com.keyshbt.app.soundlibrary.KeysHbtAppTheme
 import com.keyshbt.app.soundlibrary.SoundLibraryModule
-import com.keyshbt.app.audio.NativeAudioEngine
+import com.keyshbt.app.soundlibrary.SoundLibraryCatalogStore
 import com.keyshbt.app.ui.TMWebWorkstationScreen
-
-private enum class AppTab(val label: String) {
-    PIANO("Piano"),
-    FADERS("Fader e Knob"),
-    SETTINGS("Configurações"),
-    LIBRARY("Livraria de Sons"),
-    TM_WEB("TM Web")
-}
+import com.keyshbt.app.update.AppUpdateManager
+import com.keyshbt.app.update.ReleaseUpdate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val resumeCounter = androidx.compose.runtime.mutableIntStateOf(0)
+    private val midiNoteSlots = java.util.concurrent.ConcurrentHashMap<Int, Int>()
+    private val midiFallbackPlayer = PianoAudioPlayer()
+
+    private fun connectMidi(preferredId: String?, onStatus: (String) -> Unit) {
+        NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+        MidiHardwareBridge.disconnect()
+        midiNoteSlots.clear()
+        MidiControllerManager.load(this)
+        MidiHardwareBridge.connect(
+            context = this,
+            preferredId = preferredId,
+            onNoteOn = { note, velocity ->
+                val slot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7)
+                midiNoteSlots[note] = slot
+                val engineRunning = AudioEngineAdapter.isRunning()
+                val presetCount = AudioEngineAdapter.getPresetCount(slot)
+                onStatus(
+                    when {
+                        !engineRunning -> "MIDI recebeu nota $note • motor de áudio parado"
+                        presetCount <= 0 -> "MIDI recebeu nota $note • PART " + (slot + 1) + " sem SF2"
+                        else -> "MIDI ativo • nota $note • PART " + (slot + 1)
+                    }
+                )
+                AudioEngineAdapter.noteOn(slot, note, velocity, midiFallbackPlayer)
+            },
+            onNoteOff = { note ->
+                val slot = midiNoteSlots.remove(note) ?: MidiHardwareBridge.activeSlotIndex
+                AudioEngineAdapter.noteOff(slot.coerceIn(0, 7), note, midiFallbackPlayer)
+            },
+            onSustain = { down ->
+                NativeAudioEngine.safeCall { NativeAudioEngine.nativeSetSustain(down) }
+            },
+            onStatus = { status ->
+                if (status.contains("desconectado", ignoreCase = true) || status.contains("procurando", ignoreCase = true)) {
+                    midiNoteSlots.clear()
+                    NativeAudioEngine.safeCall { NativeAudioEngine.nativeAllNotesOff() }
+                }
+                onStatus(status)
+            },
+            onControlChange = { channel, cc, value ->
+                if (!MidiLearnState.capture(channel, cc)) {
+                    MidiControllerManager.handleIncomingCc(this, channel, cc, value)
+                }
+            }
+        )
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumeCounter.intValue++
+    }
+
+    override fun onDestroy() {
+        MidiHardwareBridge.disconnect()
+        midiNoteSlots.clear()
+        AudioEngineAdapter.stopEngine()
+        midiFallbackPlayer.release()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         KeysHbtSyncHub.init(this)
         setContent {
-            val ctx = LocalContext.current
+            val resumeTick = resumeCounter.intValue
             val sync by KeysHbtSyncHub.state.collectAsState()
-            var currentTab by remember { mutableStateOf(AppTab.PIANO) }
-            var pianoConfig by remember { mutableStateOf(PianoConfig()) }
             var audioMidiConfig by remember { mutableStateOf(AudioMidiConfig()) }
+            var settingsOpen by remember { mutableStateOf(false) }
+            var soundLibraryOpen by remember { mutableStateOf(false) }
+            var libraryTargetSlot by remember { mutableStateOf(0) }
+            var availableUpdate by remember { mutableStateOf<ReleaseUpdate?>(null) }
+            var showUpdatePrompt by remember { mutableStateOf(false) }
+            var showUpdateDialog by remember { mutableStateOf(false) }
+            var showUpdateResultDialog by remember { mutableStateOf(false) }
+            var checkingUpdate by remember { mutableStateOf(false) }
+            var hasAskedUpdateThisSession by remember { mutableStateOf(false) }
+            var updateDownloading by remember { mutableStateOf(false) }
+            var updateStatus by remember { mutableStateOf<String?>(null) }
+            var midiStatus by remember { mutableStateOf(MidiHardwareBridge.connectionStatus) }
+            val reconnectMidi: (String?) -> Unit = { preferredId ->
+                connectMidi(preferredId) { status -> midiStatus = status }
+            }
+            val updateScope = rememberCoroutineScope()
 
-            KeysHbtAppTheme(themeId = sync.appTheme) {
-                Scaffold(
-                    // bottomBar removido: navegação movida para o seletor expansível no topo
-                ) { innerPadding ->
-                    val mod = Modifier.padding(innerPadding)
-                    TopNavAccordionBar(
-    currentTab = currentTab,
-    onSelectTab = { currentTab = it }
-)
-when (currentTab) {
-    AppTab.TM_WEB -> TMWebWorkstationScreen(engine = NativeAudioEngine, modifier = mod)
-                    AppTab.PIANO -> PianoCleanHost(
-                        activeTimbreLabel = sync.slots.firstOrNull { it.id == sync.activeSlotId }?.label ?: "Livraria / SF2",
-                        onOpenLibrary = { currentTab = AppTab.LIBRARY },
-                        onPanicAudio = {
-                            runCatching {
-                                val player = PianoAudioPlayer()
-                                AudioEngineAdapter.allNotesOff(player)
+            val downloadAndInstallUpdate: (ReleaseUpdate) -> Unit = { update ->
+                if (!updateDownloading) {
+                    updateScope.launch {
+                        updateDownloading = true
+                        updateStatus = "Baixando ${update.versionName}..."
+                        try {
+                            val apk = withContext(Dispatchers.IO) {
+                                AppUpdateManager.downloadApk(this@MainActivity, update)
                             }
-                        },
-                        onNoteDown = { _ -> },
-                        onNoteUp = { _ -> }
-                    )
-                        AppTab.FADERS -> FaderKnobModule(
-                            state = sync.faderKnobState,
-                            onStateChange = { st -> KeysHbtSyncHub.setFaderKnobState(ctx, st) },
-                            activeSlotId = sync.activeSlotId,
-                            onSelectSlot = { id -> KeysHbtSyncHub.setActiveSlot(ctx, id) },
-                            onSlotsUpdated = { updated -> KeysHbtSyncHub.setSlots(ctx, updated) },
-                            modifier = mod
-                        )
-                        AppTab.SETTINGS -> SettingsAudioMidiModule(audioMidiConfig, { audioMidiConfig = it }, mod)
-                        AppTab.LIBRARY -> SoundLibraryModule(
-                    selectedTheme = sync.appTheme,
-                    onSoundActivated = { KeyshbtSyncHub.refreshSlotsFromStore(ctx) },
-                    onThemeChange = { theme -> KeyshbtSyncHub.setAppTheme(ctx, theme) },
-                    modifier = mod,
-                    onDoubleTapClose = { currentTab = AppTab.PIANO },
-                    onSoundDoubleTap = { _ -> currentTab = AppTab.PIANO }
-                )
+                            updateStatus = "Download concluído. Abrindo instalador do Android..."
+                            AppUpdateManager.installApk(this@MainActivity, apk)
+                        } catch (error: Exception) {
+                            updateStatus = error.message ?: "Não foi possível baixar a atualização."
+                        } finally {
+                            updateDownloading = false
+                        }
                     }
                 }
             }
-        }
-    }
-}
 
-
-private fun AppTab.shortTitle(): String = when (this) {
-    AppTab.PIANO -> "Piano"
-    AppTab.FADERS -> "Fader e Knob"
-    AppTab.SETTINGS -> "Configurações"
-    AppTab.LIBRARY -> "Livraria de Sons",
-    AppTab.TM_WEB -> "TM Web"
-}
-
-@Composable
-private fun TopNavAccordionBar(
-    currentTab: AppTab,
-    onSelectTab: (AppTab) -> Unit,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val tabs = remember { AppTab.entries }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            tonalElevation = 4.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
-            modifier = androidx.compose.ui.Modifier.clickable { expanded = !expanded }
-        ) {
-            Row(
-                modifier = androidx.compose.ui.Modifier
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            val installPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.StartActivityForResult()
             ) {
-                if (currentTab != AppTab.LIBRARY) { Text(text = "Keys-HBT • ${currentTab.shortTitle()}") }
-                Text(text = if (expanded) "▴" else "▾")
+                if (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
+                    availableUpdate?.let { downloadAndInstallUpdate(it) }
+                } else {
+                    updateStatus = "Permissão não concedida. Autorize a instalação para continuar."
+                }
             }
-        }
 
-        AnimatedVisibility(visible = expanded) {
-            Row(
-                modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                tabs.forEach { tab ->
-                    val selected = tab == currentTab
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        tonalElevation = if (selected) 8.dp else 2.dp,
-                        border = BorderStroke(
-                            width = if (selected) 2.dp else 1.dp,
-                            color = if (selected)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                        ),
-                        modifier = androidx.compose.ui.Modifier
-                            .weight(1f)
-                            .clickable {
-                                onSelectTab(tab)
-                                expanded = false
+            LaunchedEffect(resumeTick) {
+                if (resumeTick > 0 && !hasAskedUpdateThisSession) {
+                    hasAskedUpdateThisSession = true
+                    delay(500)
+                    showUpdatePrompt = true
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                MidiHardwareBridge.restoreActiveSlot(this@MainActivity)
+                val audioReady = withContext(Dispatchers.IO) {
+                    val preferredOutput = AudioDeviceRouter.resolvePreferredDevice(
+                        this@MainActivity,
+                        AudioDeviceRouter.listOutputDevices(this@MainActivity)
+                    )
+                    AudioEngineAdapter.setPreferredDeviceId(preferredOutput?.id ?: -1)
+                    val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                    if (started) {
+                        val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
+                        val assignments = (0..7).mapNotNull { slot ->
+                            val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
+                            val item = savedItems.firstOrNull { it.id == soundId }
+                            if (item != null) Triple(slot, item, SoundLibraryCatalogStore.loadSlotPresetIndex(this@MainActivity, slot)) else null
+                        }
+                        if (assignments.isNotEmpty()) {
+                            assignments.forEach { (slot, item, presetIndex) ->
+                                AudioEngineAdapter.syncSlotSoundFont(
+                                    slotIndex = slot,
+                                    localPath = item.filePath,
+                                    presetIndex = presetIndex,
+                                    fallback = PianoAudioPlayer()
+                                )
                             }
-                    ) {
-                        Column(
-                            modifier = androidx.compose.ui.Modifier
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(text = if (selected) "●" else "◦")
-                            Text(text = tab.shortTitle(), maxLines = 1)
+                        } else {
+                            val activeId = SoundLibraryCatalogStore.loadActiveId(this@MainActivity)
+                            val activeItem = savedItems.firstOrNull { it.id == activeId } ?: savedItems.firstOrNull()
+                            if (activeItem != null) {
+                                AudioEngineAdapter.syncSlotSoundFont(
+                                    slotIndex = 0,
+                                    localPath = activeItem.filePath,
+                                    presetIndex = SoundLibraryCatalogStore.loadSlotPresetIndex(this@MainActivity, 0),
+                                    fallback = PianoAudioPlayer()
+                                )
+                            }
+                        }
+                    }
+                    started
+                }
+                if (!audioReady) midiStatus = "Áudio indisponível — verifique a saída de som"
+                reconnectMidi(MidiMappingStore.loadSelectedMidiId(this@MainActivity))
+            }
+
+            KeysHbtAppTheme(themeId = sync.appTheme) {
+                Box(Modifier.fillMaxSize()) {
+                    if (showUpdatePrompt) {
+                        AlertDialog(
+                            onDismissRequest = { if (!checkingUpdate) showUpdatePrompt = false },
+                            title = { Text("DESEJA ATUALIZAR O APP?", fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Vamos procurar a versão mais recente do KEYS HBT. Se houver uma atualização, você poderá baixar e instalar.")
+                                    if (checkingUpdate) {
+                                        CircularProgressIndicator()
+                                        Text("Verificando a versão mais recente...")
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = !checkingUpdate,
+                                    onClick = {
+                                        checkingUpdate = true
+                                        updateScope.launch {
+                                            val update = withContext(Dispatchers.IO) {
+                                                AppUpdateManager.checkForUpdate(this@MainActivity)
+                                            }
+                                            checkingUpdate = false
+                                            showUpdatePrompt = false
+                                            if (update != null) {
+                                                availableUpdate = update
+                                                showUpdateDialog = true
+                                                updateStatus = null
+                                                if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                                                    installPermissionLauncher.launch(
+                                                        Intent(
+                                                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                            Uri.parse("package:$packageName")
+                                                        )
+                                                    )
+                                                } else {
+                                                    downloadAndInstallUpdate(update)
+                                                }
+                                            } else {
+                                                updateStatus = AppUpdateManager.lastCheckStatus
+                                                showUpdateResultDialog = true
+                                            }
+                                        }
+                                    }
+                                ) { Text(if (checkingUpdate) "VERIFICANDO..." else "SIM, VERIFICAR") }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    enabled = !checkingUpdate,
+                                    onClick = { showUpdatePrompt = false }
+                                ) { Text("NÃO AGORA") }
+                            }
+                        )
+                    }
+                    if (showUpdateResultDialog) {
+                        AlertDialog(
+                            onDismissRequest = { showUpdateResultDialog = false },
+                            title = { Text("VERIFICAÇÃO CONCLUÍDA", fontWeight = FontWeight.Bold) },
+                            text = { Text(updateStatus ?: "Não foi possível confirmar se existe uma nova versão.") },
+                            confirmButton = {
+                                Button(onClick = { showUpdateResultDialog = false }) { Text("OK") }
+                            }
+                        )
+                    }
+                    if (showUpdateDialog && availableUpdate != null) {
+                        val update = availableUpdate!!
+                        AlertDialog(
+                            onDismissRequest = { if (!updateDownloading) showUpdateDialog = false },
+                            title = {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("NOVA ATUALIZAÇÃO DISPONÍVEL", fontWeight = FontWeight.Bold)
+                                    Text(update.versionName, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                                }
+                            },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(update.notes, style = MaterialTheme.typography.bodyMedium)
+                                    updateStatus?.let {
+                                        Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(
+                                        "A instalação será confirmada pelo Android.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = !updateDownloading,
+                                    onClick = {
+                                        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                                            installPermissionLauncher.launch(
+                                                Intent(
+                                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                    Uri.parse("package:$packageName")
+                                                )
+                                            )
+                                        } else {
+                                            downloadAndInstallUpdate(update)
+                                        }
+                                    }
+                                ) {
+                                    Text(if (updateDownloading) "BAIXANDO..." else "ATUALIZAR AGORA")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    enabled = !updateDownloading,
+                                    onClick = { showUpdateDialog = false }
+                                ) { Text("MAIS TARDE") }
+                            }
+                        )
+                    }
+                    // Mantém a WebView da workstation montada enquanto a biblioteca aparece por cima.
+                    // Assim o teclado e o estado atual da tela não são reiniciados ao fechar a biblioteca.
+                    TMWebWorkstationScreen(
+                        engine = NativeAudioEngine,
+                        fallbackPlayer = midiFallbackPlayer,
+                        onOpenSettings = { settingsOpen = true },
+                        onOpenSoundLibrary = { libraryTargetSlot = MidiHardwareBridge.activeSlotIndex.coerceIn(0, 7); soundLibraryOpen = true },
+                        onOpenSoundLibraryForSlot = { slot ->
+                            libraryTargetSlot = slot.coerceIn(0, 7)
+                            MidiHardwareBridge.setActiveSlot(this@MainActivity, libraryTargetSlot)
+                            soundLibraryOpen = true
+                        },
+                        onActiveSlotChanged = { MidiHardwareBridge.setActiveSlot(it) },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    if (soundLibraryOpen) {
+                        SoundLibraryModule(
+                            onDoubleTapClose = { soundLibraryOpen = false },
+                            initialTargetSlot = libraryTargetSlot,
+                            onSoundDoubleTap = { soundLibraryOpen = false },
+                            selectedTheme = sync.appTheme,
+                            onThemeChange = { KeysHbtSyncHub.setAppTheme(this@MainActivity, it) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    if (settingsOpen) {
+                        Dialog(onDismissRequest = { settingsOpen = false }) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 8.dp
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                                    ) {
+                                        Column {
+                                            Text("CONFIGURAÇÕES", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                            Text("Áudio, latência e MIDI", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        TextButton(onClick = { settingsOpen = false }) { Text("FECHAR") }
+                                    }
+                                    HorizontalDivider()
+                                    SettingsAudioMidiModule(
+                                        config = audioMidiConfig,
+                                        onConfigChange = { audioMidiConfig = it },
+                                        midiConnectionStatus = midiStatus,
+                                        onMidiDeviceSelected = { id -> reconnectMidi(id) },
+                                        onAudioDeviceSelected = { deviceId ->
+                                            updateScope.launch {
+                                                val restartResult = withContext(Dispatchers.IO) {
+                                                    AudioEngineAdapter.stopEngine()
+                                                    AudioEngineAdapter.setPreferredDeviceId(deviceId ?: -1)
+                                                    val started = AudioEngineAdapter.startEngine(preferExclusive = true, preferredBufferFrames = 128)
+                                                    var allSoundsRestored = true
+                                                    if (started) {
+                                                        val savedItems = SoundLibraryCatalogStore.loadItems(this@MainActivity)
+                                                        for (slot in 0..7) {
+                                                            val soundId = SoundLibraryCatalogStore.loadSlotSoundId(this@MainActivity, slot)
+                                                            val item = savedItems.firstOrNull { it.id == soundId }
+                                                            if (item != null) {
+                                                                val restored = AudioEngineAdapter.syncSlotSoundFont(
+                                                                    slotIndex = slot,
+                                                                    localPath = item.filePath,
+                                                                    presetIndex = SoundLibraryCatalogStore.loadSlotPresetIndex(this@MainActivity, slot),
+                                                                    fallback = PianoAudioPlayer()
+                                                                )
+                                                                if (!restored) allSoundsRestored = false
+                                                            }
+                                                        }
+                                                    }
+                                                    started to allSoundsRestored
+                                                }
+                                                if (!restartResult.first) {
+                                                    midiStatus = "Falha ao abrir a saída de áudio selecionada"
+                                                } else if (!restartResult.second) {
+                                                    midiStatus = "Áudio conectado; um ou mais timbres não puderam ser restaurados"
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

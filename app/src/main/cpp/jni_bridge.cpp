@@ -28,6 +28,12 @@ Java_com_keyshbt_app_audio_NativeAudioEngine_nativeStartEngine(
     return engineInstance()->startEngine(preferExclusive == JNI_TRUE, preferredBufferFrames) ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT jstring JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeGetLastAudioError(JNIEnv* env, jobject /*thiz*/) {
+    const std::string error = engineInstance()->getLastAudioError();
+    return env->NewStringUTF(error.c_str());
+}
+
 JNIEXPORT void JNICALL
 Java_com_keyshbt_app_audio_NativeAudioEngine_nativeStopEngine(JNIEnv* /*env*/, jobject /*thiz*/) {
     engineInstance()->stopEngine();
@@ -116,6 +122,24 @@ JNIEXPORT void JNICALL
 Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotPan(
     JNIEnv* /*env*/, jobject /*thiz*/, jint slotIndex, jfloat pan) {
     engineInstance()->setSlotPan(slotIndex, pan);
+}
+
+JNIEXPORT void JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetPreferredDeviceId(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint deviceId) {
+    engineInstance()->setPreferredDeviceId(deviceId);
+}
+
+JNIEXPORT void JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotExpression(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slotIndex, jfloat expression) {
+    engineInstance()->setSlotExpression(slotIndex, expression);
+}
+
+JNIEXPORT void JNICALL
+Java_com_keyshbt_app_audio_NativeAudioEngine_nativeSetSlotParam(
+    JNIEnv* /*env*/, jobject /*thiz*/, jint slotIndex, jint parameter, jfloat value) {
+    engineInstance()->setSlotParam(slotIndex, parameter, value);
 }
 
 JNIEXPORT void JNICALL

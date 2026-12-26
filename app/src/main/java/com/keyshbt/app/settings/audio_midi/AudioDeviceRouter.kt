@@ -103,6 +103,16 @@ object AudioDeviceRouter {
         if (selectedKey != null) {
             devices.firstOrNull { it.stableKey == selectedKey }?.let { return it }
         }
+        return resolveRememberedRoute(context, devices)
+    }
+
+    fun resolveAutoPreferredDevice(context: Context, devices: List<AudioRouteDevice>): AudioRouteDevice? {
+        if (devices.isEmpty()) return null
+        return if (isAutoLockEnabled(context)) resolveRememberedRoute(context, devices)
+        else resolvePreferredDevice(context, devices)
+    }
+
+    private fun resolveRememberedRoute(context: Context, devices: List<AudioRouteDevice>): AudioRouteDevice? {
         if (isAutoLockEnabled(context)) {
             val known = loadKnownKeys(context)
             devices.firstOrNull { it.category == AudioRouteCategory.AUDIO_INTERFACE && it.stableKey in known }?.let { return it }

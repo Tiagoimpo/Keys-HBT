@@ -17,6 +17,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.rememberScrollState
@@ -123,14 +124,15 @@ fun PianoModule(
     var showCentralOled by rememberSaveable { mutableStateOf(true) }
     var oledMode by rememberSaveable { mutableStateOf(0) }
     var keyWidthDp by rememberSaveable { mutableStateOf(38) }
-    var keyHeightDp by rememberSaveable { mutableStateOf(230) }
+    var keyHeightDp by rememberSaveable { mutableStateOf(132) }
     var visibleWhiteKeys by rememberSaveable { mutableStateOf(14) }
     var showNoteLabels by rememberSaveable { mutableStateOf(true) }
 
 
     val keyboardTheme = syncSnap.keyboardTheme
     val knobTheme = syncSnap.knobTheme
-    var showKbThemeDrawer by remember { mutableStateOf(false) }
+    var showCustomizationSheet by remember { mutableStateOf(false) }
+    var panelStyle by remember { mutableStateOf(WorkstationPanelPrefs.load(ctx)) }
     var keysHbtActiveKnobIndex by remember { mutableIntStateOf(0) }
     var keysHbtSecondKeyboardExpanded by remember { mutableStateOf(false) }
     var keysHbtOctaveShift by remember { mutableIntStateOf(0) }
@@ -138,15 +140,22 @@ fun PianoModule(
     var keysHbtGlowPercent by remember { mutableFloatStateOf(0.75f) }
 
     val audioPlayer = remember { PianoAudioPlayer() }
+    val activeLayerIndices by rememberUpdatedState(
+        keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots)
+    )
     val engine = remember {
         PianoNoteEngine(
             onNoteOn = { note, vel ->
                 litNotes = litNotes + note
-                keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx -> AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer) }
+                activeLayerIndices.forEach { layerIdx ->
+                    AudioEngineAdapter.noteOn(layerIdx, note, vel, audioPlayer)
+                }
             },
             onNoteOff = { note ->
                 litNotes = litNotes - note
-                keysHbtActiveLayerIndices(slots, activeSlotIdx, keysHbtMutedSlots).forEach { layerIdx -> AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer) }
+                activeLayerIndices.forEach { layerIdx ->
+                    AudioEngineAdapter.noteOff(layerIdx, note, audioPlayer)
+                }
             }
         )
     }
@@ -198,26 +207,12 @@ fun PianoModule(
             context = midiCtx,
 
             onNoteOn = { note: Int, vel: Float ->
-                runCatching {
-                    val slotSf2 = activeSlot?.localPath.orEmpty()
-                    if (slotSf2.isNotBlank()) {
-                        AudioEngineAdapter.noteOn(activeSlotIdx, note, vel, audioPlayer)
-                    } else {
-                        audioPlayer.noteOn(note, vel)
-                    }
-                }
+                runCatching { engine.press(Long.MIN_VALUE + note, note, vel) }
             },
 
             onNoteOff = { note: Int ->
-                    runCatching {
-                        val slotSf2 = activeSlot?.localPath.orEmpty()
-                        if (slotSf2.isNotBlank()) {
-                            AudioEngineAdapter.noteOff(activeSlotIdx, note, audioPlayer)
-                        } else {
-                            audioPlayer.noteOff(note)
-                        }
-                    }
-                },
+                runCatching { engine.releasePointer(Long.MIN_VALUE + note) }
+            },
 
             onSustain = { down ->
                     runCatching {
@@ -233,13 +228,13 @@ fun PianoModule(
 
     }
 
-    LaunchedEffect(activeSlot?.label, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
+    LaunchedEffect(activeSlot?.label, activeSlot?.presetIndex, activeSlot?.localPath, faderKnobState, config.sustainEnabled, syncSnap.faderKnobState) {
         val fk = syncSnap.faderKnobState
         val faderVal = fk.faders.getOrElse(activeSlotIdx) { 0.8f }
         val knobOn = fk.knobEnabled.getOrElse(activeSlotIdx) { true }
         val knobVal = if (knobOn) fk.knobs.getOrElse(activeSlotIdx) { 0.5f } else 0.25f
         val sf2Path = activeSlot?.localPath
-        val presetIdx = 0
+        val presetIdx = activeSlot?.presetIndex ?: 0
         AudioEngineAdapter.syncSlotSoundFont(activeSlotIdx, sf2Path, presetIdx, audioPlayer)
         audioPlayer.timbrePreset = activeSlot?.label ?: "Piano"
         AudioEngineAdapter.setSlotVolume(activeSlotIdx, faderVal, audioPlayer, isActiveSlot = true)
@@ -255,25 +250,10 @@ fun PianoModule(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .background(Color(0xFF080E15))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        AnimatedVisibility(visible = showKbThemeDrawer) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(KeyboardThemeStyle.entries) { _, kbStyle ->
-                    FilterChip(
-                        selected = keyboardTheme == kbStyle,
-                        onClick = {
-                            KeysHbtSyncHub.setKeyboardTheme(ctx, kbStyle)
-                        },
-                        label = { Text(kbStyle.label, maxLines = 1) },
-                        border = BorderStroke(1.5.dp, Color(kbStyle.glow))
-                    )
-                }
-            }
-        }
-
         // Faders e knobs sincronizados logo acima do nome do instrumento
         PianoStripControls(
             slots = slots,
@@ -288,106 +268,109 @@ fun PianoModule(
                 PianoSlotStore.saveActiveId(ctx, id)
                 onSharedActiveSlotChange(id)
             },
-            onStateChange = onFaderKnobStateChange
+            onStateChange = onFaderKnobStateChange,
+            panelCornerDp = panelStyle.cornerDp
         )
 
-        // Barra superior compacta: oitava, sustain, pânico e adicionar slot
+        // Controles de performance Stage: oitava, sustain, seleção e pânico
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             OutlinedButton(
-                onClick = { showKbThemeDrawer = !showKbThemeDrawer },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text(if (showKbThemeDrawer) "Teclado ▲" else "Tema KB", maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) }
+                onClick = { showCustomizationSheet = true },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("CUSTOM", fontSize = 10.sp, maxLines = 1) }
+
+            OutlinedButton(
+                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift - 1).coerceAtLeast(-3))) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("−", fontSize = 16.sp) }
+            Surface(
+                color = Color(0xFF111D29),
+                shape = RoundedCornerShape(7.dp),
+                border = BorderStroke(1.dp, Color(0xFF00D9F5).copy(alpha = 0.45f))
+            ) {
+                Text(
+                    "OCT ${if (config.octaveShift >= 0) "+" else ""}${config.octaveShift}",
+                    color = Color(0xFF55E8FF),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 8.dp)
+                )
+            }
+            OutlinedButton(
+                onClick = { onConfigChange(config.copy(octaveShift = (config.octaveShift + 1).coerceAtMost(3))) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("+", fontSize = 16.sp) }
+
+            FilterChip(
+                selected = config.sustainEnabled,
+                onClick = { onConfigChange(config.copy(sustainEnabled = !config.sustainEnabled)) },
+                label = { Text("SUST", fontSize = 10.sp, maxLines = 1) },
+                modifier = Modifier.height(32.dp)
+            )
+
+            OutlinedButton(
+                onClick = { showKeysHbtHub = true },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("HBT", fontSize = 10.sp) }
+
+            Spacer(Modifier.weight(1f))
             FilledTonalButton(
                 onClick = { engine.allNotesOff() },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-            ) { Text("Panic", maxLines = 1, softWrap = false) }
+                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 0.dp),
+                modifier = Modifier.height(32.dp)
+            ) { Text("PANIC", fontSize = 10.sp, maxLines = 1) }
         }
-                Spacer(modifier = Modifier.width(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (showKeysHbtHub) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
-                    modifier = Modifier.clickable { showKeysHbtHub = true }
-                ) {
-                    Text(
-                        text = "HBT",
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
 
-        // Botões de timbres configuráveis logo acima do teclado
-        LazyRow(
+        // Seleção principal dos timbres fica no strip de canais acima.
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            itemsIndexed(slots, key = { _, s -> s.id }) { idx, slot ->
-                val isSelected = slot.id == activeSlotId
-                val slotColor = Color(slot.accentHex)
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) slotColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) slotColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                    ),
-                    modifier = Modifier.combinedClickable(
-    onClick = {
-        if (!isSelected) {
-            engine.allNotesOff()
-            activeSlotId = slot.id
-            PianoSlotStore.saveActiveId(ctx, slot.id)
-        }
-    },
-    onDoubleClick = {
-        engine.allNotesOff()
-        activeSlotId = slot.id
-        PianoSlotStore.saveActiveId(ctx, slot.id)
-        showLibraryModal = true
-    }
-)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        TimbreIconBadge(name = slot.label, accent = slotColor, size = 24.dp)
-                        Text(
-                            text = "${idx + 1}. ${slot.label}",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    activeSlot?.label ?: "Nenhum timbre selecionado",
+                    color = Color(0xFFEAF5FC),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "SF2 PERFORMANCE  •  ${slots.size} SLOTS",
+                    color = Color(0xFF7893A8),
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
             }
-            item {
-                OutlinedButton(
-                    onClick = {
-                        val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D, 0xFFFF6E7F)
-                        val next = PianoTimbreSlot(
-                            label = "Slot ${slots.size + 1}",
-                            accentHex = palette[slots.size % palette.size]
-                        )
-                        val updated = slots + next
-                        slots = updated
-                        PianoSlotStore.saveSlots(ctx, updated)
-                        activeSlotId = next.id
-                        PianoSlotStore.saveActiveId(ctx, next.id)
-                        editingSlot = next
-                        customName = next.label
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                ) { Text("+ Timbre") }
-            }
+            OutlinedButton(
+                onClick = {
+                    val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D, 0xFFFF6E7F)
+                    val next = PianoTimbreSlot(
+                        label = "Slot ${slots.size + 1}",
+                        accentHex = palette[slots.size % palette.size]
+                    )
+                    val updated = slots + next
+                    slots = updated
+                    PianoSlotStore.saveSlots(ctx, updated)
+                    activeSlotId = next.id
+                    PianoSlotStore.saveActiveId(ctx, next.id)
+                    onSharedSlotsChange(updated)
+                    onSharedActiveSlotChange(next.id)
+                    editingSlot = next
+                    customName = next.label
+                },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                modifier = Modifier.height(30.dp)
+            ) { Text("+ TIMBRE", fontSize = 10.sp, maxLines = 1) }
         }
 
                 var visorHudTheme by remember { mutableStateOf(VisorHudTheme.CYBER_NEON) }
@@ -456,9 +439,9 @@ fun PianoModule(
                 engine = engine,
                 modifier = Modifier
                     .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .clip(RoundedCornerShape(panelStyle.cornerDp.dp))
                     .background(Color(keyboardTheme.blackBase))
-                    .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                    .border(1.5.dp, Color(keyboardTheme.frameBorder).copy(alpha = 0.55f), RoundedCornerShape(panelStyle.cornerDp.dp))
                 )
             PianoKeyQuickControls(
                 expanded = showKeyControls,
@@ -473,7 +456,7 @@ fun PianoModule(
                 onToggleLabels = { showNoteLabels = !showNoteLabels },
                 onReset = {
                     keyWidthDp = 38
-                    keyHeightDp = 230
+                    keyHeightDp = 132
                     visibleWhiteKeys = 14
                     showNoteLabels = true
                 },
@@ -511,6 +494,20 @@ fun PianoModule(
         }
 
 
+    if (showCustomizationSheet) {
+        WorkstationCustomizationSheet(
+            selectedAppTheme = syncSnap.appTheme,
+            selectedKeyboardTheme = keyboardTheme,
+            selectedKnobTheme = knobTheme,
+            selectedPanelStyle = panelStyle,
+            onAppThemeChange = { KeysHbtSyncHub.setAppTheme(ctx, it) },
+            onKeyboardThemeChange = { KeysHbtSyncHub.setKeyboardTheme(ctx, it) },
+            onKnobThemeChange = { KeysHbtSyncHub.setKnobTheme(ctx, it) },
+            onPanelStyleChange = { panelStyle = it; WorkstationPanelPrefs.save(ctx, it) },
+            onDismiss = { showCustomizationSheet = false }
+        )
+    }
+
     var showMediaAudioSheet by remember { mutableStateOf(false) }
 
     KeysHbtSettingsHubSheet(
@@ -523,11 +520,11 @@ fun PianoModule(
             },
         onOpenKnobTheme = {
                 showKeysHbtHub = false
-                showKbThemeDrawer = true
+                showCustomizationSheet = true
             },
         onOpenKeyboardTheme = {
             showKeysHbtHub = false
-            showKbThemeDrawer = true
+            showCustomizationSheet = true
         },
         onToggleSecondKeyboard = {
             keysHbtSecondKeyboardExpanded = !keysHbtSecondKeyboardExpanded
@@ -607,6 +604,52 @@ fun PianoModule(
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WorkstationCustomizationSheet(
+    selectedAppTheme: com.keyshbt.app.soundlibrary.AppThemeId,
+    selectedKeyboardTheme: KeyboardThemeStyle,
+    selectedKnobTheme: KnobThemeStyle,
+    selectedPanelStyle: WorkstationPanelStyle,
+    onAppThemeChange: (com.keyshbt.app.soundlibrary.AppThemeId) -> Unit,
+    onKeyboardThemeChange: (KeyboardThemeStyle) -> Unit,
+    onKnobThemeChange: (KnobThemeStyle) -> Unit,
+    onPanelStyleChange: (WorkstationPanelStyle) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column { Text("PERSONALIZAR WORKSTATION", fontWeight = FontWeight.Black); Text("A tela principal fica limpa durante a execução.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                TextButton(onClick = onDismiss) { Text("FECHAR") }
+            }
+            Text("COR DO TEMA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(com.keyshbt.app.soundlibrary.AppThemeId.entries) { _, theme -> FilterChip(selected = selectedAppTheme == theme, onClick = { onAppThemeChange(theme) }, label = { Text(theme.label, maxLines = 1) }) }
+            }
+            HorizontalDivider()
+            Text("ESTILO DO TECLADO", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            KeyboardThemeStyle.entries.chunked(2).forEach { rowStyles ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowStyles.forEach { style -> FilterChip(modifier = Modifier.weight(1f), selected = selectedKeyboardTheme == style, onClick = { onKeyboardThemeChange(style) }, label = { Text(style.label, maxLines = 1) }, border = BorderStroke(1.dp, Color(style.glow))) }
+                    if (rowStyles.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            HorizontalDivider()
+            Text("COR DOS KNOBS E FADERS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(KnobThemeStyle.entries) { _, style -> FilterChip(selected = selectedKnobTheme == style, onClick = { onKnobThemeChange(style) }, label = { Text(style.label, maxLines = 1) }, border = BorderStroke(1.dp, Color(style.primary))) }
+            }
+            HorizontalDivider()
+            Text("FORMATO DOS PAINÉIS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WorkstationPanelStyle.entries.forEach { style -> FilterChip(modifier = Modifier.weight(1f), selected = selectedPanelStyle == style, onClick = { onPanelStyleChange(style) }, label = { Text(style.label, maxLines = 1) }) }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
 
 private fun Modifier.openLibraryOnDoubleTap(onOpen: () -> Unit): Modifier =
     this.pointerInput(Unit) {
@@ -871,6 +914,7 @@ private fun PianoKeyboardSurface(
     modifier: Modifier = Modifier
 ) {
     val glowColor = Color(keyboardTheme.glow)
+    val rainbowKeys = listOf(Color(0xFFFF647C), Color(0xFFFFB74D), Color(0xFFE8E85A), Color(0xFF4DDBA2), Color(0xFF45B9FF), Color(0xFF8C78FF), Color(0xFFD66BFF))
     val whiteCount = 14
     BoxWithConstraints(modifier = modifier) {
         val whiteWidthPx = maxWidth / whiteCount
@@ -884,7 +928,7 @@ private fun PianoKeyboardSurface(
                 val midi = (octave + 1) * 12 + semitone
                 val isLit = midi in litNotes
                 val keyBg by animateColorAsState(
-                    targetValue = if (isLit) glowColor.copy(alpha = 0.45f) else Color(keyboardTheme.whiteTop),
+                    targetValue = if (isLit) glowColor.copy(alpha = 0.45f) else if (keyboardTheme.rainbow) rainbowKeys[i % rainbowKeys.size] else Color(keyboardTheme.whiteTop),
                     animationSpec = tween(durationMillis = 70),
                     label = "whiteKeyGlow"
                 )
@@ -928,7 +972,7 @@ private fun PianoKeyboardSurface(
                 val isLit = midi in litNotes
                 val offsetX = whiteWidthPx * (i + 1) - (blackWidthPx / 2f)
                 val blackBg by animateColorAsState(
-                    targetValue = if (isLit) glowColor else Color(keyboardTheme.blackBase),
+                    targetValue = if (isLit) glowColor else if (keyboardTheme.rainbow) rainbowKeys[(i + 1) % rainbowKeys.size].copy(alpha = 0.48f) else Color(keyboardTheme.blackBase),
                     animationSpec = tween(durationMillis = 60),
                     label = "blackKeyGlow"
                 )
@@ -1476,7 +1520,7 @@ private fun keysHbtActiveLayerIndices(slots: List<Any>, activeSlotIdx: Int, mute
         }.getOrDefault(true)
         if (enabledFlag && idx !in mutedSlots) idx else null
     }
-    return if (indices.isNotEmpty()) indices else listOf(activeSlotIdx.coerceAtLeast(0))
+    return indices
 }
 
 @Composable
@@ -1911,7 +1955,7 @@ private fun VisorHudThreeColumnBar(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 136.dp, max = 168.dp),
+            .heightIn(min = 96.dp, max = 110.dp),
         shape = RoundedCornerShape(14.dp),
         color = Color.Transparent,
         border = BorderStroke(1.2.dp, theme.border.copy(alpha = 0.8f))

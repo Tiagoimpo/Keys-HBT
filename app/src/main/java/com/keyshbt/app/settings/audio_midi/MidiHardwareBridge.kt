@@ -16,7 +16,35 @@ object MidiHardwareBridge {
     private var openDevice: MidiDevice? = null
     private var openOutputPort: MidiOutputPort? = null
     private var activeDeviceId: String? = null
+    private var openingDeviceId: String? = null
     private var currentReceiver: MidiReceiver? = null
+
+    @Volatile var connectionStatus: String = "MIDI: aguardando teclado"
+        private set
+    @Volatile var activeSlotIndex: Int = 0
+        private set
+
+    fun setActiveSlot(slot: Int) {
+        if (slot in 0..7) activeSlotIndex = slot
+    }
+
+    fun setActiveSlot(context: Context, slot: Int) {
+        if (slot !in 0..7) return
+        activeSlotIndex = slot
+        context.getSharedPreferences("keys_hbt_midi_state", Context.MODE_PRIVATE)
+            .edit().putInt("active_part", slot).apply()
+    }
+
+    fun restoreActiveSlot(context: Context): Int {
+        val saved = context.getSharedPreferences("keys_hbt_midi_state", Context.MODE_PRIVATE)
+            .getInt("active_part", -1)
+        if (saved in 0..7) activeSlotIndex = saved
+        return saved
+    }
+
+    fun savedActiveSlot(context: Context): Int =
+        context.getSharedPreferences("keys_hbt_midi_state", Context.MODE_PRIVATE)
+            .getInt("active_part", -1)
 
     fun connect(
         context: Context,
@@ -24,12 +52,13 @@ object MidiHardwareBridge {
         onNoteOn: (note: Int, velocity: Float) -> Unit,
         onNoteOff: (note: Int) -> Unit,
         onSustain: ((Boolean) -> Unit)? = null,
-        onStatus: ((String) -> Unit)? = null
+        onStatus: ((String) -> Unit)? = null,
+        onControlChange: ((channel: Int, cc: Int, value: Int) -> Unit)? = null
     ) {
         val appCtx = context.applicationContext
         val mgr = manager ?: (appCtx.getSystemService(Context.MIDI_SERVICE) as? MidiManager).also { manager = it }
         if (mgr == null) {
-            onStatus?.invoke("MIDI indisponível")
+            report("MIDI indisponível neste dispositivo", onStatus)
             return
         }
 
@@ -37,52 +66,63 @@ object MidiHardwareBridge {
         if (callback == null) {
             val cb = object : MidiManager.DeviceCallback() {
                 override fun onDeviceAdded(device: MidiDeviceInfo?) {
-                    mainHandler.post { connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus) }
+                    mainHandler.post {
+                        report("Novo dispositivo MIDI detectado", onStatus)
+                        connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus, onControlChange)
+                    }
                 }
 
                 override fun onDeviceRemoved(device: MidiDeviceInfo?) {
                     mainHandler.post {
                         if (device != null && device.id.toString() == activeDeviceId) {
-                            disconnect()
-                            onStatus?.invoke("MIDI desconectado")
+                            closeCurrentDevice()
+                            activeDeviceId = null
+                            openingDeviceId = null
+                            report("MIDI desconectado — procurando outro controlador", onStatus)
+                            connect(appCtx, preferredId, onNoteOn, onNoteOff, onSustain, onStatus, onControlChange)
                         }
                     }
                 }
             }
             callback = cb
             runCatching { mgr.registerDeviceCallback(cb, mainHandler) }
+                .onFailure { report("Falha ao monitorar dispositivos MIDI", onStatus) }
         }
 
         val infos: List<MidiDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList()
+            runCatching { mgr.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).toList() }
+                .getOrElse { emptyList() }
         } else {
             @Suppress("DEPRECATION")
             mgr.devices?.toList() ?: emptyList()
         }
 
-        val target = infos.firstOrNull { info ->
-            info.outputPortCount > 0 && (preferredId == null || info.id.toString() == preferredId)
-        } ?: infos.firstOrNull { it.outputPortCount > 0 }
+        val outputDevices = infos.filter { it.outputPortCount > 0 }
+        val target = outputDevices.firstOrNull { preferredId != null && it.id.toString() == preferredId }
+            ?: outputDevices.firstOrNull()
 
         if (target == null) {
-            onStatus?.invoke("Aguardando teclado MIDI")
+            report("Nenhum teclado MIDI com saída disponível", onStatus)
             return
         }
 
         val targetId = target.id.toString()
-        if (openDevice != null && activeDeviceId == targetId) {
-            val label = target.properties?.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI #$targetId"
-            onStatus?.invoke("MIDI: $label")
+        if (openDevice != null && activeDeviceId == targetId && openOutputPort != null) {
+            val label = target.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI #$targetId"
+            report("MIDI conectado: $label", onStatus)
             return
         }
+        if (openingDeviceId == targetId) return
 
         closeCurrentDevice()
         activeDeviceId = targetId
+        openingDeviceId = targetId
+        report("Conectando ao teclado MIDI…", onStatus)
 
         val parser = object : MidiReceiver() {
             private var runningStatus = 0
             private var expectedLen = 0
-            private val buf = ByteArray(3)
+            private val buf = ByteArray(2)
             private var idx = 0
 
             override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
@@ -108,24 +148,26 @@ object MidiHardwareBridge {
                         continue
                     }
                     if (runningStatus == 0 || expectedLen == 0) continue
-                    buf[idx++] = b.toByte()
+                    if (idx < buf.size) buf[idx++] = b.toByte()
                     if (idx == expectedLen) {
-                        val cmd = runningStatus and 0xF0
+                        val status = runningStatus
+                        val command = status and 0xF0
+                        val channel = status and 0x0F
                         val d1 = buf[0].toInt() and 0x7F
                         val d2 = if (expectedLen > 1) buf[1].toInt() and 0x7F else 0
-                        when (cmd) {
-                            0x90 -> {
-                                if (d2 > 0) {
-                                    val vel = (d2 / 127f).coerceIn(0.05f, 1f)
-                                    mainHandler.post { onNoteOn(d1, vel) }
+                        when (command) {
+                            0x90 -> if (d2 > 0) {
+                                val velocity = (d2 / 127f).coerceIn(0.01f, 1f)
+                                onNoteOn(d1, velocity)
+                            } else onNoteOff(d1)
+                            0x80 -> onNoteOff(d1)
+                            0xB0 -> {
+                                if (d1 == 64) {
+                                    val down = d2 >= 64
+                                    mainHandler.post { onSustain?.invoke(down) }
                                 } else {
-                                    mainHandler.post { onNoteOff(d1) }
+                                    mainHandler.post { onControlChange?.invoke(channel, d1, d2) }
                                 }
-                            }
-                            0x80 -> mainHandler.post { onNoteOff(d1) }
-                            0xB0 -> if (d1 == 64) {
-                                val down = d2 >= 64
-                                mainHandler.post { onSustain?.invoke(down) }
                             }
                         }
                         idx = 0
@@ -135,30 +177,49 @@ object MidiHardwareBridge {
         }
         currentReceiver = parser
 
-        mgr.openDevice(target, { dev ->
-            if (dev == null) {
-                onStatus?.invoke("Falha ao abrir MIDI")
+        mgr.openDevice(target, { device ->
+            if (device == null) {
+                openingDeviceId = null
+                activeDeviceId = null
+                report("Falha ao abrir a conexão MIDI", onStatus)
                 return@openDevice
             }
-            closeCurrentDevice()
-            activeDeviceId = targetId
-            openDevice = dev
-            val port = dev.openOutputPort(0)
-            if (port != null) {
-                openOutputPort = port
-                port.connect(parser)
-                val label = target.properties?.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI #$targetId"
-                onStatus?.invoke("MIDI conectado: $label")
-            } else {
-                onStatus?.invoke("Porta MIDI de saída ocupada")
+            openDevice = device
+            val port = runCatching { device.openOutputPort(0) }.getOrNull()
+            if (port == null) {
+                closeCurrentDevice()
+                activeDeviceId = null
+                openingDeviceId = null
+                report("Porta MIDI de saída indisponível ou ocupada", onStatus)
+                return@openDevice
             }
+            openOutputPort = port
+            runCatching { port.connect(parser) }
+                .onSuccess {
+                    openingDeviceId = null
+                    val label = target.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
+                        ?: target.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
+                        ?: "MIDI #$targetId"
+                    report("MIDI conectado: $label", onStatus)
+                }
+                .onFailure {
+                    closeCurrentDevice()
+                    activeDeviceId = null
+                    openingDeviceId = null
+                    report("Não foi possível receber dados do teclado MIDI", onStatus)
+                }
         }, mainHandler)
+    }
+
+    private fun report(message: String, callback: ((String) -> Unit)?) {
+        connectionStatus = message
+        callback?.invoke(message)
     }
 
     private fun closeCurrentDevice() {
         runCatching {
-            val r = currentReceiver
-            if (r != null) openOutputPort?.disconnect(r)
+            val receiver = currentReceiver
+            if (receiver != null) openOutputPort?.disconnect(receiver)
         }
         runCatching { openOutputPort?.close() }
         runCatching { openDevice?.close() }
@@ -170,13 +231,11 @@ object MidiHardwareBridge {
     fun disconnect() {
         closeCurrentDevice()
         activeDeviceId = null
+        openingDeviceId = null
         val mgr = manager
         val cb = callback
-        if (mgr != null && cb != null) {
-            runCatching { mgr.unregisterDeviceCallback(cb) }
-        }
+        if (mgr != null && cb != null) runCatching { mgr.unregisterDeviceCallback(cb) }
         callback = null
+        connectionStatus = "MIDI desconectado"
     }
 }
-
-// reconnectMidi hook verified for USB/OTG audio interface coexistence

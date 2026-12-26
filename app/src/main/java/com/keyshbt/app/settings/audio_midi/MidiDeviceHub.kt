@@ -1,6 +1,4 @@
 package com.keyshbt.app.settings.audio_midi
-import android.media.midi.MidiDevice
-import android.media.midi.MidiReceiver
 
 import android.content.Context
 import android.media.midi.MidiDeviceInfo
@@ -22,14 +20,26 @@ enum class MappableTarget(val label: String, val key: String) {
     KNOB_1("Knob 2", "knob_1"),
     KNOB_2("Knob 3", "knob_2"),
     KNOB_3("Knob 4", "knob_3"),
+    KNOB_4("Knob 5", "knob_4"),
+    KNOB_5("Knob 6", "knob_5"),
+    KNOB_6("Knob 7", "knob_6"),
+    KNOB_7("Knob 8", "knob_7"),
     KNOB_0_TOGGLE("Knob 1 ON/OFF", "knob_0_toggle"),
     KNOB_1_TOGGLE("Knob 2 ON/OFF", "knob_1_toggle"),
     KNOB_2_TOGGLE("Knob 3 ON/OFF", "knob_2_toggle"),
     KNOB_3_TOGGLE("Knob 4 ON/OFF", "knob_3_toggle"),
+    KNOB_4_TOGGLE("Knob 5 ON/OFF", "knob_4_toggle"),
+    KNOB_5_TOGGLE("Knob 6 ON/OFF", "knob_5_toggle"),
+    KNOB_6_TOGGLE("Knob 7 ON/OFF", "knob_6_toggle"),
+    KNOB_7_TOGGLE("Knob 8 ON/OFF", "knob_7_toggle"),
     FADER_0("Fader 1", "fader_0"),
     FADER_1("Fader 2", "fader_1"),
     FADER_2("Fader 3", "fader_2"),
     FADER_3("Fader 4", "fader_3"),
+    FADER_4("Fader 5", "fader_4"),
+    FADER_5("Fader 6", "fader_5"),
+    FADER_6("Fader 7", "fader_6"),
+    FADER_7("Fader 8", "fader_7"),
     SLOT_NEXT("Próximo Timbre", "slot_next"),
     SLOT_PREV("Timbre Anterior", "slot_prev"),
     PANIC("Panic (All Notes Off)", "panic")
@@ -104,6 +114,35 @@ object MidiMappingStore {
     }
 }
 
+object MidiLearnState {
+    @Volatile private var targetKey: String? = null
+    @Volatile private var onCaptured: ((MidiMappingRule) -> Unit)? = null
+
+    @Synchronized
+    fun begin(target: String, callback: (MidiMappingRule) -> Unit) {
+        targetKey = target
+        onCaptured = callback
+    }
+
+    @Synchronized
+    fun cancel() {
+        targetKey = null
+        onCaptured = null
+    }
+
+    @Synchronized
+    fun capture(channel: Int, cc: Int): Boolean {
+        val target = targetKey ?: return false
+        val callback = onCaptured
+        targetKey = null
+        onCaptured = null
+        callback?.invoke(MidiMappingRule(target, "CC", channel.coerceIn(0, 15), cc.coerceIn(0, 127)))
+        return true
+    }
+
+    fun isLearning(): Boolean = targetKey != null
+}
+
 object MidiDeviceHub {
     fun listDevices(context: Context): List<MidiEndpointItem> {
         val manager = context.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return emptyList()
@@ -144,26 +183,5 @@ object MidiDeviceHub {
             manager.registerDeviceCallback(cb, handler)
         }
         return { runCatching { manager.unregisterDeviceCallback(cb) } }
-    }
-}
-
-object MidiInputBridge {
-    private var openDevice: MidiDevice? = null
-    private var activeDeviceId: String? = null
-
-    fun connect(
-        context: Context,
-        preferredId: String? = null,
-        onNoteOn: (note: Int, velocity: Float) -> Unit,
-        onNoteOff: (note: Int) -> Unit,
-        onSustain: ((Boolean) -> Unit)? = null
-    ) {
-        // Temporariamente desativado para destravar o build; reconectar após validar o APK
-    }
-
-    fun disconnect() {
-        runCatching { openDevice?.close() }
-        openDevice = null
-        activeDeviceId = null
     }
 }

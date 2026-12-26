@@ -21,6 +21,9 @@ import androidx.compose.ui.unit.dp
 fun SettingsAudioMidiModule(
     config: AudioMidiConfig,
     onConfigChange: (AudioMidiConfig) -> Unit,
+    midiConnectionStatus: String = "MIDI: aguardando teclado",
+    onMidiDeviceSelected: (String?) -> Unit = {},
+    onAudioDeviceSelected: (Int?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -34,8 +37,21 @@ fun SettingsAudioMidiModule(
     var rules by remember { mutableStateOf(MidiMappingStore.loadRules(ctx)) }
     var learningTarget by remember { mutableStateOf<MappableTarget?>(null) }
 
+    LaunchedEffect(midiDevices, selectedMidiId) {
+        if (selectedMidiId == null && midiDevices.isNotEmpty()) {
+            val firstId = midiDevices.first().id
+            selectedMidiId = firstId
+            MidiMappingStore.saveSelectedMidiId(ctx, firstId)
+            onMidiDeviceSelected(firstId)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { MidiLearnState.cancel() }
+    }
+
     // Observa hot-plug de MIDI e atualiza placas de áudio conhecidas sem derrubar seleção
-    DisposableEffect(ctx) {
+    DisposableEffect(ctx, onAudioDeviceSelected) {
         AudioDeviceRouter.rememberKnownDevices(ctx, audioDevices)
         val unregisterMidi = MidiDeviceHub.registerHotPlugCallback(ctx) { updatedMidi: List<MidiEndpointItem> ->
             midiDevices = updatedMidi
@@ -51,13 +67,23 @@ fun SettingsAudioMidiModule(
                 val fresh = AudioDeviceRouter.listOutputDevices(ctx)
                 audioDevices = fresh
                 AudioDeviceRouter.rememberKnownDevices(ctx, fresh)
-                val resolved = AudioDeviceRouter.resolvePreferredDevice(ctx, fresh)
-                if (resolved != null && selectedAudioKey == null && autoLockAudio) {
+                val resolved = AudioDeviceRouter.resolveAutoPreferredDevice(ctx, fresh)
+                if (resolved != null && autoLockAudio && resolved.stableKey != selectedAudioKey) {
                     selectedAudioKey = resolved.stableKey
+                    AudioDeviceRouter.saveSelectedKey(ctx, resolved.stableKey)
+                    onAudioDeviceSelected(resolved.id)
                 }
             }
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-                audioDevices = AudioDeviceRouter.listOutputDevices(ctx)
+                val fresh = AudioDeviceRouter.listOutputDevices(ctx)
+                audioDevices = fresh
+                val selectedStillPresent = fresh.any { it.stableKey == selectedAudioKey }
+                val resolved = if (autoLockAudio) AudioDeviceRouter.resolveAutoPreferredDevice(ctx, fresh) else AudioDeviceRouter.resolvePreferredDevice(ctx, fresh)
+                if (resolved != null && (!selectedStillPresent || (autoLockAudio && resolved.stableKey != selectedAudioKey))) {
+                    selectedAudioKey = resolved.stableKey
+                    AudioDeviceRouter.saveSelectedKey(ctx, resolved.stableKey)
+                    onAudioDeviceSelected(resolved.id)
+                }
             }
         }
         am.registerAudioDeviceCallback(audioCb, handler)
@@ -133,6 +159,7 @@ fun SettingsAudioMidiModule(
                     selectedAudioKey = dev.stableKey
                     AudioDeviceRouter.saveSelectedKey(ctx, dev.stableKey)
                     AudioDeviceRouter.rememberKnownDevices(ctx, listOf(dev))
+                    onAudioDeviceSelected(dev.id)
                 }
             ) {
                 Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -167,7 +194,10 @@ fun SettingsAudioMidiModule(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Controladores MIDI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Column {
+                    Text("Controladores MIDI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(midiConnectionStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
                 OutlinedButton(
                     onClick = { midiDevices = MidiDeviceHub.listDevices(ctx) },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
@@ -188,6 +218,7 @@ fun SettingsAudioMidiModule(
                     selectedMidiId = midi.id
                     MidiMappingStore.saveSelectedMidiId(ctx, midi.id)
                     onConfigChange(config.copy(midiDeviceName = midi.name))
+                    onMidiDeviceSelected(midi.id)
                 }
             ) {
                 Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -233,15 +264,15 @@ fun SettingsAudioMidiModule(
                         Button(
                             onClick = {
                                 if (isLearning) {
+                                    MidiLearnState.cancel()
                                     learningTarget = null
                                 } else {
                                     learningTarget = target
-                                    // Simulação/registro rápido de CC padrão caso não haja evento bruto ainda
-                                    val defaultCc = 20 + MappableTarget.entries.indexOf(target)
-                                    val newRule = MidiMappingRule(target.key, "CC", 0, defaultCc)
-                                    MidiMappingStore.saveRule(ctx, newRule)
-                                    rules = MidiMappingStore.loadRules(ctx)
-                                    learningTarget = null
+                                    MidiLearnState.begin(target.key) { newRule ->
+                                        MidiMappingStore.saveRule(ctx, newRule)
+                                        rules = MidiMappingStore.loadRules(ctx)
+                                        learningTarget = null
+                                    }
                                 }
                             },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)

@@ -27,6 +27,10 @@ object SoundLibraryCatalogStore {
     private const val KEY_ITEMS = "items_json"
     private const val KEY_MODE = "display_mode"
     private const val KEY_ACTIVE = "active_sound_id"
+    private const val KEY_SLOT_PREFIX = "active_slot_sound_"
+    private const val KEY_SLOT_PRESET_PREFIX = "active_slot_preset_"
+    private const val KEY_SLOT_PRESET_NAME_PREFIX = "active_slot_preset_name_"
+    private const val KEY_FAVORITES = "favorite_sound_ids"
 
     fun loadMode(context: Context): LibraryDisplayMode {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_MODE, null)
@@ -47,6 +51,47 @@ object SoundLibraryCatalogStore {
             .edit().putString(KEY_ACTIVE, id).apply()
     }
 
+    fun loadSlotSoundId(context: Context, slot: Int): String? {
+        if (slot !in 0..7) return null
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_SLOT_PREFIX + slot, null)
+    }
+
+    fun saveSlotSoundId(context: Context, slot: Int, id: String) {
+        if (slot !in 0..7) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_SLOT_PREFIX + slot, id).apply()
+    }
+
+    fun loadSlotPresetIndex(context: Context, slot: Int): Int {
+        if (slot !in 0..7) return 0
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_SLOT_PRESET_PREFIX + slot, 0).coerceAtLeast(0)
+    }
+
+    fun loadSlotPresetName(context: Context, slot: Int): String? {
+        if (slot !in 0..7) return null
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_SLOT_PRESET_NAME_PREFIX + slot, null)
+    }
+
+    fun saveSlotPreset(context: Context, slot: Int, index: Int, name: String) {
+        if (slot !in 0..7) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_SLOT_PRESET_PREFIX + slot, index.coerceAtLeast(0))
+            .putString(KEY_SLOT_PRESET_NAME_PREFIX + slot, name)
+            .apply()
+    }
+
+    fun loadFavoriteIds(context: Context): Set<String> =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getStringSet(KEY_FAVORITES, emptySet())?.toSet().orEmpty()
+
+    fun saveFavoriteIds(context: Context, ids: Set<String>) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putStringSet(KEY_FAVORITES, ids.toSet()).apply()
+    }
+
     fun loadItems(context: Context): List<LibrarySoundItem> {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_ITEMS, null)
@@ -57,7 +102,10 @@ object SoundLibraryCatalogStore {
                     for (i in 0 until arr.length()) {
                         val o = arr.optJSONObject(i) ?: continue
                         val path = o.optString("filePath")
-                        if (path.isNotBlank() && File(path).exists()) {
+                        val soundFile = File(path)
+                        if (path.isNotBlank() && soundFile.exists() &&
+                            soundFile.extension.equals("sf2", ignoreCase = true) &&
+                            soundFile.length() >= 1024L) {
                             add(
                                 LibrarySoundItem(
                                     id = o.optString("id", UUID.randomUUID().toString()),
@@ -79,7 +127,10 @@ object SoundLibraryCatalogStore {
 
         // Varre arquivos já existentes na pasta sound_library para não perder nada
         val dir = SoundLibraryStore.libraryDir(context)
-        val diskFiles = dir.listFiles()?.filter { it.isFile }?.sortedBy { it.name.lowercase() }.orEmpty()
+        val diskFiles = dir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("sf2", ignoreCase = true) && it.length() >= 1024L }
+            ?.sortedBy { it.name.lowercase() }
+            .orEmpty()
         val palette = listOf(0xFF00E5FF, 0xFFB388FF, 0xFF2EE6A6, 0xFFFFB74D)
         return diskFiles.mapIndexed { idx, file ->
             LibrarySoundItem(

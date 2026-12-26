@@ -38,6 +38,7 @@ fun PianoStripControls(
     onKnobThemeChange: (KnobThemeStyle) -> Unit,
     onSelectSlot: (String) -> Unit,
     onStateChange: (FaderKnobState) -> Unit,
+    panelCornerDp: Int = 12,
     modifier: Modifier = Modifier
 ) {
     var showKnobThemeDrawer by remember { mutableStateOf(false) }
@@ -88,7 +89,7 @@ fun PianoStripControls(
                     modifier = Modifier
                         .width(126.dp)
                         .clickable { onSelectSlot(slot.id) },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(panelCornerDp.dp),
                     color = if (isActive) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
                         width = if (isActive) 1.5.dp else 1.dp,

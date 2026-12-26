@@ -11,15 +11,43 @@ object AudioEngineAdapter {
     @Volatile var nativeReady: Boolean = false
         private set
 
-    fun startEngine(preferExclusive: Boolean = true, preferredBufferFrames: Int = 0): Boolean {
+    @Volatile var lastLoadError: String? = null
+        private set
+
+    fun startEngine(preferExclusive: Boolean = true, preferredBufferFrames: Int = 256): Boolean {
+        // Never retain a generic error from an earlier attempt: each attempt must report
+        // the current native failure (including JNI lookup/bridge errors).
+        lastLoadError = null
+        if (!engine.isLibraryLoaded) {
+            nativeReady = false
+            lastLoadError = "Biblioteca nativa de áudio não carregou: ${engine.lastLoadError ?: "erro desconhecido"}"
+            return false
+        }
         nativeReady = runCatching {
             engine.nativeStartEngine(preferExclusive, preferredBufferFrames)
-        }.getOrDefault(false)
+        }.onFailure { lastLoadError = "Falha ao iniciar áudio: ${it.message ?: it.javaClass.simpleName}" }
+            .getOrDefault(false)
+        if (!nativeReady) {
+            val nativeErrorResult = runCatching { engine.nativeGetLastAudioError() }
+            val nativeError = nativeErrorResult.getOrNull()?.trim()
+            lastLoadError = when {
+                !nativeError.isNullOrBlank() ->
+                    "Saída de áudio indisponível: $nativeError"
+                nativeErrorResult.isFailure ->
+                    "Falha ao consultar o diagnóstico nativo: ${nativeErrorResult.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "erro JNI desconhecido"}"
+                else ->
+                    "O motor nativo falhou ao iniciar, mas não retornou o motivo. Verifique a saída de áudio e o dispositivo selecionado."
+            }
+        }
         if (nativeReady) {
             runCatching { engine.nativeSetLimiterEnabled(true) }
             runCatching { engine.nativeSetMasterEq(-1.5f, 1.5f) }
         }
         return nativeReady
+    }
+
+    fun setPreferredDeviceId(deviceId: Int) {
+        if (engine.isLibraryLoaded) runCatching { engine.nativeSetPreferredDeviceId(deviceId) }
     }
 
     fun isRunning(): Boolean =
@@ -29,6 +57,9 @@ object AudioEngineAdapter {
         runCatching { engine.nativeAllNotesOff() }
         runCatching { engine.nativeStopEngine() }
         nativeReady = false
+        // The native FluidSynth instance loses its slot state when the stream is restarted.
+        // Clear this cache so every assigned SoundFont is loaded again after audio-device changes.
+        loadedSf2BySlot.clear()
     }
 
     fun isValidSf2(path: String?): Boolean {
@@ -44,24 +75,50 @@ object AudioEngineAdapter {
         fallback: PianoAudioPlayer
     ): Boolean {
         if (!nativeReady) startEngine()
-        if (!nativeReady || !isValidSf2(localPath)) {
+        if (!nativeReady) {
+            if (lastLoadError.isNullOrBlank()) lastLoadError = "Motor de áudio não está iniciado."
             return false
         }
+        if (!isValidSf2(localPath)) {
+            val file = localPath?.let(::File)
+            lastLoadError = when {
+                localPath.isNullOrBlank() -> "Caminho do SF2 está vazio."
+                file == null || !file.exists() -> "Arquivo SF2 não encontrado no armazenamento do app."
+                !file.isFile -> "O caminho selecionado não é um arquivo."
+                file.length() <= 1024L -> "Arquivo SF2 vazio ou incompleto (${file.length()} bytes)."
+                !file.extension.equals("sf2", ignoreCase = true) -> "Formato inválido. Selecione um arquivo .SF2."
+                else -> "Arquivo SF2 inválido."
+            }
+            return false
+        }
+        lastLoadError = null
         val path = localPath!!
         val alreadyLoaded = loadedSf2BySlot[slotIndex] == path
         val loadedOk = if (alreadyLoaded) {
             true
         } else {
             runCatching { engine.nativeAllNotesOff() }
-            fallback.allNotesOff()
-            val ok = runCatching {
+            runCatching { fallback.allNotesOff() }
+            val result = runCatching {
                 engine.nativeLoadSoundFont(slotIndex, path, presetIndex)
-            }.getOrDefault(false)
-            if (ok) loadedSf2BySlot[slotIndex] = path
-            ok
+            }
+            if (result.isFailure) {
+                lastLoadError = "Erro nativo ao abrir SF2: ${result.exceptionOrNull()?.message ?: "falha JNI"}"
+                false
+            } else if (result.getOrDefault(false)) {
+                loadedSf2BySlot[slotIndex] = path
+                true
+            } else {
+                lastLoadError = "FluidSynth rejeitou o arquivo SF2. O arquivo pode estar corrompido ou incompatível."
+                false
+            }
         }
         if (loadedOk) {
-            runCatching { engine.nativeSelectPreset(slotIndex, presetIndex) }
+            val selected = runCatching { engine.nativeSelectPreset(slotIndex, presetIndex) }
+            if (selected.isFailure || !selected.getOrDefault(false)) {
+                lastLoadError = "O SF2 abriu, mas não foi possível selecionar o preset."
+                return false
+            }
         }
         return loadedOk
     }
@@ -87,7 +144,7 @@ object AudioEngineAdapter {
             }.getOrDefault(false)
             if (!ok && !loadedSf2BySlot.containsKey(slotIndex)) fallback.noteOn(note, velocity)
         } else {
-            fallback.noteOn(note, velocity)
+            runCatching { fallback.noteOn(note, velocity) }
         }
     }
 
@@ -100,7 +157,7 @@ object AudioEngineAdapter {
         if (nativeReady && hasSf2) {
             runCatching { engine.nativeNoteOff(slotIndex, note) }
         }
-        fallback.noteOff(note)
+        runCatching { fallback.noteOff(note) }
     }
 
     fun allNotesOff(fallback: PianoAudioPlayer) {

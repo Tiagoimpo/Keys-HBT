@@ -2,15 +2,22 @@ name: Build Keys-HBT APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "audit/keys-hbt-stability" ]
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Versão oficial (ex.: v1.0.1). Apague para build de teste."
+        default: "v1.0.1"
+        required: false
+        type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -38,12 +45,50 @@ jobs:
             "cmake;3.22.1" \
             "ndk;27.0.12077973"
 
-      - name: Ensure TinySoundFont header exists
+      - name: Add FluidSynth LGPL license notice
         run: |
-          mkdir -p app/src/main/cpp/third_party
-          if [ ! -f app/src/main/cpp/third_party/tsf.h ]; then
-            curl -fsSL https://raw.githubusercontent.com/schellingb/TinySoundFont/master/tsf.h -o app/src/main/cpp/third_party/tsf.h
-          fi
+          mkdir -p app/src/main/assets/licenses
+          curl -fL --retry 3 https://raw.githubusercontent.com/FluidSynth/fluidsynth/v2.6.4/LICENSE -o app/src/main/assets/licenses/FluidSynth-LGPL-2.1.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/flac/master/COPYING.Xiph -o app/src/main/assets/licenses/FLAC-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/ogg/master/COPYING -o app/src/main/assets/licenses/Ogg-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/opus/main/COPYING -o app/src/main/assets/licenses/Opus-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/libsndfile/libsndfile/master/COPYING -o app/src/main/assets/licenses/libsndfile-LGPL-2.1.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/xiph/vorbis/master/COPYING -o app/src/main/assets/licenses/Vorbis-BSD.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/google/oboe/main/LICENSE -o app/src/main/assets/licenses/Oboe-Apache-2.0.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/llvm/llvm-project/main/libcxx/LICENSE.TXT -o app/src/main/assets/licenses/LLVM-libcxx-Apache-2.0.txt
+          cp docs/THIRD_PARTY_NOTICES.md app/src/main/assets/licenses/THIRD_PARTY_NOTICES.txt
+
+      - name: Install official FluidSynth 2.6.4 Android shared libraries
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.4/fluidsynth-v2.6.4-android24.zip -o /tmp/fluidsynth-android.zip
+          rm -rf /tmp/fluidsynth-package
+          mkdir -p /tmp/fluidsynth-package
+          unzip -q /tmp/fluidsynth-android.zip -d /tmp/fluidsynth-package
+          mkdir -p app/src/main/cpp/third_party/fluidsynth
+          cp -a /tmp/fluidsynth-package/include/. app/src/main/cpp/third_party/fluidsynth/
+          for ABI in arm64-v8a armeabi-v7a; do
+            mkdir -p "app/src/main/jniLibs/$ABI"
+            cp /tmp/fluidsynth-package/lib/$ABI/*.so "app/src/main/jniLibs/$ABI/"
+          done
+          python3 - <<'PY'
+          import pathlib
+          import subprocess
+          import sys
+
+          for abi in ("arm64-v8a", "armeabi-v7a"):
+              for library in sorted(pathlib.Path("app/src/main/jniLibs", abi).glob("*.so")):
+                  output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
+                  loads = [line for line in output.splitlines() if line.strip().startswith("LOAD ")]
+                  if not loads:
+                      raise SystemExit(f"No ELF LOAD segments found: {library}")
+                  for line in loads:
+                      alignment = int(line.split()[-1], 16)
+                      if alignment < 0x4000:
+                          raise SystemExit(f"16 KB page alignment check failed: {library} ({alignment:#x})")
+                  print(f"16 KB aligned: {library}")
+          PY
+          echo "Installed FluidSynth headers and Android shared libraries."
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -51,6 +96,7 @@ jobs:
           gradle-version: "8.9"
 
       - name: Cache signing keystore
+        id: signing-cache
         uses: actions/cache@v4
         with:
           path: ~/.android/keys-hbt
@@ -58,34 +104,121 @@ jobs:
 
       - name: Setup persistent signing keystore
         run: |
+          set -euo pipefail
           mkdir -p ~/.android/keys-hbt
           KS_FILE="$HOME/.android/keys-hbt/keyshbt-release.jks"
           PASS_FILE="$HOME/.android/keys-hbt/store.pass"
+          if [ "${{ steps.signing-cache.outputs.cache-hit }}" != "true" ]; then
+            echo "::error::A chave de assinatura original não foi encontrada no cache. Interrompendo para não gerar uma chave diferente e bloquear atualizações."
+            exit 1
+          fi
           if [ ! -f "$KS_FILE" ] || [ ! -f "$PASS_FILE" ]; then
-            PASS=$(openssl rand -hex 16)
-            printf "%s" "$PASS" > "$PASS_FILE"
-            keytool -genkeypair -v \
-              -keystore "$KS_FILE" \
-              -storepass "$PASS" \
-              -keypass "$PASS" \
-              -alias keyshbt \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Tiago Maia, OU=KeysHBT, O=Tiago Maia, L=Breu Branco, ST=Para, C=BR"
+            echo "::error::Cache de assinatura incompleto. Restaure a chave original antes de compilar."
+            exit 1
           fi
           PASS=$(cat "$PASS_FILE")
+          echo "::add-mask::$PASS"
+          echo "::add-mask::$KS_FILE"
           echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
           echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
           echo "KEY_ALIAS=keyshbt" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build APK
+        env:
+          APP_RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          if [[ -n "$APP_RELEASE_VERSION" ]]; then
+            if [[ ! "$APP_RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Use o formato vMAJOR.MINOR.PATCH (ex.: v1.0.1)."
+              exit 1
+            fi
+            gradle assembleRelease --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
-      - name: Upload Debug APK Artifact
+      - name: Verify all APK native libraries use 16 KB ELF alignment
+        env:
+          APP_RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$APP_RELEASE_VERSION" ]]; then
+            APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
+          else
+            APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
+          fi
+          test -n "$APK"
+          mkdir -p /tmp/keyshbt-apk
+          unzip -q "$APK" -d /tmp/keyshbt-apk
+          python3 - <<'PY'
+          import pathlib
+          import subprocess
+
+          libraries = sorted(pathlib.Path("/tmp/keyshbt-apk/lib/arm64-v8a").glob("*.so"))
+          if not libraries:
+              raise SystemExit("APK contains no arm64-v8a native shared libraries")
+          for library in libraries:
+              output = subprocess.check_output(["readelf", "-lW", str(library)], text=True)
+              loads = [line for line in output.splitlines() if line.strip().startswith("LOAD ")]
+              if not loads:
+                  raise SystemExit(f"No ELF LOAD segments found: {library}")
+              for line in loads:
+                  alignment = int(line.split()[-1], 16)
+                  if alignment < 0x4000:
+                      raise SystemExit(f"16 KB alignment failed: {library} ({alignment:#x})")
+              print(f"16 KB aligned: {library}")
+          PY
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 "$APK"
+
+      - name: Publish GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_version != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
+          test -n "$APK"
+          gh release create "$APP_RELEASE_VERSION" "$APK" --target "$GITHUB_SHA" \
+            --title "KEYS HBT $APP_RELEASE_VERSION" \
+            --notes "Version-Code: $GITHUB_RUN_NUMBER
+
+          Atualização oficial do KEYS HBT.
+
+          - Inicialização automática do motor de áudio e seleção da saída Oboe.
+          - Conexão MIDI, status do controlador e aprendizado real de MIDI CC.
+          - Oito controles individuais por PART e mixer com configurações persistentes.
+          - Visores dos oito PARTs com nome, ícone, categoria e preset restaurado.
+          - Biblioteca com busca, categorias e favoritos.
+          - Verificação automática de novas versões ao abrir o aplicativo.
+
+          Instale pelo atualizador dentro do aplicativo."
+
+      - name: Publish latest push build for in-app updater
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
+          test -n "$APK"
+          TAG="build-$GITHUB_RUN_NUMBER"
+          NOTES="Version-Code: $GITHUB_RUN_NUMBER
+
+          Build mais recente do KEYS HBT.
+          Esta versão é distribuída pelo atualizador interno do aplicativo."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" \
+              --title "KEYS HBT Build $GITHUB_RUN_NUMBER" \
+              --notes "$NOTES"
+          fi
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Keys-HBT-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Keys-HBT-apk
+          path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
